@@ -194,10 +194,13 @@ class RespondInviteRequest(BaseModel):
 # --- Beneficiary Auth (Phone + OTP, no password) ---
 
 
-def _send_sms_otp_if_configured(phone: str, otp: str) -> tuple[bool, str]:
+def _send_sms_otp_if_configured(phone: str, otp: str) -> tuple[bool, str, str]:
     """
-    Optional free/trial real SMS dispatch (Twilio Trial, Fast2SMS, or Textbelt).
-    If no SMS provider env vars are configured, falls back cleanly to dev test OTP.
+    Optional free/trial real SMS dispatch:
+    - Twilio Verify (recommended for Twilio 2026 free trial — works without custom-body template restrictions!)
+    - Twilio Programmable SMS (/Messages.json)
+    - Fast2SMS (India)
+    Returns (sent_ok, channel, error_message).
     """
     import httpx
 
@@ -207,6 +210,20 @@ def _send_sms_otp_if_configured(phone: str, otp: str) -> tuple[bool, str]:
         if provider == "twilio":
             sid = os.getenv("TWILIO_ACCOUNT_SID", "").strip()
             tok = os.getenv("TWILIO_AUTH_TOKEN", "").strip()
+            verify_sid = os.getenv("TWILIO_VERIFY_SERVICE_SID", "").strip()
+            if sid and tok and verify_sid:
+                r = httpx.post(
+                    f"https://verify.twilio.com/v2/Services/{verify_sid}/Verifications",
+                    auth=(sid, tok),
+                    data={"To": phone, "Channel": "sms"},
+                    timeout=12.0,
+                )
+                if r.status_code in (200, 201):
+                    return True, "twilio_verify", ""
+                err_txt = r.json().get("message", r.text[:200]) if r.headers.get("content-type", "").startswith("application/json") else r.text[:200]
+                print("Twilio Verify failed:", r.status_code, err_txt)
+                return False, "dev_fallback", f"Twilio Verify ({r.status_code}): {err_txt}"
+
             frm = os.getenv("TWILIO_FROM_NUMBER", "").strip()
             if sid and tok and frm:
                 r = httpx.post(
@@ -216,7 +233,10 @@ def _send_sms_otp_if_configured(phone: str, otp: str) -> tuple[bool, str]:
                     timeout=10.0,
                 )
                 if r.status_code in (200, 201):
-                    return True, "twilio"
+                    return True, "twilio", ""
+                err_txt = r.json().get("message", r.text[:200]) if r.headers.get("content-type", "").startswith("application/json") else r.text[:200]
+                print("Twilio SMS failed:", r.status_code, err_txt)
+                return False, "dev_fallback", f"Twilio SMS ({r.status_code}): {err_txt}"
         elif provider == "fast2sms":
             api_key = os.getenv("FAST2SMS_API_KEY", "").strip()
             digits10 = "".join(ch for ch in phone if ch.isdigit())[-10:]
@@ -228,10 +248,33 @@ def _send_sms_otp_if_configured(phone: str, otp: str) -> tuple[bool, str]:
                     timeout=10.0,
                 )
                 if r.status_code == 200 and r.json().get("return") is True:
-                    return True, "fast2sms"
+                    return True, "fast2sms", ""
+                return False, "dev_fallback", f"Fast2SMS ({r.status_code})"
     except Exception as exc:
         print("SMS provider dispatch skipped:", exc)
-    return False, "dev_fallback"
+        return False, "dev_fallback", str(exc)
+    return False, "dev_fallback", ""
+
+
+def _check_twilio_verify_otp(phone: str, code: str) -> bool:
+    import httpx
+
+    sid = os.getenv("TWILIO_ACCOUNT_SID", "").strip()
+    tok = os.getenv("TWILIO_AUTH_TOKEN", "").strip()
+    verify_sid = os.getenv("TWILIO_VERIFY_SERVICE_SID", "").strip()
+    if not (sid and tok and verify_sid):
+        return False
+    try:
+        r = httpx.post(
+            f"https://verify.twilio.com/v2/Services/{verify_sid}/VerificationCheck",
+            auth=(sid, tok),
+            data={"To": phone, "Code": code},
+            timeout=12.0,
+        )
+        return r.status_code == 200 and r.json().get("status") == "approved"
+    except Exception as exc:
+        print("Twilio Verify check error:", exc)
+        return False
 
 
 @router.post("/auth/beneficiary/request-otp")
@@ -296,16 +339,21 @@ def request_beneficiary_otp(req: BeneficiaryOtpRequest, request: Request, db: Se
     if not otp:
         otp = generate_otp_code()
 
-    sent_real_sms, channel = _send_sms_otp_if_configured(phone, otp)
+    sent_real_sms, channel, sms_error = _send_sms_otp_if_configured(phone, otp)
 
     now = utcnow()
+    stored_hash = (
+        hash_token(f"{phone}:TWILIO_VERIFY")
+        if channel == "twilio_verify"
+        else hash_token(f"{phone}:{otp}")
+    )
     db.add(
         AuthToken(
             user_id=user.id,
             purpose="otp",
             target=phone,
-            token_hash=hash_token(f"{phone}:{otp}"),
-            expires_at=now + timedelta(minutes=5),
+            token_hash=stored_hash,
+            expires_at=now + timedelta(minutes=10 if channel == "twilio_verify" else 5),
         )
     )
     db.commit()
@@ -317,7 +365,7 @@ def request_beneficiary_otp(req: BeneficiaryOtpRequest, request: Request, db: Se
         target_type="profile",
         target_id=user.id,
         ip=ip,
-        detail=f"One-time passcode generated via {channel} (5 min TTL).",
+        detail=f"One-time passcode generated via {channel} (5-10 min TTL).",
     )
 
     resp = {
@@ -326,13 +374,15 @@ def request_beneficiary_otp(req: BeneficiaryOtpRequest, request: Request, db: Se
         "is_new_user": is_new,
         "sms_sent": sent_real_sms,
         "channel": channel,
-        "expires_in_seconds": 300,
+        "expires_in_seconds": 600 if channel == "twilio_verify" else 300,
         "message": (
             f"OTP sent via SMS to {phone}."
             if sent_real_sms
             else "Dev Mode (no SMS gateway configured): enter the 6-digit test OTP below."
         ),
     }
+    if sms_error:
+        resp["sms_error"] = sms_error
     if not sent_real_sms and APP_ENV == "development":
         resp["dev_otp"] = otp
     return resp
@@ -344,19 +394,39 @@ def verify_beneficiary_otp(req: BeneficiaryOtpVerify, request: Request, db: Sess
     ip = client_ip(request)
     enforce_rate_limit(db, f"otp:ver:{ip}:{phone}", max_hits=10, window_seconds=300)
 
-    tok_hash = hash_token(f"{phone}:{req.otp.strip()}")
     now = utcnow()
-    row = (
+    code = req.otp.strip()
+
+    # Check if this phone has an active Twilio Verify OTP pending
+    tv_row = (
         db.query(AuthToken)
         .filter(
             AuthToken.purpose == "otp",
             AuthToken.target == phone,
-            AuthToken.token_hash == tok_hash,
+            AuthToken.token_hash == hash_token(f"{phone}:TWILIO_VERIFY"),
             AuthToken.used_at.is_(None),
         )
         .order_by(AuthToken.created_at.desc())
         .first()
     )
+    row = None
+    if tv_row and (ensure_utc(tv_row.expires_at) or now) > now:
+        if _check_twilio_verify_otp(phone, code):
+            row = tv_row
+
+    if row is None:
+        tok_hash = hash_token(f"{phone}:{code}")
+        row = (
+            db.query(AuthToken)
+            .filter(
+                AuthToken.purpose == "otp",
+                AuthToken.target == phone,
+                AuthToken.token_hash == tok_hash,
+                AuthToken.used_at.is_(None),
+            )
+            .order_by(AuthToken.created_at.desc())
+            .first()
+        )
     if not row or (ensure_utc(row.expires_at) or now) <= now:
         raise HTTPException(status_code=401, detail="Invalid or expired OTP.")
 
