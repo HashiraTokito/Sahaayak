@@ -929,6 +929,42 @@
   </header>
 
   <main class="container">
+    <!-- THREE SECURE PORTALS LAUNCH BAR (Sign In / Create Account / Admin MFA) -->
+    <section class="card" style="margin-bottom: 18px; background: linear-gradient(135deg, var(--surface) 0%, var(--accent-soft) 100%); border: 2px solid var(--accent);">
+      <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px;">
+        <div>
+          <h2 style="margin:0; font-size:1.18rem; font-weight:800;">🔐 Secure Three-Portal Platform — Sign In or Create an Account</h2>
+          <div style="font-size:0.86rem; color:var(--text-muted); font-weight:600;">
+            Role-gated server-side RBAC · Consent-first linking · Private signed-URL documents · Mandatory Admin TOTP MFA
+          </div>
+        </div>
+        <span class="pill pill-ok">✓ Zero In-Memory State · RLS Ready</span>
+      </div>
+      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap:12px;">
+        <a href="/beneficiary" style="text-decoration:none; color:inherit; background:var(--surface); border:1.5px solid var(--border); border-radius:14px; padding:14px; display:block;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+            <strong style="font-size:1rem;">🙏 Beneficiary Portal</strong>
+            <span class="pill pill-ok">Phone + OTP</span>
+          </div>
+          <div style="font-size:0.82rem; color:var(--text-muted);">No password · Daily care, private PDF/JPG uploads, consent revoke &amp; "Who viewed my data".</div>
+        </a>
+        <a href="/care-partner" style="text-decoration:none; color:inherit; background:var(--surface); border:1.5px solid var(--border); border-radius:14px; padding:14px; display:block;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+            <strong style="font-size:1rem;">🤝 Care Partner Portal</strong>
+            <span class="pill pill-info">Sign Up / Login</span>
+          </div>
+          <div style="font-size:0.82rem; color:var(--text-muted);">Create account, verify email, 48h consent invites, doctors, appointments &amp; shared docs.</div>
+        </a>
+        <a href="/admin" style="text-decoration:none; color:inherit; background:var(--surface); border:1.5px solid var(--border); border-radius:14px; padding:14px; display:block;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+            <strong style="font-size:1rem;">🛡️ Admin Portal</strong>
+            <span class="pill pill-warn">TOTP MFA Required</span>
+          </div>
+          <div style="font-size:0.82rem; color:var(--text-muted);">5s live latency &amp; reminder metrics, alerts retry, metadata accounts, audit log &amp; Button Tester.</div>
+        </a>
+      </div>
+    </section>
+
     <div id="mainLayout" class="split-grid">
 
       <!-- =================================================================
