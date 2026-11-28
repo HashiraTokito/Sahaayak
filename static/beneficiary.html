@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="warm">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sahaayak — Beneficiary Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700&family=Noto+Sans+Telugu:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/portal.css" />
+  <style>
+    .elder-big { font-size: 1.3rem; }
+    .elder-btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0; }
+    @media (max-width: 560px) { .elder-btn-grid { grid-template-columns: 1fr; } }
+    .feel-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 10px 0 14px; }
+    @media (max-width: 560px) { .feel-grid { grid-template-columns: repeat(2, 1fr); } }
+    .auth-box { max-width: 480px; margin: 36px auto; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo" aria-hidden="true">स</div>
+      <div>Sahaayak <span class="brand-sub" id="hdrSub">Beneficiary Portal</span></div>
+    </div>
+    <nav class="portal-nav" aria-label="Portals">
+      <a href="/">⚡ Live Demo</a>
+      <a href="/beneficiary" class="active">🙏 Beneficiary</a>
+      <a href="/care-partner">🤝 Care Partner</a>
+      <a href="/admin">🛡️ Admin</a>
+    </nav>
+    <div class="top-right">
+      <div class="lang-group">
+        <button class="lang-btn active" data-lang="en" onclick="setLang('en')">English</button>
+        <button class="lang-btn" data-lang="te" onclick="setLang('te')">తెలుగు</button>
+        <button class="lang-btn" data-lang="hi" onclick="setLang('hi')">हिंदी</button>
+      </div>
+      <button class="btn btn-sm" onclick="cycleTheme()">👁️ Contrast</button>
+      <button id="btnLogout" class="btn btn-sm hidden" onclick="logout()">Sign out</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div id="inviteCard" class="card hidden" style="border: 2.5px solid var(--accent);">
+      <div class="card-head">
+        <h2 class="card-title">🤝 Care Partner Linking Request</h2>
+        <span class="badge b-warn">Consent Required</span>
+      </div>
+      <div id="inviteBody" class="elder-big">Loading invite...</div>
+      <div id="inviteActions" class="elder-btn-grid" style="margin-top: 16px;">
+        <button class="btn btn-ok btn-lg" onclick="respondInvite('agree')">✓ I agree</button>
+        <button class="btn btn-danger btn-lg" onclick="respondInvite('decline')">✕ Decline</button>
+      </div>
+    </div>
+
+    <section id="authSection" class="card auth-box">
+      <h1 style="margin:0 0 6px; font-size:1.55rem;">Beneficiary Sign In</h1>
+      <p class="muted">Enter your mobile number. We will send a 6-digit one-time code — no password needed.</p>
+      <div id="authError" class="banner banner-danger hidden"></div>
+      <div id="devOtpBanner" class="banner banner-info hidden"></div>
+
+      <div id="stepPhone">
+        <div class="field">
+          <label for="phoneInput">Mobile Number (Dev test: +919848000001)</label>
+          <input id="phoneInput" type="tel" value="+919848000001" placeholder="+91 98480 00001" style="font-size:1.25rem; padding:14px;" />
+        </div>
+        <div class="field">
+          <label for="nameInput">Your Name (for first-time sign in)</label>
+          <input id="nameInput" type="text" value="Lakshmi Devi" placeholder="Lakshmi Devi" style="font-size:1.1rem;" />
+        </div>
+        <button class="btn btn-primary btn-lg" onclick="requestOtp()">Send 6-Digit OTP</button>
+      </div>
+
+      <div id="stepOtp" class="hidden">
+        <p style="font-weight:700; text-align:center; margin-bottom:4px;">Enter 6-Digit OTP</p>
+        <div class="otp-boxes" id="otpBoxes">
+          <input class="otp-digit" maxlength="1" inputmode="numeric" autocomplete="one-time-code" />
+          <input class="otp-digit" maxlength="1" inputmode="numeric" />
+          <input class="otp-digit" maxlength="1" inputmode="numeric" />
+          <input class="otp-digit" maxlength="1" inputmode="numeric" />
+          <input class="otp-digit" maxlength="1" inputmode="numeric" />
+          <input class="otp-digit" maxlength="1" inputmode="numeric" />
+        </div>
+        <button class="btn btn-ok btn-lg" onclick="verifyOtp()">✓ Verify &amp; Sign In</button>
+        <button class="btn btn-sm" style="margin-top:10px; width:100%;" onclick="resetPhoneStep()">← Change Phone Number</button>
+      </div>
+    </section>
+
+    <section id="portalSection" class="hidden">
+      <div class="tabs-bar">
+        <button class="tab-btn active" data-tab="care" onclick="showTab('care')">💊 Daily Care</button>
+        <button class="tab-btn" data-tab="docs" onclick="showTab('docs')">📄 My Documents</button>
+        <button class="tab-btn" data-tab="consents" onclick="showTab('consents')">🔐 Consents</button>
+        <button class="tab-btn" data-tab="views" onclick="showTab('views')">👁️ Who Viewed My Data</button>
+        <button class="tab-btn" data-tab="profile" onclick="showTab('profile')">👤 My Profile</button>
+      </div>
+
+      <div id="tab-care">
+        <div class="card">
+          <div class="card-head">
+            <h1 id="benGreeting" style="margin:0; font-size:1.75rem;">Namaste 🙏</h1>
+            <span id="benDisabilityPill" class="badge b-info">None</span>
+          </div>
+          <p id="benPrompt" class="elder-big" style="font-weight:700; padding:14px; border-radius:12px; background:var(--surface-alt);">
+            Select a medicine below and tap "I took it" or "I did not".
+          </p>
+          <div class="field">
+            <label for="medSelect">Current Medicine</label>
+            <select id="medSelect" style="font-size:1.15rem; padding:12px;"></select>
+          </div>
+          <div class="elder-btn-grid">
+            <button class="btn btn-ok btn-lg" onclick="logDose('taken')">✓ <span id="tTook">I took it</span></button>
+            <button class="btn btn-lg" onclick="logDose('not_yet')">✕ <span id="tNot">I did not</span></button>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head">
+              <h2 class="card-title" id="tFeelTitle">💚 How I Feel</h2>
+              <span class="badge b-ok">Check-in</span>
+            </div>
+            <div class="feel-grid">
+              <button class="btn" onclick="logFeeling('Good')">😊 Good</button>
+              <button class="btn" onclick="logFeeling('Okay')">🙂 Okay</button>
+              <button class="btn btn-warn" onclick="logFeeling('Not well')">😟 Not well</button>
+              <button class="btn btn-danger" onclick="logFeeling('Very unwell')">▲ Very unwell</button>
+            </div>
+            <div class="elder-btn-grid">
+              <button class="btn btn-danger btn-lg" onclick="triggerEmergency('Doctor')">📞 Call Doctor</button>
+              <button class="btn btn-danger btn-lg" style="background:var(--surface); color:var(--danger);" onclick="triggerEmergency('Care Partner')">📞 Call Care Partner</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2 class="card-title">★ Ask About My Records</h2>
+              <span class="badge b-ok">Moss / Zero Hallucination</span>
+            </div>
+            <div style="display:flex; gap:8px; margin-bottom:10px;">
+              <input id="askInput" type="text" placeholder="When is my next visit? / What should I eat?" onkeydown="if(event.key==='Enter') askMyRecords()" />
+              <button class="btn btn-primary" onclick="askMyRecords()">Ask</button>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px;">
+              <button class="btn btn-sm" onclick="askMyRecords('When is my next doctor visit?')">🏥 Next visit?</button>
+              <button class="btn btn-sm" onclick="askMyRecords('What should I eat?')">🥗 Diet?</button>
+              <button class="btn btn-sm" onclick="askMyRecords('BP tablet timing')">💊 BP tablet?</button>
+            </div>
+            <div id="askAnswer" class="banner banner-ok hidden"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h2 class="card-title">💊 My Medicines &amp; Stock</h2></div>
+          <div id="benMedList" class="grid-3"></div>
+        </div>
+      </div>
+
+      <div id="tab-docs" class="hidden">
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">📄 Upload Private Medical Document</h2>
+            <span class="badge b-info">PDF / JPG / PNG · Max 5 MB · Private Bucket</span>
+          </div>
+          <div class="grid-3">
+            <div class="field"><label for="docTitle">Document Title</label><input id="docTitle" type="text" placeholder="e.g. Care Hospital Blood Report" /></div>
+            <div class="field">
+              <label for="docType">Document Type</label>
+              <select id="docType">
+                <option value="prescription">Prescription</option>
+                <option value="lab_report">Lab Report</option>
+                <option value="discharge_summary">Discharge Summary</option>
+                <option value="insurance">Health ID / Insurance</option>
+              </select>
+            </div>
+            <div class="field"><label for="docFile">Select File (PDF, JPG, PNG)</label><input id="docFile" type="file" accept=".pdf,.jpg,.jpeg,.png" /></div>
+          </div>
+          <button class="btn btn-primary" onclick="uploadDoc()">⬆️ Upload Document Privately</button>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2 class="card-title">🔒 My Private Documents &amp; Sharing Controls</h2></div>
+          <div id="benDocList"><div class="empty-state">Loading documents...</div></div>
+        </div>
+      </div>
+
+      <div id="tab-consents" class="hidden">
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">🔐 Consent Manager — Who Can Access My Care Data</h2>
+            <span class="badge b-ok">Revoke Anytime</span>
+          </div>
+          <p class="muted">Revoking consent stops Care Partner access immediately on the server.</p>
+          <div id="consentList"><div class="empty-state">Loading consents...</div></div>
+        </div>
+      </div>
+
+      <div id="tab-views" class="hidden">
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">👁️ Who Viewed My Data</h2>
+            <button class="btn btn-sm" onclick="loadWhoViewed()">↻ Refresh</button>
+          </div>
+          <div id="whoViewedList"><div class="empty-state">Loading access log...</div></div>
+        </div>
+      </div>
+
+      <div id="tab-profile" class="hidden">
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">👤 My Beneficiary Profile</h2>
+            <button class="btn btn-primary" onclick="saveProfile()">✓ Save Profile</button>
+          </div>
+          <div class="grid-2">
+            <div class="field"><label for="pName">Full Name</label><input id="pName" type="text" /></div>
+            <div class="field"><label for="pAge">Age</label><input id="pAge" type="number" min="40" max="120" /></div>
+            <div class="field"><label for="pCity">City</label><input id="pCity" type="text" /></div>
+            <div class="field">
+              <label for="pDisability">Disability / Accessibility Mode</label>
+              <select id="pDisability">
+                <option value="None">None</option>
+                <option value="Speech-impaired">Speech-impaired</option>
+                <option value="Deaf">Deaf</option>
+                <option value="Low vision">Low vision</option>
+                <option value="Memory problems">Memory problems</option>
+              </select>
+            </div>
+            <div class="field"><label for="pConditions">Health Conditions</label><textarea id="pConditions" rows="2"></textarea></div>
+            <div class="field"><label for="pDiet">Diet &amp; Food Guidance</label><textarea id="pDiet" rows="2"></textarea></div>
+            <div class="field"><label for="pPersonal">Personal Notes / Allergies</label><textarea id="pPersonal" rows="2"></textarea></div>
+            <div class="field"><label for="pEmergency">Emergency Contacts (Name - Phone, comma separated)</label><textarea id="pEmergency" rows="2"></textarea></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const TOKEN_KEY = "sahaayak_beneficiary_token";
+    let token = localStorage.getItem(TOKEN_KEY) || "";
+    let lang = "en";
+    let meData = null;
+    const inviteToken = new URLSearchParams(location.search).get("invite") || "";
+
+    const LABELS = {
+      en: { hdr: "Beneficiary Portal", took: "I took it", notYet: "I did not", feel: "💚 How I Feel", greet: n => `Namaste, ${n} 🙏` },
+      te: { hdr: "లబ్ధిదారుని పోర్టల్ (Beneficiary)", took: "తీసుకున్నాను", notYet: "ఇంకా లేదు", feel: "💚 ఎలా ఉన్నారు?", greet: n => `నమస్తే, ${n} 🙏` },
+      hi: { hdr: "लाभार्थी पोर्टल (Beneficiary)", took: "ले ली है", notYet: "नहीं ली", feel: "💚 तबीयत कैसी है?", greet: n => `नमस्ते, ${n} 🙏` },
+    };
+
+    function toast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg; t.classList.add("show");
+      clearTimeout(t._tm); t._tm = setTimeout(() => t.classList.remove("show"), 3500);
+    }
+    function esc(s) { return String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+    function cycleTheme() {
+      const order = ["warm", "high-contrast", "deuteranopia"];
+      const cur = document.documentElement.getAttribute("data-theme") || "warm";
+      document.documentElement.setAttribute("data-theme", order[(order.indexOf(cur) + 1) % order.length]);
+    }
+    function setLang(l) {
+      lang = l;
+      document.querySelectorAll(".lang-btn").forEach(b => b.classList.toggle("active", b.dataset.lang === l));
+      document.getElementById("hdrSub").textContent = LABELS[l].hdr;
+      document.getElementById("tTook").textContent = LABELS[l].took;
+      document.getElementById("tNot").textContent = LABELS[l].notYet;
+      document.getElementById("tFeelTitle").textContent = LABELS[l].feel;
+      if (meData) document.getElementById("benGreeting").textContent = LABELS[l].greet(meData.profile.full_name);
+    }
+    function showTab(name) {
+      ["care", "docs", "consents", "views", "profile"].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== name);
+      });
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
+      if (name === "docs") loadDocs();
+      if (name === "consents") loadConsents();
+      if (name === "views") loadWhoViewed();
+    }
+
+    async function api(url, opts = {}) {
+      const headers = Object.assign({}, opts.headers || {});
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+      if (opts.json !== undefined) {
+        headers["Content-Type"] = "application/json";
+        opts.body = JSON.stringify(opts.json);
+      }
+      const res = await fetch(url, { method: opts.method || "GET", headers, body: opts.body });
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 401 && token) {
+        localStorage.removeItem(TOKEN_KEY); token = "";
+        showAuth();
+      }
+      if (!res.ok) throw new Error(data.detail || `Request failed (${res.status})`);
+      return data;
+    }
+
+    const otpInputs = Array.from(document.querySelectorAll(".otp-digit"));
+    otpInputs.forEach((inp, idx) => {
+      inp.addEventListener("input", () => {
+        inp.value = inp.value.replace(/\D/g, "").slice(0, 1);
+        if (inp.value && idx < otpInputs.length - 1) otpInputs[idx + 1].focus();
+      });
+      inp.addEventListener("keydown", (e) => {
+        if (e.key === "Backspace" && !inp.value && idx > 0) otpInputs[idx - 1].focus();
+        if (e.key === "Enter") verifyOtp();
+      });
+      inp.addEventListener("paste", (e) => {
+        const digits = (e.clipboardData.getData("text") || "").replace(/\D/g, "").slice(0, 6);
+        if (digits.length === 6) {
+          e.preventDefault();
+          digits.split("").forEach((d, i) => { otpInputs[i].value = d; });
+          otpInputs[5].focus();
+        }
+      });
+    });
+
+    function startWebOtpAutoRead() {
+      if (!("OTPCredential" in window) || !navigator.credentials) return;
+      const ac = new AbortController();
+      setTimeout(() => ac.abort(), 120000);
+      navigator.credentials.get({ otp: { transport: ["sms"] }, signal: ac.signal })
+        .then(otp => {
+          if (otp && otp.code && otp.code.length === 6) {
+            otp.code.split("").forEach((d, i) => { if (otpInputs[i]) otpInputs[i].value = d; });
+            verifyOtp();
+          }
+        }).catch(() => {});
+    }
+
+    async function requestOtp() {
+      const err = document.getElementById("authError"); err.classList.add("hidden");
+      try {
+        const res = await api("/api/auth/beneficiary/request-otp", {
+          method: "POST",
+          json: {
+            phone: document.getElementById("phoneInput").value.trim(),
+            full_name: document.getElementById("nameInput").value.trim(),
+            language: lang,
+          },
+        });
+        document.getElementById("stepPhone").classList.add("hidden");
+        document.getElementById("stepOtp").classList.remove("hidden");
+        otpInputs.forEach(i => i.value = "");
+        otpInputs[0].focus();
+        if (res.dev_otp) {
+          const b = document.getElementById("devOtpBanner");
+          b.textContent = `Dev Test OTP (no real SMS): ${res.dev_otp}`;
+          b.classList.remove("hidden");
+        }
+        startWebOtpAutoRead();
+      } catch (e) { err.textContent = e.message; err.classList.remove("hidden"); }
+    }
+
+    function resetPhoneStep() {
+      document.getElementById("stepOtp").classList.add("hidden");
+      document.getElementById("stepPhone").classList.remove("hidden");
+    }
+
+    async function verifyOtp() {
+      const err = document.getElementById("authError"); err.classList.add("hidden");
+      const code = otpInputs.map(i => i.value).join("");
+      if (code.length !== 6) { err.textContent = "Please enter all 6 digits."; err.classList.remove("hidden"); return; }
+      try {
+        const res = await api("/api/auth/beneficiary/verify-otp", {
+          method: "POST",
+          json: { phone: document.getElementById("phoneInput").value.trim(), otp: code },
+        });
+        token = res.access_token;
+        localStorage.setItem(TOKEN_KEY, token);
+        await bootPortal();
+      } catch (e) { err.textContent = e.message; err.classList.remove("hidden"); }
+    }
+
+    async function logout() {
+      try { await api("/api/auth/logout", { method: "POST" }); } catch (_) {}
+      localStorage.removeItem(TOKEN_KEY); token = ""; showAuth();
+    }
+
+    function showAuth() {
+      document.getElementById("authSection").classList.remove("hidden");
+      document.getElementById("portalSection").classList.add("hidden");
+      document.getElementById("btnLogout").classList.add("hidden");
+    }
+
+    async function loadInvitePreview() {
+      if (!inviteToken) return;
+      const card = document.getElementById("inviteCard");
+      card.classList.remove("hidden");
+      try {
+        const d = await api(`/api/invites/${encodeURIComponent(inviteToken)}`);
+        document.getElementById("inviteBody").innerHTML = `
+          <p><strong>${esc(d.care_partner_name)}</strong> (${esc(d.care_partner_email)}) is asking to connect as your <strong>${esc(d.member_role)}</strong> Care Partner in <strong>${esc(d.group_name)}</strong>.</p>
+          <p style="font-size:1rem; margin:8px 0 4px;"><strong>What will be shared if you agree:</strong></p>
+          <ul style="font-size:1rem; margin:0;">${d.plain_language_summary.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
+          <p class="muted" style="margin-top:8px;">You can stop sharing at any time in your Consent Manager. ${token ? "" : "Sign in with OTP below to agree or decline."}</p>
+        `;
+        document.getElementById("inviteActions").classList.toggle("hidden", !token);
+      } catch (e) {
+        document.getElementById("inviteBody").innerHTML = `<div class="banner banner-danger">${esc(e.message)}</div>`;
+        document.getElementById("inviteActions").classList.add("hidden");
+      }
+    }
+
+    async function respondInvite(decision) {
+      try {
+        await api(`/api/invites/${encodeURIComponent(inviteToken)}/respond`, { method: "POST", json: { decision } });
+        document.getElementById("inviteCard").classList.add("hidden");
+        history.replaceState({}, "", "/beneficiary");
+        toast(decision === "agree" ? "✓ Care Partner linked with your consent!" : "✕ Invite declined. Nothing was shared.");
+        await loadMe();
+      } catch (e) { toast(e.message); }
+    }
+
+    async function bootPortal() {
+      document.getElementById("authSection").classList.add("hidden");
+      document.getElementById("portalSection").classList.remove("hidden");
+      document.getElementById("btnLogout").classList.remove("hidden");
+      await loadMe();
+      if (inviteToken) await loadInvitePreview();
+    }
+
+    async function loadMe() {
+      meData = await api("/api/beneficiary/me");
+      const p = meData.profile;
+      setLang(p.language || "en");
+      document.getElementById("benGreeting").textContent = LABELS[lang].greet(p.full_name);
+      document.getElementById("benDisabilityPill").textContent = p.disability_category || "None";
+
+      const sel = document.getElementById("medSelect");
+      sel.innerHTML = meData.medicines.map(m => `<option value="${esc(m.id)}">${esc(m.icon)} ${esc(m.name)} (${esc(m.time)}) — ${esc(m.stock)} left</option>`).join("");
+
+      document.getElementById("benMedList").innerHTML = meData.medicines.map(m => `
+        <div class="list-item ${m.stock <= m.low ? "warning" : "success"}">
+          <strong>${esc(m.icon)} ${esc(m.name)}</strong>
+          <div class="muted">${esc(m.generic)} · ${esc(m.time)}</div>
+          <div style="margin-top:6px; display:flex; justify-content:space-between;">
+            <span class="badge ${m.stock <= m.low ? "b-warn" : "b-ok"}">${esc(m.stock)} left</span>
+            <span class="badge b-neutral">${esc(m.status)}</span>
+          </div>
+        </div>
+      `).join("") || `<div class="empty-state">No medicines scheduled.</div>`;
+
+      document.getElementById("pName").value = p.full_name || "";
+      document.getElementById("pAge").value = p.age || 72;
+      document.getElementById("pCity").value = p.city || "";
+      document.getElementById("pDisability").value = p.disability_category || "None";
+      document.getElementById("pConditions").value = p.conditions || "";
+      document.getElementById("pDiet").value = p.diet || "";
+      document.getElementById("pPersonal").value = p.personal_info || "";
+      document.getElementById("pEmergency").value = (p.emergency_contacts || []).map(c => `${c.name || ""} - ${c.phone || ""}`).join(", ");
+    }
+
+    async function logDose(ev) {
+      const medId = document.getElementById("medSelect").value;
+      if (!medId) return;
+      try {
+        await api("/api/beneficiary/doses", { method: "POST", json: { medicine_id: medId, event: ev, confidence: ev === "taken" ? "Said yes" : "Heard" } });
+        document.getElementById("benPrompt").textContent = ev === "taken" ? "✓ Well done! Logged as taken." : "Okay, we will remind you gently later.";
+        toast(ev === "taken" ? "✓ Dose logged!" : "Noted: not yet taken.");
+        await loadMe();
+      } catch (e) { toast(e.message); }
+    }
+
+    async function logFeeling(feeling) {
+      try {
+        await api("/api/beneficiary/checkins", { method: "POST", json: { feeling, emergency_triggered: feeling === "Very unwell" } });
+        toast(feeling === "Very unwell" ? "🚨 Emergency alert sent to Doctor & Care Partner!" : `💚 Check-in saved: ${feeling}`);
+        await loadMe();
+      } catch (e) { toast(e.message); }
+    }
+
+    async function triggerEmergency(target) {
+      try {
+        await api("/api/beneficiary/checkins", { method: "POST", json: { feeling: "Very unwell", source: "adhoc", spoken_text: `Pressed Call ${target}`, emergency_triggered: true } });
+        toast(`🚨 Emergency alert dispatched to ${target}!`);
+      } catch (e) { toast(e.message); }
+    }
+
+    async function askMyRecords(qOverride) {
+      const q = (qOverride || document.getElementById("askInput").value).trim();
+      if (!q) return;
+      try {
+        const res = await api("/api/ask", { method: "POST", json: { q, lang } });
+        const box = document.getElementById("askAnswer");
+        box.innerHTML = `${esc(res.answer)}<div class="muted" style="margin-top:6px;">⚡ ${esc(res.note || res.source)}</div>`;
+        box.classList.remove("hidden");
+      } catch (e) { toast(e.message); }
+    }
+
+    async function uploadDoc() {
+      const title = document.getElementById("docTitle").value.trim();
+      const docType = document.getElementById("docType").value;
+      const file = document.getElementById("docFile").files[0];
+      if (!title || !file) { toast("Please enter a title and choose a PDF/JPG/PNG file."); return; }
+      const fd = new FormData();
+      fd.append("title", title); fd.append("doc_type", docType); fd.append("file", file);
+      try {
+        await api("/api/beneficiary/documents", { method: "POST", body: fd });
+        document.getElementById("docTitle").value = ""; document.getElementById("docFile").value = "";
+        toast("✓ Document uploaded to private storage.");
+        await loadDocs();
+      } catch (e) { toast(e.message); }
+    }
+
+    async function loadDocs() {
+      try {
+        const { documents } = await api("/api/beneficiary/documents");
+        const partners = meData?.linked_care_partners || [];
+        const el = document.getElementById("benDocList");
+        if (!documents.length) { el.innerHTML = `<div class="empty-state">No medical documents uploaded yet.</div>`; return; }
+        el.innerHTML = documents.map(d => `
+          <div class="list-item">
+            <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; align-items:center;">
+              <div>
+                <strong>📄 ${esc(d.title)}</strong> <span class="badge b-neutral">${esc(d.doc_type)}</span>
+                <div class="muted">${esc(d.mime_type)} · ${Math.round(d.size_bytes / 1024)} KB · ${new Date(d.uploaded_at).toLocaleString()}</div>
+              </div>
+              <button class="btn btn-sm btn-primary" onclick="openDoc('${esc(d.id)}')">👁️ View (Signed URL)</button>
+            </div>
+            <div style="margin-top:10px; padding-top:8px; border-top:1px solid var(--border);">
+              <span class="muted" style="font-weight:700;">Per-Document Care Partner Sharing:</span>
+              ${partners.length ? partners.map(p => {
+                const isShared = (d.shared_with || []).includes(p.id);
+                return `<button class="btn btn-sm ${isShared ? "btn-ok" : ""}" style="margin:4px 6px 0 0;" onclick="toggleShare('${esc(d.id)}','${esc(p.id)}',${!isShared})">${isShared ? "✓ Shared with " : "+ Share with "}${esc(p.full_name)}</button>`;
+              }).join("") : `<span class="muted"> No linked Care Partners yet.</span>`}
+            </div>
+          </div>
+        `).join("");
+      } catch (e) { toast(e.message); }
+    }
+
+    async function openDoc(docId) {
+      try {
+        const { signed_url } = await api(`/api/documents/${docId}/signed-url`);
+        window.open(signed_url, "_blank", "noopener");
+      } catch (e) { toast(e.message); }
+    }
+
+    async function toggleShare(docId, userId, shared) {
+      try {
+        await api(`/api/beneficiary/documents/${docId}/share`, { method: "POST", json: { user_id: userId, shared } });
+        toast(shared ? "✓ Shared with Care Partner." : "✕ Sharing removed.");
+        await loadDocs();
+      } catch (e) { toast(e.message); }
+    }
+
+    async function loadConsents() {
+      try {
+        const { consents } = await api("/api/consents");
+        const el = document.getElementById("consentList");
+        if (!consents.length) { el.innerHTML = `<div class="empty-state">No Care Partner consents yet.</div>`; return; }
+        el.innerHTML = consents.map(c => `
+          <div class="list-item ${c.active ? "success" : ""}">
+            <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; align-items:center;">
+              <div>
+                <strong>${esc(c.grantee_name)}</strong> (${esc(c.grantee_email)})
+                <span class="badge ${c.active ? "b-ok" : "b-danger"}">${c.active ? "✓ Active" : "✕ Revoked"}</span>
+                <span class="badge b-info">${esc(c.member_role)}</span>
+                <div class="muted">Scope: ${esc(c.scope.join(", "))} · Granted: ${new Date(c.granted_at).toLocaleString()}</div>
+              </div>
+              ${c.active ? `<button class="btn btn-sm btn-danger" onclick="revokeConsent('${esc(c.id)}')">✕ Revoke Access Immediately</button>` : ""}
+            </div>
+          </div>
+        `).join("");
+      } catch (e) { toast(e.message); }
+    }
+
+    async function revokeConsent(id) {
+      try {
+        await api(`/api/consents/${id}/revoke`, { method: "POST" });
+        toast("✕ Consent revoked. Care Partner access blocked immediately.");
+        await loadMe(); await loadConsents();
+      } catch (e) { toast(e.message); }
+    }
+
+    async function loadWhoViewed() {
+      try {
+        const { views } = await api("/api/beneficiary/who-viewed");
+        const el = document.getElementById("whoViewedList");
+        if (!views.length) { el.innerHTML = `<div class="empty-state">No external views of your data recorded yet.</div>`; return; }
+        el.innerHTML = views.map(v => `
+          <div class="list-item">
+            <div style="display:flex; justify-content:space-between; gap:8px;">
+              <strong>${esc(v.actor_name)} (${esc(v.actor_role)}) — ${esc(v.action)}</strong>
+              <span class="muted">${new Date(v.created_at).toLocaleString()}</span>
+            </div>
+            <div>${esc(v.detail)}</div>
+            ${v.reason ? `<div class="muted"><strong>Reason:</strong> ${esc(v.reason)}</div>` : ""}
+          </div>
+        `).join("");
+      } catch (e) { toast(e.message); }
+    }
+
+    async function saveProfile() {
+      const contactsRaw = document.getElementById("pEmergency").value.trim();
+      const contacts = contactsRaw ? contactsRaw.split(",").map(item => {
+        const [name, phone] = item.split("-").map(x => (x || "").trim());
+        return { name, phone: phone || "" };
+      }).filter(c => c.name) : [];
+      try {
+        await api("/api/beneficiary/profile", {
+          method: "PUT",
+          json: {
+            full_name: document.getElementById("pName").value.trim(),
+            age: parseInt(document.getElementById("pAge").value, 10) || 72,
+            city: document.getElementById("pCity").value.trim(),
+            language: lang,
+            disability_category: document.getElementById("pDisability").value,
+            conditions: document.getElementById("pConditions").value.trim(),
+            diet: document.getElementById("pDiet").value.trim(),
+            personal_info: document.getElementById("pPersonal").value.trim(),
+            emergency_contacts: contacts,
+          },
+        });
+        toast("✓ Profile saved!"); await loadMe();
+      } catch (e) { toast(e.message); }
+    }
+
+    if (inviteToken) loadInvitePreview();
+    if (token) { bootPortal().catch(() => { localStorage.removeItem(TOKEN_KEY); token = ""; showAuth(); }); }
+    else { showAuth(); }
+  </script>
+</body>
+</html>

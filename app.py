@@ -23,6 +23,7 @@ from typing import Any, Literal, Optional
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -62,6 +63,7 @@ from db import (  # noqa: E402
     utcnow,
 )
 import routes_auth  # noqa: E402
+import routes_portals  # noqa: E402
 from security import mask_phone  # noqa: E402
 
 PID = os.getenv("MOSS_PROJECT_ID", "").strip()
@@ -419,6 +421,7 @@ async def lifespan(_app: FastAPI):
 
 
 app = FastAPI(title="Sahaayak", version="3.0.0", lifespan=lifespan)
+app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
 init_db()
 
 
@@ -456,6 +459,7 @@ async def security_and_timing_middleware(request: Request, call_next):
 
 # Register routers
 app.include_router(routes_auth.router)
+app.include_router(routes_portals.router)
 
 
 # --- Cron Tick Endpoint (Vercel-compatible, secret-header protected, zero threads) ---

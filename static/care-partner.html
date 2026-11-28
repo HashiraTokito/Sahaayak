@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="warm">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sahaayak — Care Partner Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700&family=Noto+Sans+Telugu:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/portal.css" />
+  <style>.auth-box { max-width: 500px; margin: 32px auto; }</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo" aria-hidden="true">स</div>
+      <div>Sahaayak <span class="brand-sub" id="hdrSub">Care Partner Portal</span></div>
+    </div>
+    <nav class="portal-nav" aria-label="Portals">
+      <a href="/">⚡ Live Demo</a>
+      <a href="/beneficiary">🙏 Beneficiary</a>
+      <a href="/care-partner" class="active">🤝 Care Partner</a>
+      <a href="/admin">🛡️ Admin</a>
+    </nav>
+    <div class="top-right">
+      <div class="lang-group">
+        <button class="lang-btn active" data-lang="en" onclick="setLang('en')">English</button>
+        <button class="lang-btn" data-lang="te" onclick="setLang('te')">తెలుగు</button>
+        <button class="lang-btn" data-lang="hi" onclick="setLang('hi')">हिंदी</button>
+      </div>
+      <button class="btn btn-sm" onclick="cycleTheme()">👁️ Contrast</button>
+      <button id="btnReauthTop" class="btn btn-sm hidden" onclick="openReauthModal()">🔐 Re-auth</button>
+      <button id="btnLogout" class="btn btn-sm hidden" onclick="logout()">Sign out</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section id="authSection" class="card auth-box">
+      <div class="tabs-bar">
+        <button class="tab-btn active" data-atab="login" onclick="showAuthTab('login')">Sign In</button>
+        <button class="tab-btn" data-atab="signup" onclick="showAuthTab('signup')">Create Account</button>
+        <button class="tab-btn" data-atab="verify" onclick="showAuthTab('verify')">Verify Email</button>
+        <button class="tab-btn" data-atab="reset" onclick="showAuthTab('reset')">Reset Password</button>
+      </div>
+      <div id="authMsg" class="banner hidden"></div>
+
+      <div id="atab-login">
+        <div class="field"><label>Email</label><input id="lEmail" type="email" value="ravi@sahaayak.in" placeholder="ravi@sahaayak.in" /></div>
+        <div class="field"><label>Password</label><input id="lPass" type="password" placeholder="Enter password" onkeydown="if(event.key==='Enter') login()" /></div>
+        <div class="field"><label>Authenticator TOTP Code (only if MFA enabled)</label><input id="lTotp" type="text" maxlength="6" placeholder="Optional 6-digit code" /></div>
+        <button class="btn btn-primary" style="width:100%;" onclick="login()">Sign In as Care Partner</button>
+      </div>
+
+      <div id="atab-signup" class="hidden">
+        <div class="field"><label>Full Name</label><input id="sName" type="text" placeholder="Ravi Kumar" /></div>
+        <div class="field"><label>Email</label><input id="sEmail" type="email" placeholder="ravi@example.com" /></div>
+        <div class="field"><label>Phone (optional)</label><input id="sPhone" type="tel" placeholder="+919886054321" /></div>
+        <div class="field"><label>Password (min 10 characters)</label><input id="sPass" type="password" placeholder="At least 10 characters" /></div>
+        <button class="btn btn-primary" style="width:100%;" onclick="signup()">Register Care Partner</button>
+      </div>
+
+      <div id="atab-verify" class="hidden">
+        <div class="field"><label>Email Verification Token</label><input id="vToken" type="text" placeholder="Paste single-use verification token" /></div>
+        <button class="btn btn-ok" style="width:100%;" onclick="verifyEmail()">✓ Verify Email &amp; Activate</button>
+      </div>
+
+      <div id="atab-reset" class="hidden">
+        <div class="field"><label>Account Email</label><input id="rEmail" type="email" placeholder="you@example.com" /></div>
+        <button class="btn btn-primary" style="width:100%;" onclick="requestReset()">Request Reset Link</button>
+      </div>
+    </section>
+
+    <section id="portalSection" class="hidden">
+      <div class="card" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px;">
+        <div>
+          <h1 id="cpWelcome" style="margin:0; font-size:1.35rem;">Care Partner Dashboard</h1>
+          <div id="cpRoleBanner" class="muted">Linked Beneficiaries only (consent-first)</div>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <select id="benSelector" style="min-width:240px;" onchange="loadOverview()"></select>
+          <button class="btn btn-sm" onclick="loadBeneficiaries()">↻ Refresh</button>
+        </div>
+      </div>
+
+      <div class="tabs-bar">
+        <button class="tab-btn active" data-tab="overview" onclick="showTab('overview')">📊 Beneficiary Overview</button>
+        <button class="tab-btn" data-tab="doctors" onclick="showTab('doctors')">🏥 Doctors &amp; Appointments</button>
+        <button class="tab-btn" data-tab="documents" onclick="showTab('documents')">📄 Shared Documents</button>
+        <button class="tab-btn" data-tab="family" onclick="showTab('family')">🤝 Family Group &amp; Invites</button>
+        <button class="tab-btn" data-tab="security" onclick="showTab('security')">🔐 MFA &amp; Account</button>
+      </div>
+
+      <div id="tab-overview">
+        <div id="noBenState" class="card hidden">
+          <div class="empty-state">No Beneficiary linked yet. Go to <strong>Family Group &amp; Invites</strong> to create a 48-hour consent-first invite link.</div>
+        </div>
+        <div id="overviewBody" class="hidden">
+          <div id="viewOnlyNotice" class="banner banner-warn hidden">
+            👁️ You have <strong>view_only</strong> access for this Beneficiary. You can view updates, but cannot edit doctors, appointments, or stock.
+          </div>
+          <div class="grid-2">
+            <div class="card"><div class="card-head"><h2 class="card-title">💊 Medicines &amp; Stock</h2></div><div id="cpMeds"></div></div>
+            <div class="card"><div class="card-head"><h2 class="card-title">🚨 Alerts &amp; Check-ins</h2></div><div id="cpAlerts"></div><div id="cpCheckins" style="margin-top:12px;"></div></div>
+          </div>
+          <div class="card"><div class="card-head"><h2 class="card-title">📋 Recent Doses Log</h2></div><div id="cpDoses"></div></div>
+        </div>
+      </div>
+
+      <div id="tab-doctors" class="hidden">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head"><h2 class="card-title">🏥 Doctors &amp; Hospitals (by Issue)</h2></div>
+            <div id="doctorFormWrap" class="list-item" style="margin-bottom:14px;">
+              <strong>+ Add Doctor</strong>
+              <div class="grid-2" style="margin-top:8px;">
+                <input id="dName" placeholder="Doctor Name" />
+                <input id="dHospital" placeholder="Hospital" />
+                <input id="dIssue" placeholder="Issue (e.g. BP & Diabetes)" />
+                <input id="dSpec" placeholder="Speciality" />
+                <input id="dPhone" placeholder="Phone" />
+                <input id="dNotes" placeholder="Notes" />
+              </div>
+              <button class="btn btn-primary btn-sm" style="margin-top:8px;" onclick="addDoctor()">Save Doctor</button>
+            </div>
+            <div id="doctorsList"></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2 class="card-title">📅 Appointment Timeline</h2></div>
+            <div id="apptFormWrap" class="list-item" style="margin-bottom:14px;">
+              <strong>+ Add Appointment</strong>
+              <div class="grid-2" style="margin-top:8px;">
+                <select id="aDoctor"></select>
+                <input id="aIssue" placeholder="Health Issue" />
+                <input id="aLast" placeholder="Last Visit" />
+                <input id="aNext" placeholder="Next Visit" />
+              </div>
+              <textarea id="aNotes" rows="2" placeholder="Visit notes / reports to bring" style="margin-top:8px;"></textarea>
+              <button class="btn btn-primary btn-sm" style="margin-top:8px;" onclick="addAppointment()">Save Appointment</button>
+            </div>
+            <div id="apptsList"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="tab-documents" class="hidden">
+        <div class="card">
+          <div class="card-head"><h2 class="card-title">📄 Shared Medical Documents</h2><span class="badge b-info">Fresh Re-Auth Required to Download</span></div>
+          <div id="sharedDocsList"><div class="empty-state">Select a linked Beneficiary to see shared documents.</div></div>
+        </div>
+      </div>
+
+      <div id="tab-family" class="hidden">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head"><h2 class="card-title">🔗 Create Consent-First Beneficiary Invite</h2><span class="badge b-warn">48h Single-Use Hashed Token</span></div>
+            <div class="field"><label>Care Group Name</label><input id="iGroupName" value="Lakshmi Family Care Circle" /></div>
+            <div class="field"><label>Beneficiary Phone (optional lock)</label><input id="iPhone" placeholder="+919848000001" /></div>
+            <div class="field">
+              <label>Your Role in Group</label>
+              <select id="iRole">
+                <option value="primary">primary (can edit &amp; manage members)</option>
+                <option value="family">family (can add/edit doctors &amp; appointments)</option>
+                <option value="view_only">view_only (read-only)</option>
+              </select>
+            </div>
+            <button class="btn btn-primary" onclick="createInvite()">🔗 Generate Invite Link</button>
+            <div id="inviteOut" class="banner banner-ok hidden" style="margin-top:12px; word-break:break-all;"></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2 class="card-title">👥 Active Family Group Members</h2><span class="badge b-info">Re-Auth Required</span></div>
+            <div id="addMemberWrap" class="list-item" style="margin-bottom:12px;">
+              <div class="grid-2">
+                <input id="mEmail" type="email" placeholder="Verified Care Partner email" />
+                <select id="mRole"><option value="family">family</option><option value="view_only">view_only</option></select>
+              </div>
+              <button class="btn btn-primary btn-sm" style="margin-top:8px;" onclick="addGroupMember()">+ Add Member</button>
+            </div>
+            <div id="membersList"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="tab-security" class="hidden">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head"><h2 class="card-title">🔐 Optional TOTP MFA</h2></div>
+            <p class="muted">Protect your Care Partner account with Google Authenticator or Authy.</p>
+            <button class="btn btn-primary" onclick="enrollMfa()">Generate TOTP Secret</button>
+            <div id="mfaBox" class="hidden" style="margin-top:12px;">
+              <div id="mfaSecretText" class="banner banner-info" style="word-break:break-all;"></div>
+              <div style="display:flex; gap:8px;">
+                <input id="mfaCode" placeholder="Enter 6-digit TOTP code" maxlength="6" />
+                <button class="btn btn-ok" onclick="confirmMfa()">Confirm MFA</button>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2 class="card-title">✉️ Change Email or Phone</h2><span class="badge b-warn">Fresh Re-Auth Required</span></div>
+            <div class="field"><label>New Email</label><input id="cEmail" type="email" /></div>
+            <div class="field"><label>New Phone</label><input id="cPhone" type="tel" /></div>
+            <button class="btn btn-primary" onclick="updateContact()">Update Contact Info</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="reauthModal" class="modal-backdrop hidden">
+    <div class="card modal-card">
+      <h2 class="card-title" style="margin-bottom:6px;">🔐 Fresh Re-Authentication Required</h2>
+      <p class="muted">Please re-enter your password before adding/removing members, downloading medical documents, or changing contact details.</p>
+      <div class="field"><label>Your Password</label><input id="reauthPass" type="password" onkeydown="if(event.key==='Enter') submitReauth()" /></div>
+      <div style="display:flex; gap:8px; justify-content:flex-end;">
+        <button class="btn" onclick="closeReauthModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="submitReauth()">Verify Password</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const TOKEN_KEY = "sahaayak_care_partner_token";
+    let token = localStorage.getItem(TOKEN_KEY) || "";
+    let linkedBens = [];
+    let currentOverview = null;
+    let pendingAfterReauth = null;
+
+    const HDR = { en: "Care Partner Portal", te: "కేర్ పార్టనర్ పోర్టల్ (Care Partner)", hi: "केयर पार्टनर पोर्टल (Care Partner)" };
+    function setLang(l) {
+      document.querySelectorAll(".lang-btn").forEach(b => b.classList.toggle("active", b.dataset.lang === l));
+      document.getElementById("hdrSub").textContent = HDR[l] || HDR.en;
+    }
+    function cycleTheme() {
+      const o = ["warm", "high-contrast", "deuteranopia"];
+      const c = document.documentElement.getAttribute("data-theme") || "warm";
+      document.documentElement.setAttribute("data-theme", o[(o.indexOf(c) + 1) % o.length]);
+    }
+    function toast(m) {
+      const t = document.getElementById("toast"); t.textContent = m; t.classList.add("show");
+      clearTimeout(t._tm); t._tm = setTimeout(() => t.classList.remove("show"), 3500);
+    }
+    function esc(s) { return String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+    function showAuthMsg(msg, type = "danger") {
+      const b = document.getElementById("authMsg");
+      b.className = `banner banner-${type}`; b.textContent = msg; b.classList.remove("hidden");
+    }
+    function showAuthTab(tab) {
+      ["login", "signup", "verify", "reset"].forEach(t => document.getElementById(`atab-${t}`).classList.toggle("hidden", t !== tab));
+      document.querySelectorAll("[data-atab]").forEach(b => b.classList.toggle("active", b.dataset.atab === tab));
+      document.getElementById("authMsg").classList.add("hidden");
+    }
+    function showTab(tab) {
+      ["overview", "doctors", "documents", "family", "security"].forEach(t => document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== tab));
+      document.querySelectorAll("[data-tab]").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+    }
+
+    async function api(url, opts = {}) {
+      const headers = Object.assign({}, opts.headers || {});
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+      if (opts.json !== undefined) { headers["Content-Type"] = "application/json"; opts.body = JSON.stringify(opts.json); }
+      const res = await fetch(url, { method: opts.method || "GET", headers, body: opts.body });
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 428) { openReauthModal(opts.retryFn || null); throw new Error(data.detail || "Fresh re-authentication required."); }
+      if (res.status === 401 && token && !url.includes("/auth/")) { localStorage.removeItem(TOKEN_KEY); token = ""; showAuth(); }
+      if (!res.ok) throw new Error(data.detail || `Error (${res.status})`);
+      return data;
+    }
+
+    async function signup() {
+      try {
+        const r = await api("/api/auth/care-partner/signup", {
+          method: "POST",
+          json: { full_name: document.getElementById("sName").value.trim(), email: document.getElementById("sEmail").value.trim(), phone: document.getElementById("sPhone").value.trim() || null, password: document.getElementById("sPass").value },
+        });
+        showAuthTab("verify");
+        if (r.dev_verify_token) { document.getElementById("vToken").value = r.dev_verify_token; showAuthMsg("Account created! Dev verification token pre-filled below.", "ok"); }
+        else { showAuthMsg(r.message, "ok"); }
+      } catch (e) { showAuthMsg(e.message, "danger"); }
+    }
+    async function verifyEmail() {
+      try { const r = await api("/api/auth/care-partner/verify-email", { method: "POST", json: { token: document.getElementById("vToken").value.trim() } }); showAuthTab("login"); showAuthMsg(r.message, "ok"); }
+      catch (e) { showAuthMsg(e.message, "danger"); }
+    }
+    async function login() {
+      try {
+        const r = await api("/api/auth/care-partner/login", { method: "POST", json: { email: document.getElementById("lEmail").value.trim(), password: document.getElementById("lPass").value, totp_code: document.getElementById("lTotp").value.trim() || null } });
+        token = r.access_token; localStorage.setItem(TOKEN_KEY, token); await bootPortal();
+      } catch (e) { showAuthMsg(e.message, "danger"); }
+    }
+    async function requestReset() {
+      try { const r = await api("/api/auth/password-reset/request", { method: "POST", json: { email: document.getElementById("rEmail").value.trim() } }); showAuthMsg(r.message, "info"); }
+      catch (e) { showAuthMsg(e.message, "danger"); }
+    }
+    async function logout() {
+      try { await api("/api/auth/logout", { method: "POST" }); } catch (_) {}
+      localStorage.removeItem(TOKEN_KEY); token = ""; showAuth();
+    }
+    function showAuth() {
+      document.getElementById("authSection").classList.remove("hidden");
+      document.getElementById("portalSection").classList.add("hidden");
+      document.getElementById("btnLogout").classList.add("hidden");
+      document.getElementById("btnReauthTop").classList.add("hidden");
+    }
+    function openReauthModal(retryFn = null) { pendingAfterReauth = retryFn; document.getElementById("reauthPass").value = ""; document.getElementById("reauthModal").classList.remove("hidden"); document.getElementById("reauthPass").focus(); }
+    function closeReauthModal() { document.getElementById("reauthModal").classList.add("hidden"); }
+    async function submitReauth() {
+      try {
+        await api("/api/auth/reauth", { method: "POST", json: { password: document.getElementById("reauthPass").value } });
+        closeReauthModal(); toast("✓ Re-authenticated for 10 minutes.");
+        if (pendingAfterReauth) { const fn = pendingAfterReauth; pendingAfterReauth = null; fn(); }
+      } catch (e) { toast(e.message); }
+    }
+
+    async function bootPortal() {
+      const me = await api("/api/auth/me");
+      if (me.user.role !== "care_partner") throw new Error("Not a Care Partner session.");
+      document.getElementById("authSection").classList.add("hidden");
+      document.getElementById("portalSection").classList.remove("hidden");
+      document.getElementById("btnLogout").classList.remove("hidden");
+      document.getElementById("btnReauthTop").classList.remove("hidden");
+      document.getElementById("cpWelcome").textContent = `Welcome, ${me.user.full_name} (Care Partner)`;
+      document.getElementById("cEmail").value = me.user.email || "";
+      document.getElementById("cPhone").value = me.user.phone || "";
+      await loadBeneficiaries();
+    }
+
+    async function loadBeneficiaries() {
+      const { beneficiaries } = await api("/api/care-partner/beneficiaries");
+      linkedBens = beneficiaries;
+      const sel = document.getElementById("benSelector");
+      if (!beneficiaries.length) {
+        sel.innerHTML = `<option value="">No linked Beneficiaries</option>`;
+        document.getElementById("noBenState").classList.remove("hidden");
+        document.getElementById("overviewBody").classList.add("hidden");
+        currentOverview = null; return;
+      }
+      document.getElementById("noBenState").classList.add("hidden");
+      sel.innerHTML = beneficiaries.map(b => `<option value="${esc(b.beneficiary_id)}">${esc(b.full_name)} (${esc(b.member_role)} · ${esc(b.group_name)})</option>`).join("");
+      await loadOverview();
+    }
+
+    async function loadOverview() {
+      const benId = document.getElementById("benSelector").value;
+      if (!benId) return;
+      try {
+        const d = await api(`/api/care-partner/beneficiaries/${benId}/overview`);
+        currentOverview = d;
+        document.getElementById("overviewBody").classList.remove("hidden");
+        document.getElementById("cpRoleBanner").textContent = `Group: ${d.group_name} · Role: ${d.member_role} · Scope: ${d.scope.join(", ")}`;
+        document.getElementById("viewOnlyNotice").classList.toggle("hidden", d.can_edit);
+        document.getElementById("doctorFormWrap").classList.toggle("hidden", !d.can_edit);
+        document.getElementById("apptFormWrap").classList.toggle("hidden", !d.can_edit);
+        document.getElementById("addMemberWrap").classList.toggle("hidden", d.member_role !== "primary");
+
+        document.getElementById("cpMeds").innerHTML = d.medicines.map(m => `
+          <div class="list-item ${m.stock <= m.low ? "warning" : "success"}">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <strong>${esc(m.icon)} ${esc(m.name)} (${esc(m.time)})</strong>
+              <span class="badge ${m.stock <= m.low ? "b-warn" : "b-ok"}">${esc(m.stock)} left</span>
+            </div>
+            <div class="muted">${esc(m.generic)} · Status: ${esc(m.status)} (${esc(m.confidence)})</div>
+            ${d.can_edit ? `<button class="btn btn-sm" style="margin-top:6px;" onclick="restock('${esc(benId)}','${esc(m.id)}')">+5 Restock</button>` : ""}
+          </div>
+        `).join("") || `<div class="empty-state">No medicines in scope.</div>`;
+
+        document.getElementById("cpAlerts").innerHTML = d.alerts.map(a => `
+          <div class="list-item ${esc(a.severity)}"><strong>${esc(a.title)}</strong> <span class="badge b-neutral">${esc(a.delivery_status)}</span><div class="muted">${esc(a.detail)}</div></div>
+        `).join("") || `<div class="empty-state">No open alerts.</div>`;
+
+        document.getElementById("cpCheckins").innerHTML = d.checkins.map(ch => `
+          <div class="list-item"><strong>Feeling: ${esc(ch.feeling)}</strong> <span class="muted">${new Date(ch.created_at).toLocaleString()}</span>${ch.spoken_text ? `<div>${esc(ch.spoken_text)}</div>` : ""}</div>
+        `).join("");
+
+        document.getElementById("cpDoses").innerHTML = d.doses.map(x => `
+          <div class="list-item"><strong>${esc(x.event)}</strong> (${esc(x.confidence)}) — <span class="muted">${new Date(x.created_at).toLocaleString()}</span></div>
+        `).join("") || `<div class="empty-state">No doses logged yet.</div>`;
+
+        document.getElementById("aDoctor").innerHTML = `<option value="">Select Doctor (optional)</option>` + d.doctors.map(doc => `<option value="${esc(doc.id)}">${esc(doc.name)} · ${esc(doc.hospital)}</option>`).join("");
+        document.getElementById("doctorsList").innerHTML = d.doctors.map(doc => `
+          <div class="list-item"><strong>${esc(doc.name)}</strong> <span class="badge b-info">${esc(doc.issue || doc.speciality || "General")}</span><div class="muted">${esc(doc.hospital)} · ${esc(doc.phone)}</div>${doc.notes ? `<div>${esc(doc.notes)}</div>` : ""}</div>
+        `).join("") || `<div class="empty-state">No doctors listed yet.</div>`;
+
+        document.getElementById("apptsList").innerHTML = d.appointments.map(a => `
+          <div class="list-item"><strong>${esc(a.issue)}</strong> ${a.doctor_name ? `<span class="badge b-neutral">${esc(a.doctor_name)}</span>` : ""}<div class="muted">Last: ${esc(a.last_visit || "—")} · <strong>Next: ${esc(a.next_visit || "—")}</strong></div>${a.notes ? `<div>${esc(a.notes)}</div>` : ""}</div>
+        `).join("") || `<div class="empty-state">No appointments yet.</div>`;
+
+        document.getElementById("sharedDocsList").innerHTML = d.shared_documents.map(doc => `
+          <div class="list-item" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <div><strong>📄 ${esc(doc.title)}</strong> <span class="badge b-neutral">${esc(doc.doc_type)}</span><div class="muted">${esc(doc.mime_type)} · ${Math.round(doc.size_bytes / 1024)} KB</div></div>
+            <button class="btn btn-sm btn-primary" onclick="downloadSharedDoc('${esc(doc.id)}')">⬇️ Download (Signed URL)</button>
+          </div>
+        `).join("") || `<div class="empty-state">No documents shared with you yet.</div>`;
+
+        document.getElementById("membersList").innerHTML = d.group_members.map(m => `
+          <div class="list-item" style="display:flex; justify-content:space-between; align-items:center;">
+            <div><strong>${esc(m.full_name)}</strong> (${esc(m.email)}) <span class="badge b-info">${esc(m.member_role)}</span></div>
+            ${d.member_role === "primary" && m.member_role !== "primary" ? `<button class="btn btn-sm btn-danger" onclick="removeMember('${esc(m.user_id)}')">Remove</button>` : ""}
+          </div>
+        `).join("");
+      } catch (e) { toast(e.message); }
+    }
+
+    async function restock(benId, medId) {
+      try { await api(`/api/care-partner/beneficiaries/${benId}/medicines/${medId}/restock`, { method: "POST", json: { amount: 5 } }); toast("✓ Restocked +5."); await loadOverview(); } catch (e) { toast(e.message); }
+    }
+    async function addDoctor() {
+      if (!currentOverview) return;
+      try {
+        await api(`/api/care-partner/groups/${currentOverview.group_id}/doctors`, { method: "POST", json: { name: document.getElementById("dName").value.trim(), hospital: document.getElementById("dHospital").value.trim(), issue: document.getElementById("dIssue").value.trim(), speciality: document.getElementById("dSpec").value.trim(), phone: document.getElementById("dPhone").value.trim(), notes: document.getElementById("dNotes").value.trim() } });
+        toast("✓ Doctor added."); await loadOverview();
+      } catch (e) { toast(e.message); }
+    }
+    async function addAppointment() {
+      if (!currentOverview) return;
+      try {
+        await api(`/api/care-partner/groups/${currentOverview.group_id}/appointments`, { method: "POST", json: { doctor_id: document.getElementById("aDoctor").value || null, issue: document.getElementById("aIssue").value.trim(), last_visit: document.getElementById("aLast").value.trim(), next_visit: document.getElementById("aNext").value.trim(), notes: document.getElementById("aNotes").value.trim() } });
+        toast("✓ Appointment added."); await loadOverview();
+      } catch (e) { toast(e.message); }
+    }
+    async function downloadSharedDoc(docId) {
+      try { const { signed_url } = await api(`/api/documents/${docId}/signed-url`, { retryFn: () => downloadSharedDoc(docId) }); window.open(signed_url, "_blank", "noopener"); } catch (e) { toast(e.message); }
+    }
+    async function createInvite() {
+      try {
+        const r = await api("/api/invites", { method: "POST", retryFn: createInvite, json: { group_id: currentOverview?.group_id || null, group_name: document.getElementById("iGroupName").value.trim(), beneficiary_phone: document.getElementById("iPhone").value.trim() || null, member_role: document.getElementById("iRole").value } });
+        const out = document.getElementById("inviteOut");
+        out.innerHTML = `<strong>Share this 48h single-use link with the Beneficiary:</strong><br/><a href="${esc(r.invite_url)}" target="_blank">${esc(r.invite_url)}</a>`;
+        out.classList.remove("hidden"); toast("✓ Invite created.");
+      } catch (e) { toast(e.message); }
+    }
+    async function addGroupMember() {
+      if (!currentOverview) return;
+      try { await api(`/api/care-partner/groups/${currentOverview.group_id}/members`, { method: "POST", retryFn: addGroupMember, json: { email: document.getElementById("mEmail").value.trim(), member_role: document.getElementById("mRole").value } }); toast("✓ Member added."); await loadOverview(); } catch (e) { toast(e.message); }
+    }
+    async function removeMember(uid) {
+      if (!currentOverview) return;
+      try { await api(`/api/care-partner/groups/${currentOverview.group_id}/members/${uid}`, { method: "DELETE", retryFn: () => removeMember(uid) }); toast("✓ Member removed."); await loadOverview(); } catch (e) { toast(e.message); }
+    }
+    async function enrollMfa() {
+      try { const r = await api("/api/auth/care-partner/mfa/enroll", { method: "POST" }); document.getElementById("mfaSecretText").textContent = `Secret: ${r.secret}  |  URI: ${r.otpauth_uri}`; document.getElementById("mfaBox").classList.remove("hidden"); } catch (e) { toast(e.message); }
+    }
+    async function confirmMfa() {
+      try { await api("/api/auth/care-partner/mfa/confirm", { method: "POST", json: { code: document.getElementById("mfaCode").value.trim() } }); toast("✓ TOTP MFA enabled!"); } catch (e) { toast(e.message); }
+    }
+    async function updateContact() {
+      try { await api("/api/care-partner/account/contact", { method: "PUT", retryFn: updateContact, json: { email: document.getElementById("cEmail").value.trim() || null, phone: document.getElementById("cPhone").value.trim() || null } }); toast("✓ Contact info updated."); } catch (e) { toast(e.message); }
+    }
+
+    if (token) { bootPortal().catch(() => { localStorage.removeItem(TOKEN_KEY); token = ""; showAuth(); }); }
+    else { showAuth(); }
+  </script>
+</body>
+</html>
