@@ -1,90 +1,123 @@
-# Sahaayak — Voice-First Elder Care Companion for India
+# Sahaayak — Secure Three-Portal Voice-First Elder Care Companion
 
-**Sahaayak** is a real-time, voice-first medicine reminder, wellbeing check-in, and verified health-record companion built for elderly parents in India (**Lakshmi, 72, Hyderabad**), their remote family caregivers (**Ravi, Bengaluru**), and an **Admin Command Center**.
+**Sahaayak** is a single, serverless-ready FastAPI web application uniting three role-gated portals alongside the existing live interactive demo:
 
-Powered by **FastAPI**, **Moss** (millisecond semantic retrieval over Lakshmi's own records with graceful local fallback), and the browser **Web Speech API** (`en-IN`, `te-IN`, `hi-IN`), Sahaayak delivers **zero medical hallucination** and full accessibility across vision, color-blindness, hearing, speech, and memory needs.
-
----
-
-## Architecture
-
-```
-Browser (Elder / Caregiver / Admin / Split Live Demo)
-  ├── Web Speech API (en-IN / te-IN / hi-IN STT + TTS)
-  ├── Accessible Theme Engine (Warm, High-Contrast Dark, Okabe-Ito Red-Green Safe, Tritanopia Safe)
-  └── 5 Disability Modes (None, Speech-impaired, Deaf, Low vision, Memory problems)
-          │
-          ▼  REST + Real-Time Synced State (/api/*)
-FastAPI Backend (app.py)
-  ├── HTTP Security Middleware (nosniff, DENY framing, strict referrer)
-  ├── MossClient (moss-minilm index: sahaayak-lakshmi · 7 verified records)
-  └── Graceful Local Record Search Fallback (works with zero API keys / no .env)
-```
+- **`/`** — Existing Split Live Demo (all demo paths A–E preserved 100%, DB-backed).
+- **`/beneficiary`** — **Beneficiary** portal (phone + 6-digit OTP sign-in, big-button daily care, Moss record retrieval, private medical documents with per-document sharing, consent manager, "who viewed my data" log, multilingual EN/TE/HI & high-contrast themes).
+- **`/care-partner`** — **Care Partner** portal (email + password + email verification, optional TOTP MFA, fresh re-authentication for sensitive actions, 48h single-use consent-first invites, family group roles `primary | family | view_only`, Beneficiary overview, doctors & hospitals by issue, appointment timeline, shared documents).
+- **`/admin`** — Internal **Admin** portal (no public signup, mandatory TOTP MFA on every API, short 15-minute sessions, 5s live metrics dashboard with avg/p95 API latency & error rates from 7-day `request_log`, reminder delivery delay with `>30s` late flag, alerts & delivery retry, metadata-only accounts with reason-gated audited Reveal, filterable audit log viewer, and 5-flow Button Tester).
 
 ---
 
-## Quickstart with Docker (3 Commands)
+## Architecture & Security Design
 
-Docker is the only requirement. **No `.env` file or secret keys are required** — Sahaayak starts cleanly out of the box and automatically uses local record search if Moss credentials are not set.
+- **Database & RLS:** Postgres (Supabase via `DATABASE_URL`) with full Row Level Security policies in [`supabase/schema.sql`](supabase/schema.sql), plus automatic SQLite fallback for zero-config local dev. Every primary key uses a random UUID (never sequential integers).
+- **Serverless & Zero In-Memory State:** Sessions (`user_sessions`), rate limits (`rate_limits`), auth/invite tokens (`auth_tokens`, `invites`), request timing (`request_log`), and demo state (`demo_state_store`) are stored persistently in Postgres/SQLite. No background threads.
+- **Server-Side Authorization:** Every route enforces role, active non-revoked consent, scope, Care Partner role (`primary`/`family` vs `view_only`), fresh re-auth (`428`), and mandatory Admin TOTP MFA (`403`).
+- **Private Document Storage:** PDF/JPG/PNG (max 5 MB) stored in a private Supabase Storage bucket (or local private folder in dev) served strictly via short-lived (120s) signed URLs. Admins are always blocked (`403`) from reading document contents.
 
+---
+
+## Local Setup
+
+### Option A: Docker Compose (Zero Secrets Required)
 ```bash
-git clone <this-repo-url> && cd sahaayak
-cp .env.example .env          # Optional: add your Moss Project ID & Key
+git clone <your-repo-url> && cd sahaayak
+cp .env.example .env      # optional: configure Supabase / Moss keys
 docker compose up --build
 ```
+Open **http://localhost:8000** (or `/beneficiary`, `/care-partner`, `/admin`).
 
-Open **http://localhost:8000** in Chrome or Edge (for best Web Speech API support).
+### Option B: Local Python 3.12
+```bash
+pip install -r requirements.txt
+python seed.py
+uvicorn app:app --reload --port 8000
+```
 
 ---
 
 ## Environment Variables (`.env.example`)
 
-| Variable | Required | Default | Purpose |
-| --- | --- | --- | --- |
-| `MOSS_PROJECT_ID` | Optional | *(empty)* | Moss project ID (read server-side only) |
-| `MOSS_PROJECT_KEY` | Optional | *(empty)* | Moss project key (never sent to the browser) |
-| `MOSS_INDEX_NAME` | Optional | `sahaayak-lakshmi` | Moss index created on startup with `moss-minilm` |
+Never commit `.env` (`.env` and `**/.env` are in `.gitignore`). All secrets are read from environment variables and `SUPABASE_SERVICE_ROLE_KEY` is strictly server-only.
 
-> When `MOSS_PROJECT_ID` or `MOSS_PROJECT_KEY` is unset, Sahaayak displays `Moss: key not set — using local record search` and keeps every feature 100% functional.
-
----
-
-## 3-Minute YouTube Demo Script (Split Live Demo Mode)
-
-Open **http://localhost:8000** — the app opens directly in **Split Live Demo** (Elder Portal on the left, Caregiver Portal on the right) with no blocking login wall.
-
-1. **0:00 – 0:35 · Multilingual Voice Dose Confirmation & Stock Sync**
-   - In Caregiver Portal, click **🔔 Simulate Dose Time**.
-   - Elder Portal speaks: *"Amma, time for your BP Tablet. Did you take it?"*
-   - Tap the pulsing **🎙️ Voice Orb** (or open **Demo Keyboard Input**) and say/type `"ayyindi"` or `"ho gaya"`.
-   - Watch the BP Tablet log as taken, stock drop from 6 → 5 (triggering a Low Stock alert), and the **10-second gentle follow-up** upgrade confidence to **`Did it`**.
-2. **0:35 – 1:20 · 4-Step No-Reply Escalation Ladder**
-   - Click **🔔 Simulate Dose Time** again and stay silent.
-   - Watch the live Escalation Ladder progress: `0s Gentle Voice → 10s Repeat Louder → 20s Flashing Screen + Vibration → 30s Caregiver Alert ("No response", never falsely logged as missed) → 40s Calling Caregiver (Ravi)`.
-3. **1:20 – 1:55 · Zero-Hallucination Health Record Retrieval (Moss)**
-   - Switch language to **తెలుగు** or **हिंदी**, then tap **🏥 When is my next visit?** or **🥗 What should I eat?**.
-   - Show the **Verified from Lakshmi's Records** proof badge with Moss latency (`ms`) and exact record playback in Lakshmi's language.
-4. **1:55 – 2:30 · Wellbeing & 10-Second Emergency Escalation**
-   - Tap **Very unwell** (or type `"chest pain"` / `"gundenoppi"`).
-   - Watch the **10-second live countdown** (*"Do you need help now?"*) dispatch an Emergency Alert to **Dr. Rao & Ravi** with Lakshmi's name, spoken words, timestamp, and latest medicine status.
-5. **2:30 – 3:00 · Accessibility, Vision Themes & Admin Governance**
-   - Tap **👁️ Red-Green Safe (Okabe-Ito)** and **🌙 High-Contrast**, and switch Disability Mode to **Deaf** or **Speech-impaired** to show live Elder UI adaptation.
-   - Open **🛡️ Admin Center** to show multi-elder KPIs, Consent Matrix toggles, masked PII reveal audit logs, and Moss index health.
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `APP_ENV` | Optional (`development`) | Enables dev test OTP display (`+919848000001` → `123456`) in dev; set `production` on Vercel |
+| `APP_BASE_URL` | Optional | Base URL used in generated 48h invite links (e.g. `https://your-app.vercel.app`) |
+| `JWT_SECRET` | Prod Required | Secret used to sign session JWTs and local signed download URLs |
+| `CRON_SECRET` | Prod Required | Secret required in `X-Cron-Secret` header for `/api/cron/tick` |
+| `DATABASE_URL` | Prod Required | Supabase Postgres connection string (uses local SQLite if empty) |
+| `SUPABASE_URL` | Optional | Supabase project URL for private Storage bucket |
+| `SUPABASE_ANON_KEY` | Optional | Supabase anon key |
+| `SUPABASE_SERVICE_ROLE_KEY` | Optional (Server-only) | Supabase service-role key for private Storage uploads & signed URLs |
+| `SUPABASE_STORAGE_BUCKET` | Optional (`sahaayak-documents`) | Private bucket name in Supabase Storage |
+| `MOSS_PROJECT_ID` | Optional | Moss project ID (server-only; falls back to local record search if unset) |
+| `MOSS_PROJECT_KEY` | Optional | Moss project key (server-only) |
+| `MOSS_INDEX_NAME` | Optional (`sahaayak-lakshmi`) | Moss index name |
+| `ADMIN_SEED_EMAIL` | Seed only | First super admin email created by `seed.py` |
+| `ADMIN_SEED_PASSWORD` | Seed only | First super admin password (min 10 chars) |
+| `ADMIN_SEED_TOTP_SECRET` | Seed only | Optional fixed base32 TOTP secret; generated randomly if unset |
 
 ---
 
-## Deploying to Vercel (`vercel.app`)
+## Creating the First Admin & Setting Up TOTP MFA
 
-This repository includes `vercel.json` at the root so the exact same repo deploys directly to Vercel:
+Admin accounts have **no public signup**. Create the initial super admin with:
 
-1. Push this repository to GitHub.
-2. Import the repository in [Vercel](https://vercel.com/new).
-3. *(Optional)* Add `MOSS_PROJECT_ID`, `MOSS_PROJECT_KEY`, and `MOSS_INDEX_NAME` in **Project Settings → Environment Variables**.
-4. Click **Deploy** — Vercel serves both `/` and `/api/*` via FastAPI (`app.py`).
+```bash
+python seed.py
+```
+
+The seed script prints:
+1. Admin email & password
+2. Base32 **TOTP Secret** and `otpauth://` URI
+3. Current 6-digit TOTP code
+
+**To enroll your authenticator app (Google Authenticator / Authy / 1Password):**
+1. Open your authenticator app → tap **+** → **Enter a setup key**.
+2. Account name: `Sahaayak Admin`, Key: paste the printed `TOTP Secret` (time-based, 6 digits, 30s).
+3. Go to `/admin`, sign in with email + password, and enter the 6-digit code. Every `/api/admin/*` endpoint rejects sessions until MFA is verified.
+
+Seeded dev demo accounts:
+- **Beneficiary:** `+919848000001` (dev OTP: `123456`)
+- **Care Partner (primary):** `ravi@sahaayak.in` / `CarePartner-Ravi-2026!`
+- **Care Partner (view_only):** `meera@sahaayak.in` / `CarePartner-Meera-2026!`
 
 ---
 
-## Medical Safety & Privacy Design
+## Deploying to Vercel from GitHub (with Supabase)
 
-- **Not Medical Advice / Zero Hallucination:** Sahaayak never diagnoses conditions or recommends dosage changes. Every record answer is retrieved strictly from Lakshmi's stored records.
-- **Privacy & Security by Design:** Server-side-only API keys, HTTP security headers (`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`), Pydantic input validation, masked PII phone numbers with audited reveal, optional Caregiver PIN (`1234`), and explicit Consent & Data Access controls.
+1. **Create a free Supabase project:**
+   - Open **SQL Editor** in Supabase and run [`supabase/schema.sql`](supabase/schema.sql) to create all tables and enable Row Level Security (RLS) policies on every table.
+   - In **Storage**, create a **Private** bucket named `sahaayak-documents`.
+   - Copy your Postgres connection string (`DATABASE_URL`), `SUPABASE_URL`, and `SUPABASE_SERVICE_ROLE_KEY`.
+2. **Import to Vercel:**
+   - Push this repo to GitHub and import it in [Vercel](https://vercel.com/new).
+   - Add environment variables in **Project Settings → Environment Variables** (`APP_ENV=production`, `APP_BASE_URL=https://<your-app>.vercel.app`, `JWT_SECRET`, `CRON_SECRET`, `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, optional Moss keys).
+   - Deploy — [`vercel.json`](vercel.json) routes `/`, `/beneficiary`, `/care-partner`, `/admin`, `/static/*`, and `/api/*` directly to FastAPI (`app.py`).
+3. **Run `seed.py` once** pointing at your production `DATABASE_URL` to create the first Admin with TOTP MFA.
+
+---
+
+## Setting Up External Cron for `/api/cron/tick`
+
+Sahaayak uses no background threads. Trigger reminders and 7-day `request_log` pruning from any free external cron service (e.g. **cron-job.org**, **GitHub Actions**, or **Vercel Cron**) every 1–5 minutes:
+
+```bash
+curl -X POST https://<your-app>.vercel.app/api/cron/tick \
+  -H "X-Cron-Secret: <your-CRON_SECRET>"
+```
+
+- Missing or invalid `X-Cron-Secret` returns `401 Unauthorized`.
+- Each tick fires due reminders into `reminder_log` (`due_at`, `fired_at`, `channel`, `status`) and deletes `request_log` entries older than 7 days.
+
+---
+
+## Running the Automated Access Matrix Test Suite
+
+```bash
+python test_access_matrix.py
+```
+
+Verifies unauthenticated `401`, unlinked Care Partner `403`, immediate consent revocation, `view_only` write blocks, Admin document-read blocks, mandatory Admin MFA rejection, expired/replayed/declined invite handling, fresh re-auth (`428`), reason-gated audited Reveal, cron secret protection, and all existing demo paths A–E.
