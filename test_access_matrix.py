@@ -210,7 +210,15 @@ def run_tests() -> None:
             c.get(f"/api/documents/{doc_id}/signed-url", headers=rh).status_code == 403,
         )
 
-        # 10. Cron tick secret protection + 7-day request_log pruning
+        # 10. Beneficiary adds own medicine + Cron tick secret protection + 7-day request_log pruning
+        add_med = c.post(
+            "/api/beneficiary/medicines",
+            headers=bh,
+            json={"name": "My BP Tablet", "slot": "Morning", "schedule_time": "8:00 AM", "stock": 12},
+        )
+        check("Beneficiary adds own custom medicine (200)", add_med.status_code == 200)
+        ask_own = c.post("/api/beneficiary/ask", headers=bh, json={"q": "What are my medicines?", "lang": "te"})
+        check("Beneficiary asks own records in Telugu (200)", ask_own.status_code == 200 and "My BP Tablet" in ask_own.json()["answer"])
         db = SessionLocal()
         db.add(RequestLog(path="/api/old", method="GET", status=200, ms=5.0, created_at=utcnow() - timedelta(days=9)))
         db.query(Medicine).filter(Medicine.beneficiary_id == ben_id).update({"next_due_at": utcnow() - timedelta(minutes=1), "status": "pending"})

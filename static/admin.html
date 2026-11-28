@@ -19,7 +19,7 @@
       <div class="brand-logo" aria-hidden="true">स</div>
       <div>Sahaayak <span class="brand-sub">Internal Admin Portal · Mandatory TOTP MFA</span></div>
     </div>
-    <nav class="portal-nav" aria-label="Portals">
+    <nav id="topPortalNav" class="portal-nav" aria-label="Portals">
       <a href="/">🔐 Sign In</a>
       <a href="/beneficiary">🙏 Beneficiary</a>
       <a href="/care-partner">🤝 Care Partner</a>
@@ -300,6 +300,7 @@
       document.getElementById("portalSection").classList.add("hidden");
       document.getElementById("btnLogout").classList.add("hidden");
       document.getElementById("btnTour").classList.add("hidden");
+      document.getElementById("topPortalNav").classList.remove("hidden");
       document.getElementById("stepCreds").classList.remove("hidden");
       document.getElementById("stepMfa").classList.add("hidden");
       document.getElementById("pollBadge").textContent = "Signed out";
@@ -318,6 +319,7 @@
       document.getElementById("portalSection").classList.remove("hidden");
       document.getElementById("btnLogout").classList.remove("hidden");
       document.getElementById("btnTour").classList.remove("hidden");
+      document.getElementById("topPortalNav").classList.add("hidden");
       await loadMetrics();
       clearInterval(pollInterval);
       pollInterval = setInterval(loadMetrics, 5000);

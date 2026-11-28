@@ -139,6 +139,21 @@ class RestockPayload(BaseModel):
     amount: int = Field(default=5, ge=1, le=90)
 
 
+class BeneficiaryMedicineCreate(BaseModel):
+    name: str = Field(..., min_length=1, max_length=120)
+    generic: str = Field(default="", max_length=120)
+    slot: Literal["Morning", "Afternoon", "Evening", "Night", "Weekly"] = "Morning"
+    schedule_time: str = Field(..., min_length=1, max_length=32)
+    instruction: str = Field(default="", max_length=200)
+    stock: int = Field(default=15, ge=1, le=200)
+    low_threshold: int = Field(default=5, ge=1, le=50)
+
+
+class BeneficiaryAskPayload(BaseModel):
+    q: str = Field(..., min_length=1, max_length=300)
+    lang: Literal["en", "te", "hi"] = "en"
+
+
 # --- Helpers ---
 
 
@@ -389,6 +404,161 @@ def update_beneficiary_profile(
         detail="Beneficiary updated personal, health, or accessibility settings.",
     )
     return beneficiary_me(ctx=ctx, db=db)
+
+
+@router.post("/beneficiary/medicines")
+def add_beneficiary_medicine(
+    req: BeneficiaryMedicineCreate,
+    request: Request,
+    ctx: AuthContext = Depends(require_beneficiary),
+    db: Session = Depends(get_db),
+):
+    slot_icons = {"Morning": "☀️", "Afternoon": "🌤️", "Evening": "🌇", "Night": "🌙", "Weekly": "📅"}
+    med = Medicine(
+        beneficiary_id=ctx.user.id,
+        name=req.name.strip(),
+        generic=req.generic.strip(),
+        slot=req.slot,
+        icon=slot_icons.get(req.slot, "💊"),
+        schedule_time=req.schedule_time.strip(),
+        instruction=req.instruction.strip() or "As prescribed by doctor",
+        stock=req.stock,
+        max_stock=max(30, req.stock),
+        low_threshold=req.low_threshold,
+        status="pending",
+        confidence="Pending",
+        last_updated=f"Scheduled {req.schedule_time.strip()}",
+        next_due_at=utcnow(),
+    )
+    db.add(med)
+    db.commit()
+    db.refresh(med)
+    write_audit(
+        db,
+        actor_id=ctx.user.id,
+        actor_role="beneficiary",
+        action="MEDICINE_ADDED",
+        target_type="medicine",
+        target_id=med.id,
+        ip=client_ip(request),
+        detail=f"Beneficiary added medicine '{med.name}' ({med.schedule_time}, stock={med.stock}).",
+    )
+    return {"ok": True, "medicine": _serialize_medicine(med)}
+
+
+@router.delete("/beneficiary/medicines/{med_id}")
+def delete_beneficiary_medicine(
+    med_id: str,
+    request: Request,
+    ctx: AuthContext = Depends(require_beneficiary),
+    db: Session = Depends(get_db),
+):
+    med = db.query(Medicine).filter(Medicine.id == med_id, Medicine.beneficiary_id == ctx.user.id).first()
+    if not med:
+        raise HTTPException(status_code=404, detail="Medicine not found.")
+    name = med.name
+    db.delete(med)
+    db.commit()
+    write_audit(
+        db,
+        actor_id=ctx.user.id,
+        actor_role="beneficiary",
+        action="MEDICINE_DELETED",
+        target_type="medicine",
+        target_id=med_id,
+        ip=client_ip(request),
+        detail=f"Beneficiary removed medicine '{name}'.",
+    )
+    return {"ok": True}
+
+
+@router.post("/beneficiary/ask")
+def ask_beneficiary_own_records(
+    req: BeneficiaryAskPayload,
+    ctx: AuthContext = Depends(require_beneficiary),
+    db: Session = Depends(get_db),
+):
+    """Zero-hallucination retrieval strictly from THIS Beneficiary's own saved records, formatted in en / te / hi."""
+    q = req.q.lower().strip()
+    lang = req.lang
+    user = ctx.user
+    bp = db.query(BeneficiaryProfile).filter(BeneficiaryProfile.user_id == user.id).first()
+    meds = db.query(Medicine).filter(Medicine.beneficiary_id == user.id).all()
+
+    # Check if asking about a specific medicine or medicines in general
+    med_keywords = ["medicine", "tablet", "pill", "goli", "mandulu", "bp", "sugar", "vitamin", "dose", "time", "morning", "night", "మందు", "టాబ్లెట్", "दवाई", "गोली"]
+    diet_keywords = ["eat", "food", "diet", "allergy", "allergic", "khana", "aahaaram", "తినాలి", "ఆహారం", "అలర్జీ", "खाना", "एलर्जी"]
+    cond_keywords = ["condition", "problem", "health", "weight", "height", "age", "bmi", "profile", "ఆరోగ్యం", "बिमारी", "स्वास्थ्य"]
+    visit_keywords = ["visit", "doctor", "appointment", "hospital", "డాక్టర్", "डॉक्टर"]
+
+    matched_med = next((m for m in meds if m.name.lower() in q or (m.generic and m.generic.lower() in q)), None)
+    if matched_med:
+        ans = {
+            "en": f"{matched_med.name} ({matched_med.generic or 'prescribed'}): {matched_med.schedule_time} ({matched_med.slot}). {matched_med.instruction}. {matched_med.stock} tablets remaining.",
+            "te": f"{matched_med.name}: సమయం {matched_med.schedule_time} ({matched_med.slot}). {matched_med.instruction}. ఇంకా {matched_med.stock} టాబ్లెట్లు ఉన్నాయి.",
+            "hi": f"{matched_med.name}: समय {matched_med.schedule_time} ({matched_med.slot})। {matched_med.instruction}। अभी {matched_med.stock} गोलियां बची हैं।",
+        }[lang]
+        return {"source": "records", "answer": ans, "note": "Verified from your personal medicine schedule"}
+
+    if any(k in q for k in med_keywords):
+        if meds:
+            summary = "; ".join(f"{m.name} at {m.schedule_time} ({m.stock} left)" for m in meds)
+            ans = {
+                "en": f"Your scheduled medicines: {summary}.",
+                "te": f"మీ మందుల వివరాలు: {summary}.",
+                "hi": f"आपकी दवाइयों की सूची: {summary}।",
+            }[lang]
+        else:
+            ans = {
+                "en": "You have not added any medicines yet. Use '+ Add Medicine' on your screen to add your medicines and timings.",
+                "te": "మీరు ఇంకా ఏ మందులు జోడించలేదు. స్క్రీన్ పై '+ Add Medicine' నొక్కి మీ మందులను జోడించండి.",
+                "hi": "आपने अभी तक कोई दवाई नहीं जोड़ी है। स्क्रीन पर '+ Add Medicine' दबाकर अपनी दवाइयाँ जोड़ें।",
+            }[lang]
+        return {"source": "records", "answer": ans, "note": "Verified from your personal medicine schedule"}
+
+    if any(k in q for k in diet_keywords) and bp:
+        diet_txt = bp.diet or "Not recorded yet"
+        allergy_txt = bp.food_allergies or "None recorded"
+        ans = {
+            "en": f"Your diet guidance: {diet_txt}. Food allergies: {allergy_txt}.",
+            "te": f"మీ ఆహార సూచనలు: {diet_txt}. ఆహార అలర్జీలు: {allergy_txt}.",
+            "hi": f"आपका आहार: {diet_txt}। खाने की एलर्जी: {allergy_txt}।",
+        }[lang]
+        return {"source": "records", "answer": ans, "note": "Verified from your personal health profile"}
+
+    if any(k in q for k in cond_keywords) and bp:
+        cond_txt = bp.conditions or "None recorded"
+        ans = {
+            "en": f"Profile for {user.full_name}: Age {bp.age or '—'}, Height {bp.height_cm or '—'} cm, Weight {bp.weight_kg or '—'} kg. Conditions: {cond_txt}.",
+            "te": f"{user.full_name} వివరాలు: వయస్సు {bp.age or '—'}, ఎత్తు {bp.height_cm or '—'} సెం.మీ, బరువు {bp.weight_kg or '—'} కిలోలు. ఆరోగ్య సమస్యలు: {cond_txt}.",
+            "hi": f"{user.full_name} का विवरण: उम्र {bp.age or '—'}, लंबाई {bp.height_cm or '—'} सेमी, वज़न {bp.weight_kg or '—'} किलो। स्वास्थ्य समस्याएं: {cond_txt}।",
+        }[lang]
+        return {"source": "records", "answer": ans, "note": "Verified from your personal health profile"}
+
+    if any(k in q for k in visit_keywords):
+        # Look up appointments from any care group linked to this beneficiary
+        grp = db.query(CareGroup).filter(CareGroup.beneficiary_id == user.id).first()
+        appt = db.query(Appointment).filter(Appointment.group_id == grp.id).order_by(Appointment.created_at.desc()).first() if grp else None
+        if appt:
+            ans = {
+                "en": f"Next doctor visit for {appt.issue}: {appt.next_visit or 'Not scheduled yet'}. Notes: {appt.notes or 'Bring your reports.'}",
+                "te": f"మీ తర్వాతి డాక్టర్ విజిట్ ({appt.issue}): {appt.next_visit or 'ఇంకా నిర్ణయించలేదు'}. సూచన: {appt.notes or 'రిపోర్టులు తీసుకెళ్లండి.'}",
+                "hi": f"आपकी अगली डॉक्टर विजिट ({appt.issue}): {appt.next_visit or 'अभी तय नहीं'}। नोट्स: {appt.notes or 'पुरानी रिपोर्ट साथ ले जाएं।'}",
+            }[lang]
+        else:
+            ans = {
+                "en": "No upcoming doctor appointment is saved in your records yet.",
+                "te": "మీ రికార్డులలో ఇంకా ఏ డాక్టర్ అపాయింట్‌మెంట్ నమోదు కాలేదు.",
+                "hi": "आपके रिकॉर्ड में अभी कोई डॉक्टर अपॉइंटमेंट दर्ज नहीं है।",
+            }[lang]
+        return {"source": "records", "answer": ans, "note": "Verified from your appointment records"}
+
+    ans = {
+        "en": "I only answer from your saved health records. Ask about your medicines, diet, allergies, health profile, or next doctor visit.",
+        "te": "నేను మీ సేవ్ చేసిన ఆరోగ్య రికార్డుల నుండే సమాధానం చెబుతాను. మీ మందులు, ఆహారం, అలర్జీలు లేదా డాక్టర్ విజిట్ గురించి అడగండి.",
+        "hi": "मैं केवल आपके सेव किए गए स्वास्थ्य रिकॉर्ड से ही जवाब देता हूँ। अपनी दवाइयों, खाने, एलर्जी या डॉक्टर विजिट के बारे में पूछें।",
+    }[lang]
+    return {"source": "none", "answer": ans, "note": "Zero-hallucination guard: only stored personal records are answered"}
 
 
 @router.post("/beneficiary/doses")

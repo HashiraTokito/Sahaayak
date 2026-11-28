@@ -16,7 +16,7 @@
       <div class="brand-logo" aria-hidden="true">स</div>
       <div>Sahaayak <span class="brand-sub" id="hdrSub">Care Partner Portal</span></div>
     </div>
-    <nav class="portal-nav" aria-label="Portals">
+    <nav id="topPortalNav" class="portal-nav" aria-label="Portals">
       <a href="/">🔐 Sign In</a>
       <a href="/beneficiary">🙏 Beneficiary</a>
       <a href="/care-partner" class="active">🤝 Care Partner</a>
@@ -321,6 +321,7 @@
       document.getElementById("btnLogout").classList.add("hidden");
       document.getElementById("btnReauthTop").classList.add("hidden");
       document.getElementById("btnTour").classList.add("hidden");
+      document.getElementById("topPortalNav").classList.remove("hidden");
       if (window.SahaayakTour) SahaayakTour.stop();
     }
     function openReauthModal(retryFn = null) { pendingAfterReauth = retryFn; document.getElementById("reauthPass").value = ""; document.getElementById("reauthModal").classList.remove("hidden"); document.getElementById("reauthPass").focus(); }
@@ -353,6 +354,7 @@
       document.getElementById("btnLogout").classList.remove("hidden");
       document.getElementById("btnReauthTop").classList.remove("hidden");
       document.getElementById("btnTour").classList.remove("hidden");
+      document.getElementById("topPortalNav").classList.add("hidden");
       document.getElementById("cpWelcome").textContent = `Welcome, ${me.user.full_name} (Care Partner)`;
       document.getElementById("cEmail").value = me.user.email || "";
       document.getElementById("cPhone").value = me.user.phone || "";

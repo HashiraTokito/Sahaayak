@@ -283,7 +283,6 @@ def request_beneficiary_otp(req: BeneficiaryOtpRequest, request: Request, db: Se
             )
         )
         db.commit()
-        _seed_default_medicines_for_beneficiary(db, user.id)
     else:
         # Update name/email if explicitly provided on signup mode
         if req.mode == "signup" and req.full_name and req.full_name.strip():
