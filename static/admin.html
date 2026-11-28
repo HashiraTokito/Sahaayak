@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="warm">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sahaayak — Admin Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700&family=Noto+Sans+Telugu:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/portal.css" />
+  <style>
+    .auth-box { max-width: 460px; margin: 36px auto; }
+    .kpi-num { font-size: 1.95rem; font-weight: 800; margin: 4px 0; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo" aria-hidden="true">स</div>
+      <div>Sahaayak <span class="brand-sub">Internal Admin Portal · Mandatory TOTP MFA</span></div>
+    </div>
+    <nav class="portal-nav" aria-label="Portals">
+      <a href="/">⚡ Live Demo</a>
+      <a href="/beneficiary">🙏 Beneficiary</a>
+      <a href="/care-partner">🤝 Care Partner</a>
+      <a href="/admin" class="active">🛡️ Admin</a>
+    </nav>
+    <div class="top-right">
+      <span id="pollBadge" class="badge b-neutral">Idle</span>
+      <button class="btn btn-sm" onclick="cycleTheme()">👁️ Contrast</button>
+      <button id="btnLogout" class="btn btn-sm hidden" onclick="logout()">Sign out</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- ADMIN LOGIN + MANDATORY TOTP MFA (NO PUBLIC SIGNUP) -->
+    <section id="authSection" class="card auth-box">
+      <h1 style="margin:0 0 6px; font-size:1.45rem;">🛡️ Admin Sign In</h1>
+      <p class="muted">Internal access only (no public signup). TOTP MFA is mandatory and sessions expire in 15 minutes.</p>
+      <div id="authMsg" class="banner banner-danger hidden"></div>
+
+      <div id="stepCreds">
+        <div class="field"><label>Admin Email</label><input id="aEmail" type="email" value="admin@sahaayak.in" /></div>
+        <div class="field"><label>Password</label><input id="aPass" type="password" placeholder="Admin password" onkeydown="if(event.key==='Enter') adminLogin()" /></div>
+        <div class="field"><label>6-Digit TOTP Authenticator Code (optional here; required next step)</label><input id="aTotp" type="text" maxlength="6" placeholder="123456" onkeydown="if(event.key==='Enter') adminLogin()" /></div>
+        <button class="btn btn-primary" style="width:100%;" onclick="adminLogin()">Sign In</button>
+      </div>
+
+      <div id="stepMfa" class="hidden">
+        <div class="banner banner-warn">🔐 Step 2 Required: Enter your 6-digit TOTP MFA code. All Admin APIs reject sessions until MFA completes.</div>
+        <div class="field"><label>6-Digit Authenticator Code</label><input id="mfaVerifyInput" type="text" maxlength="6" placeholder="000000" onkeydown="if(event.key==='Enter') verifyAdminMfa()" /></div>
+        <button class="btn btn-ok" style="width:100%;" onclick="verifyAdminMfa()">✓ Verify MFA &amp; Enter Admin Portal</button>
+      </div>
+    </section>
+
+    <!-- AUTHENTICATED ADMIN PORTAL -->
+    <section id="portalSection" class="hidden">
+      <div class="tabs-bar">
+        <button class="tab-btn active" data-tab="dashboard" onclick="showTab('dashboard')">📊 Live Dashboard (5s)</button>
+        <button class="tab-btn" data-tab="alerts" onclick="showTab('alerts')">🚨 Alerts &amp; Delivery</button>
+        <button class="tab-btn" data-tab="accounts" onclick="showTab('accounts')">👥 Accounts (Metadata)</button>
+        <button class="tab-btn" data-tab="audit" onclick="showTab('audit')">📜 Audit Log</button>
+        <button class="tab-btn" data-tab="tester" onclick="showTab('tester')">🧪 Button Tester</button>
+      </div>
+
+      <!-- TAB 1: LIVE DASHBOARD -->
+      <div id="tab-dashboard">
+        <div class="grid-4" style="margin-bottom:16px;">
+          <div class="card" style="margin:0;"><div class="muted">TOTAL USERS</div><div id="kUsers" class="kpi-num">0</div><div id="kRoles" class="muted">—</div></div>
+          <div class="card" style="margin:0;"><div class="muted">LINKED PAIRS (CONSENTED)</div><div id="kPairs" class="kpi-num">0</div><span class="badge b-ok">Active Consents</span></div>
+          <div class="card" style="margin:0;"><div class="muted">DOSES TODAY</div><div id="kDoses" class="kpi-num">0</div><span class="badge b-info">Logged UTC</span></div>
+          <div class="card" style="margin:0;"><div class="muted">OPEN ALERTS / LATE REMINDERS</div><div id="kAlerts" class="kpi-num">0</div><span id="kLate" class="badge b-warn">0 late (&gt;30s)</span></div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head">
+              <h2 class="card-title">⚡ API Latency (Avg &amp; p95) &amp; Error Rate (7d)</h2>
+              <span class="badge b-ok">request_log</span>
+            </div>
+            <div style="overflow-x:auto;">
+              <table>
+                <thead><tr><th>Endpoint</th><th>Reqs</th><th>Avg ms</th><th>p95 ms</th><th>Error %</th></tr></thead>
+                <tbody id="endpointsBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2 class="card-title">⏰ Reminder Delivery Delay (fired_at − due_at)</h2>
+              <span class="badge b-warn">Late if &gt; 30s</span>
+            </div>
+            <div id="remindersList"><div class="empty-state">No reminders fired yet. Trigger /api/cron/tick or run Button Tester.</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: ALERTS & DELIVERY -->
+      <div id="tab-alerts" class="hidden">
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">🚨 Emergency &amp; Missed-Dose Alerts Delivery</h2>
+            <button class="btn btn-sm" onclick="loadAlerts()">↻ Refresh</button>
+          </div>
+          <div id="alertsList"><div class="empty-state">Loading alerts...</div></div>
+        </div>
+      </div>
+
+      <!-- TAB 3: ACCOUNTS (METADATA ONLY) -->
+      <div id="tab-accounts" class="hidden">
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">👥 Accounts Directory (Metadata Only)</h2>
+            <span class="badge b-info">Documents &amp; Medical Contents Blocked</span>
+          </div>
+          <div class="grid-3" style="margin-bottom:12px;">
+            <input id="accSearch" placeholder="Search name, email, or phone..." oninput="loadAccounts()" />
+            <select id="accRole" onchange="loadAccounts()">
+              <option value="">All roles</option>
+              <option value="beneficiary">beneficiary</option>
+              <option value="care_partner">care_partner</option>
+              <option value="admin">admin</option>
+            </select>
+            <select id="accStatus" onchange="loadAccounts()">
+              <option value="">All statuses</option>
+              <option value="active">active</option>
+              <option value="pending_verification">pending_verification</option>
+              <option value="suspended">suspended</option>
+            </select>
+          </div>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead><tr><th>Name</th><th>Role</th><th>Email / Phone</th><th>Status</th><th>Actions</th></tr></thead>
+              <tbody id="accountsBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h2 class="card-title">🔗 Active Linked Pairs (Beneficiary ↔ Care Partner)</h2></div>
+          <div id="pairsList"></div>
+        </div>
+      </div>
+
+      <!-- TAB 4: AUDIT LOG VIEWER -->
+      <div id="tab-audit" class="hidden">
+        <div class="card">
+          <div class="card-head"><h2 class="card-title">📜 Audit Log Viewer</h2><button class="btn btn-sm" onclick="loadAudit()">↻ Refresh</button></div>
+          <div class="grid-3" style="margin-bottom:12px;">
+            <select id="fRole" onchange="loadAudit()">
+              <option value="">All actor roles</option>
+              <option value="beneficiary">beneficiary</option>
+              <option value="care_partner">care_partner</option>
+              <option value="admin">admin</option>
+            </select>
+            <input id="fAction" placeholder="Filter action (e.g. REVEAL, CONSENT)" oninput="loadAudit()" />
+            <input id="fSearch" placeholder="Search reason / detail / target..." oninput="loadAudit()" />
+          </div>
+          <div id="auditList"></div>
+        </div>
+      </div>
+
+      <!-- TAB 5: BUTTON TESTER -->
+      <div id="tab-tester" class="hidden">
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">🧪 End-to-End Button Tester (Test Beneficiary)</h2>
+            <span class="badge b-ok">Shows Pass/Fail &amp; Latency (ms)</span>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:10px; margin-bottom:16px;">
+            <button class="btn btn-primary" onclick="runTest('send_test_reminder')">⏰ Send Test Reminder</button>
+            <button class="btn btn-ok" onclick="runTest('simulate_taken')">💊 Simulate Taken</button>
+            <button class="btn btn-warn" onclick="runTest('simulate_no_response')">📩 Simulate No Response</button>
+            <button class="btn btn-danger" onclick="runTest('simulate_very_unwell')">😟 Simulate Very Unwell</button>
+            <button class="btn btn-danger" onclick="runTest('test_emergency')">🚨 Test Emergency</button>
+          </div>
+          <div id="testResults"><div class="empty-state">Click any button above to run a live flow against the Test Beneficiary.</div></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- REASON-GATED REVEAL MODAL -->
+  <div id="revealModal" class="modal-backdrop hidden">
+    <div class="card modal-card">
+      <h2 class="card-title" style="margin-bottom:6px;">👁️ Audited Contact Reveal</h2>
+      <p class="muted">Admins never see private medical document contents. Revealing contact metadata requires a typed reason and is permanently written to <code>audit_log</code>.</p>
+      <div class="field"><label>Reason for reveal (min 8 characters)</label><textarea id="revealReason" rows="2" placeholder="e.g. Support ticket #412 verifying beneficiary phone number"></textarea></div>
+      <div id="revealOut" class="banner banner-info hidden"></div>
+      <div style="display:flex; gap:8px; justify-content:flex-end;">
+        <button class="btn" onclick="closeReveal()">Close</button>
+        <button class="btn btn-primary" onclick="submitReveal()">Log Reason &amp; Reveal</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const TOKEN_KEY = "sahaayak_admin_token";
+    let token = localStorage.getItem(TOKEN_KEY) || "";
+    let pollInterval = null;
+    let revealUserId = "";
+    let testHistory = [];
+
+    function cycleTheme() {
+      const o = ["warm", "high-contrast", "deuteranopia"];
+      const c = document.documentElement.getAttribute("data-theme") || "warm";
+      document.documentElement.setAttribute("data-theme", o[(o.indexOf(c) + 1) % o.length]);
+    }
+    function toast(m) {
+      const t = document.getElementById("toast"); t.textContent = m; t.classList.add("show");
+      clearTimeout(t._tm); t._tm = setTimeout(() => t.classList.remove("show"), 3500);
+    }
+    function esc(s) { return String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+    function showTab(tab) {
+      ["dashboard", "alerts", "accounts", "audit", "tester"].forEach(t => document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== tab));
+      document.querySelectorAll("[data-tab]").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+      if (tab === "alerts") loadAlerts();
+      if (tab === "accounts") loadAccounts();
+      if (tab === "audit") loadAudit();
+    }
+
+    async function api(url, opts = {}) {
+      const headers = Object.assign({}, opts.headers || {});
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+      if (opts.json !== undefined) { headers["Content-Type"] = "application/json"; opts.body = JSON.stringify(opts.json); }
+      const res = await fetch(url, { method: opts.method || "GET", headers, body: opts.body });
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 401 && token && !url.includes("/auth/")) { logoutLocal(); }
+      if (!res.ok) throw new Error(data.detail || `Error (${res.status})`);
+      return data;
+    }
+
+    async function adminLogin() {
+      const msg = document.getElementById("authMsg"); msg.classList.add("hidden");
+      try {
+        const r = await api("/api/auth/admin/login", {
+          method: "POST",
+          json: {
+            email: document.getElementById("aEmail").value.trim(),
+            password: document.getElementById("aPass").value,
+            totp_code: document.getElementById("aTotp").value.trim() || null,
+          },
+        });
+        token = r.access_token;
+        localStorage.setItem(TOKEN_KEY, token);
+        if (r.mfa_verified) {
+          await bootAdmin();
+        } else {
+          document.getElementById("stepCreds").classList.add("hidden");
+          document.getElementById("stepMfa").classList.remove("hidden");
+          document.getElementById("mfaVerifyInput").focus();
+        }
+      } catch (e) { msg.textContent = e.message; msg.classList.remove("hidden"); }
+    }
+
+    async function verifyAdminMfa() {
+      const msg = document.getElementById("authMsg"); msg.classList.add("hidden");
+      try {
+        await api("/api/auth/admin/verify-mfa", { method: "POST", json: { code: document.getElementById("mfaVerifyInput").value.trim() } });
+        await bootAdmin();
+      } catch (e) { msg.textContent = e.message; msg.classList.remove("hidden"); }
+    }
+
+    function logoutLocal() {
+      clearInterval(pollInterval);
+      localStorage.removeItem(TOKEN_KEY); token = "";
+      document.getElementById("authSection").classList.remove("hidden");
+      document.getElementById("portalSection").classList.add("hidden");
+      document.getElementById("btnLogout").classList.add("hidden");
+      document.getElementById("stepCreds").classList.remove("hidden");
+      document.getElementById("stepMfa").classList.add("hidden");
+      document.getElementById("pollBadge").textContent = "Signed out";
+    }
+    async function logout() { try { await api("/api/auth/logout", { method: "POST" }); } catch (_) {} logoutLocal(); }
+
+    async function bootAdmin() {
+      const me = await api("/api/auth/me");
+      if (me.user.role !== "admin" || !me.session.mfa_verified) {
+        document.getElementById("stepCreds").classList.add("hidden");
+        document.getElementById("stepMfa").classList.remove("hidden");
+        return;
+      }
+      document.getElementById("authSection").classList.add("hidden");
+      document.getElementById("portalSection").classList.remove("hidden");
+      document.getElementById("btnLogout").classList.remove("hidden");
+      await loadMetrics();
+      clearInterval(pollInterval);
+      pollInterval = setInterval(loadMetrics, 5000);
+    }
+
+    async function loadMetrics() {
+      try {
+        const d = await api("/api/admin/metrics");
+        const c = d.counts;
+        document.getElementById("kUsers").textContent = c.users_total;
+        document.getElementById("kRoles").textContent = `${c.beneficiaries} Beneficiaries · ${c.care_partners} Care Partners · ${c.admins} Admins`;
+        document.getElementById("kPairs").textContent = c.linked_pairs;
+        document.getElementById("kDoses").textContent = c.doses_today;
+        document.getElementById("kAlerts").textContent = c.open_alerts;
+        document.getElementById("kLate").textContent = `${c.late_reminders} late (>30s)`;
+        document.getElementById("kLate").className = `badge ${c.late_reminders > 0 ? "b-danger" : "b-ok"}`;
+
+        document.getElementById("endpointsBody").innerHTML = d.endpoints.map(e => `
+          <tr>
+            <td><code>${esc(e.method)} ${esc(e.path)}</code></td>
+            <td>${esc(e.requests)}</td>
+            <td>${esc(e.avg_ms)}</td>
+            <td><strong>${esc(e.p95_ms)}</strong></td>
+            <td><span class="badge ${e.error_rate_pct > 5 ? "b-danger" : "b-ok"}">${esc(e.error_rate_pct)}%</span></td>
+          </tr>
+        `).join("") || `<tr><td colspan="5" class="muted">No API traffic logged yet.</td></tr>`;
+
+        document.getElementById("remindersList").innerHTML = d.reminders.map(r => `
+          <div class="list-item ${r.late ? "critical" : "success"}">
+            <div style="display:flex; justify-content:space-between; gap:8px;">
+              <strong>${esc(r.detail || r.channel)}</strong>
+              <span class="badge ${r.late ? "b-danger" : "b-ok"}">${r.late ? "▲ LATE" : "✓ ON TIME"} (${esc(r.delay_seconds)}s)</span>
+            </div>
+            <div class="muted">Due: ${new Date(r.due_at).toLocaleString()} · Fired: ${new Date(r.fired_at).toLocaleString()}</div>
+          </div>
+        `).join("") || `<div class="empty-state">No reminder logs yet.</div>`;
+
+        const pb = document.getElementById("pollBadge");
+        pb.className = "badge b-ok";
+        pb.textContent = `● Live 5s · ${new Date().toLocaleTimeString()}`;
+      } catch (e) {
+        document.getElementById("pollBadge").className = "badge b-danger";
+        document.getElementById("pollBadge").textContent = "Poll error";
+      }
+    }
+
+    async function loadAlerts() {
+      try {
+        const { alerts } = await api("/api/admin/alerts");
+        document.getElementById("alertsList").innerHTML = alerts.map(a => `
+          <div class="list-item ${esc(a.severity)}">
+            <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; align-items:center;">
+              <div>
+                <strong>${esc(a.title)}</strong> — ${esc(a.beneficiary_name)}
+                <span class="badge b-info">${esc(a.channel)}</span>
+                <span class="badge ${a.delivery_status === "failed" ? "b-danger" : "b-ok"}">${esc(a.delivery_status)} (retries: ${esc(a.retry_count)})</span>
+                <div class="muted">Target: ${esc(a.target)} · ${new Date(a.created_at).toLocaleString()}</div>
+              </div>
+              <div style="display:flex; gap:6px;">
+                ${a.delivery_status === "failed" ? `<button class="btn btn-sm btn-warn" onclick="retryAlert('${esc(a.id)}')">↻ Retry Delivery</button>` : ""}
+                ${!a.resolved ? `<button class="btn btn-sm" onclick="resolveAlert('${esc(a.id)}')">✓ Resolve</button>` : `<span class="badge b-neutral">Resolved</span>`}
+              </div>
+            </div>
+          </div>
+        `).join("") || `<div class="empty-state">No alerts recorded.</div>`;
+      } catch (e) { toast(e.message); }
+    }
+    async function retryAlert(id) { try { await api(`/api/admin/alerts/${id}/retry`, { method: "POST" }); toast("✓ Delivery retried."); await loadAlerts(); } catch (e) { toast(e.message); } }
+    async function resolveAlert(id) { try { await api(`/api/admin/alerts/${id}/resolve`, { method: "POST" }); toast("✓ Alert resolved."); await loadAlerts(); } catch (e) { toast(e.message); } }
+
+    async function loadAccounts() {
+      const q = encodeURIComponent(document.getElementById("accSearch").value.trim());
+      const role = encodeURIComponent(document.getElementById("accRole").value);
+      const status = encodeURIComponent(document.getElementById("accStatus").value);
+      try {
+        const d = await api(`/api/admin/accounts?q=${q}&role=${role}&status=${status}`);
+        document.getElementById("accountsBody").innerHTML = d.accounts.map(a => `
+          <tr>
+            <td><strong>${esc(a.full_name)}</strong><div class="muted">${esc(a.id.slice(0,8))}…</div></td>
+            <td><span class="badge b-info">${esc(a.role)}</span></td>
+            <td>${esc(a.email)}<div class="muted">${esc(a.phone_masked)}</div></td>
+            <td><span class="badge ${a.status === "active" ? "b-ok" : a.status === "suspended" ? "b-danger" : "b-warn"}">${esc(a.status)}</span></td>
+            <td style="display:flex; flex-wrap:wrap; gap:5px;">
+              ${a.role === "care_partner" && !a.email_verified ? `<button class="btn btn-sm btn-ok" onclick="verifyCp('${esc(a.id)}')">Verify</button>` : ""}
+              ${a.status !== "suspended" ? `<button class="btn btn-sm btn-danger" onclick="setStatus('${esc(a.id)}','suspended')">Suspend</button>` : `<button class="btn btn-sm btn-ok" onclick="setStatus('${esc(a.id)}','active')">Reactivate</button>`}
+              <button class="btn btn-sm" onclick="openReveal('${esc(a.id)}')">👁️ Reveal</button>
+            </td>
+          </tr>
+        `).join("") || `<tr><td colspan="5" class="muted">No matching accounts.</td></tr>`;
+
+        document.getElementById("pairsList").innerHTML = d.linked_pairs.map(p => `
+          <div class="list-item" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <div><strong>${esc(p.beneficiary_name)}</strong> ↔ <strong>${esc(p.care_partner_name)}</strong><div class="muted">Scope: ${esc(p.scope)}</div></div>
+            <button class="btn btn-sm btn-danger" onclick="unlinkPair('${esc(p.consent_id)}')">✕ Unlink Pair</button>
+          </div>
+        `).join("") || `<div class="empty-state">No active linked pairs.</div>`;
+      } catch (e) { toast(e.message); }
+    }
+
+    async function verifyCp(id) { try { await api(`/api/admin/accounts/${id}/verify`, { method: "POST" }); toast("✓ Care Partner verified."); await loadAccounts(); } catch (e) { toast(e.message); } }
+    async function setStatus(id, status) {
+      const reason = prompt(`Reason to set account ${status}:`) || "";
+      if (reason.trim().length < 4) { toast("Please enter a reason (min 4 characters)."); return; }
+      try { await api(`/api/admin/accounts/${id}/status`, { method: "POST", json: { status, reason } }); toast(`✓ Account ${status}.`); await loadAccounts(); } catch (e) { toast(e.message); }
+    }
+    async function unlinkPair(cid) { try { await api(`/api/admin/consents/${cid}/unlink`, { method: "POST" }); toast("✓ Pair unlinked."); await loadAccounts(); } catch (e) { toast(e.message); } }
+
+    function openReveal(uid) {
+      revealUserId = uid;
+      document.getElementById("revealReason").value = "";
+      document.getElementById("revealOut").classList.add("hidden");
+      document.getElementById("revealModal").classList.remove("hidden");
+    }
+    function closeReveal() { document.getElementById("revealModal").classList.add("hidden"); }
+    async function submitReveal() {
+      const reason = document.getElementById("revealReason").value.trim();
+      if (reason.length < 8) { toast("Typed reason must be at least 8 characters."); return; }
+      try {
+        const r = await api(`/api/admin/accounts/${revealUserId}/reveal`, { method: "POST", json: { reason } });
+        const out = document.getElementById("revealOut");
+        out.textContent = `Name: ${r.full_name} | Email: ${r.email || "—"} | Phone: ${r.phone || "—"} (${r.note})`;
+        out.classList.remove("hidden");
+        toast("✓ Logged reveal to audit_log.");
+      } catch (e) { toast(e.message); }
+    }
+
+    async function loadAudit() {
+      const role = encodeURIComponent(document.getElementById("fRole").value);
+      const action = encodeURIComponent(document.getElementById("fAction").value.trim());
+      const q = encodeURIComponent(document.getElementById("fSearch").value.trim());
+      try {
+        const { logs } = await api(`/api/admin/audit?actor_role=${role}&action=${action}&q=${q}`);
+        document.getElementById("auditList").innerHTML = logs.map(l => `
+          <div class="list-item">
+            <div style="display:flex; justify-content:space-between; gap:8px;">
+              <strong>${esc(l.action)} <span class="badge b-neutral">${esc(l.actor_role)}</span></strong>
+              <span class="muted">${new Date(l.created_at).toLocaleString()} · IP ${esc(l.ip || "—")}</span>
+            </div>
+            <div>${esc(l.detail)}</div>
+            ${l.reason ? `<div class="muted"><strong>Reason:</strong> ${esc(l.reason)}</div>` : ""}
+          </div>
+        `).join("") || `<div class="empty-state">No matching audit logs.</div>`;
+      } catch (e) { toast(e.message); }
+    }
+
+    async function runTest(flow) {
+      try {
+        const r = await api("/api/admin/button-tester", { method: "POST", json: { flow } });
+        testHistory.unshift(r);
+        document.getElementById("testResults").innerHTML = testHistory.map(x => `
+          <div class="list-item ${x.passed ? "success" : "critical"}">
+            <div style="display:flex; justify-content:space-between;">
+              <strong>${esc(x.flow)}</strong>
+              <span class="badge ${x.passed ? "b-ok" : "b-danger"}">${x.passed ? "✓ PASS" : "✕ FAIL"} · ${esc(x.ms)} ms</span>
+            </div>
+            <div class="muted">${esc(x.detail)}</div>
+          </div>
+        `).join("");
+        toast(`✓ ${flow}: PASS (${r.ms} ms)`);
+      } catch (e) { toast(e.message); }
+    }
+
+    if (token) { bootAdmin().catch(() => logoutLocal()); }
+  </script>
+</body>
+</html>

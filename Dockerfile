@@ -5,7 +5,7 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY app.py db.py security.py storage.py seed.py ./
+COPY app.py db.py security.py storage.py routes_auth.py routes_portals.py routes_admin.py seed.py ./
 COPY supabase ./supabase
 COPY static ./static
 

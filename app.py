@@ -62,6 +62,7 @@ from db import (  # noqa: E402
     init_db,
     utcnow,
 )
+import routes_admin  # noqa: E402
 import routes_auth  # noqa: E402
 import routes_portals  # noqa: E402
 from security import mask_phone  # noqa: E402
@@ -460,6 +461,7 @@ async def security_and_timing_middleware(request: Request, call_next):
 # Register routers
 app.include_router(routes_auth.router)
 app.include_router(routes_portals.router)
+app.include_router(routes_admin.router)
 
 
 # --- Cron Tick Endpoint (Vercel-compatible, secret-header protected, zero threads) ---
