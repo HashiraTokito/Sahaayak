@@ -1,2250 +1,370 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="warm" data-font="large" data-disability="None">
+<html lang="en" data-theme="warm">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sahaayak — Voice-First Elder Care Companion</title>
+  <title>Sahaayak — Sign In to Your Care Portal</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700&family=Noto+Sans+Telugu:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/portal.css" />
   <style>
-    /* =====================================================================
-       SAHAAYAK ACCESSIBLE THEME ENGINE (4 Vision & Color-Blindness Palettes)
-       ===================================================================== */
-    :root,
-    [data-theme="warm"] {
-      --bg: #FAF6F0;
-      --surface: #FFFFFF;
-      --surface-alt: #F3ECE2;
-      --border: #E8DFD3;
-      --text: #1B243B;
-      --text-muted: #52607A;
-      --accent: #C85A32;
-      --accent-hover: #A94724;
-      --accent-soft: #FBEAE3;
-      --ok: #1E7A56;
-      --ok-soft: #E5F5EE;
-      --warn: #D98218;
-      --warn-soft: #FEF3E2;
-      --danger: #C0392B;
-      --danger-soft: #FDECEB;
-      --info: #2563EB;
-      --info-soft: #EFF6FF;
-      --shadow: 0 10px 30px rgba(27, 36, 59, 0.07);
-      --orb-glow: rgba(200, 90, 50, 0.28);
+    .sub-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+    .sub-tab {
+      border: 1.5px solid var(--border); background: var(--surface-alt); color: var(--text-muted);
+      padding: 6px 12px; border-radius: 9px; font-weight: 700; font-size: 0.8rem; cursor: pointer; font-family: inherit;
+    }
+    .sub-tab.active { background: var(--text); color: var(--surface); border-color: var(--text); }
+    .quick-hint {
+      margin-top: 16px; padding: 12px 14px; border-radius: 12px;
+      background: var(--surface-alt); border: 1px dashed var(--border);
+      font-size: 0.8rem; color: var(--text-muted);
     }
-
-    [data-theme="high-contrast"] {
-      --bg: #0B1220;
-      --surface: #151F32;
-      --surface-alt: #1E2B45;
-      --border: #334569;
-      --text: #F8FAFC;
-      --text-muted: #CBD5E1;
-      --accent: #FBBF24;
-      --accent-hover: #F59E0B;
-      --accent-soft: rgba(251, 191, 36, 0.16);
-      --ok: #34D399;
-      --ok-soft: rgba(52, 211, 153, 0.16);
-      --warn: #FBBF24;
-      --warn-soft: rgba(251, 191, 36, 0.16);
-      --danger: #F87171;
-      --danger-soft: rgba(248, 113, 113, 0.18);
-      --info: #60A5FA;
-      --info-soft: rgba(96, 165, 250, 0.16);
-      --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
-      --orb-glow: rgba(251, 191, 36, 0.35);
-    }
-
-    /* Okabe-Ito Scientific Red-Green Color-Blind Safe Palette */
-    [data-theme="deuteranopia"] {
-      --bg: #F7F9FC;
-      --surface: #FFFFFF;
-      --surface-alt: #ECF2F9;
-      --border: #CBD6E4;
-      --text: #102033;
-      --text-muted: #455B75;
-      --accent: #0072B2;
-      --accent-hover: #005A8D;
-      --accent-soft: #E1F1FA;
-      --ok: #0072B2;
-      --ok-soft: #E1F1FA;
-      --warn: #E69F00;
-      --warn-soft: #FDF3DA;
-      --danger: #CC79A7;
-      --danger-soft: #F9EBF3;
-      --info: #56B4E9;
-      --info-soft: #EAF6FD;
-      --shadow: 0 10px 28px rgba(0, 114, 178, 0.08);
-      --orb-glow: rgba(0, 114, 178, 0.30);
-    }
-
-    /* Tritanopia (Blue-Yellow Color-Blind) Safe Palette */
-    [data-theme="tritanopia"] {
-      --bg: #F6F8F8;
-      --surface: #FFFFFF;
-      --surface-alt: #EAF0F0;
-      --border: #C5D4D4;
-      --text: #1E293B;
-      --text-muted: #475569;
-      --accent: #008080;
-      --accent-hover: #006666;
-      --accent-soft: #E0F2F2;
-      --ok: #008080;
-      --ok-soft: #E0F2F2;
-      --warn: #5C6B73;
-      --warn-soft: #ECEFF1;
-      --danger: #C81D25;
-      --danger-soft: #FCE8E9;
-      --info: #008080;
-      --info-soft: #E0F2F2;
-      --shadow: 0 10px 28px rgba(30, 41, 59, 0.08);
-      --orb-glow: rgba(0, 128, 128, 0.30);
-    }
-
-    [data-font="standard"] { --elder-title: 1.55rem; --elder-body: 1.12rem; --elder-btn: 1.15rem; }
-    [data-font="large"]    { --elder-title: 1.95rem; --elder-body: 1.38rem; --elder-btn: 1.32rem; }
-    [data-font="xl"]       { --elder-title: 2.35rem; --elder-body: 1.65rem; --elder-btn: 1.50rem; }
-
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: 'Plus Jakarta Sans', 'Noto Sans Telugu', 'Noto Sans Devanagari', system-ui, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.5;
-      transition: background 0.25s ease, color 0.25s ease;
-    }
-
-    /* Top Navigation Bar */
-    .topbar {
-      position: sticky;
-      top: 0;
-      z-index: 50;
-      background: var(--surface);
-      border-bottom: 1.5px solid var(--border);
-      padding: 10px 18px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      box-shadow: 0 2px 12px rgba(0,0,0,0.04);
-    }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-weight: 800;
-      font-size: 1.15rem;
-      letter-spacing: -0.02em;
-    }
-    .brand-logo {
-      width: 38px; height: 38px;
-      border-radius: 12px;
-      background: var(--accent);
-      color: #fff;
-      display: grid;
-      place-items: center;
-      font-size: 1.25rem;
-      font-weight: 800;
-    }
-    [data-theme="high-contrast"] .brand-logo { color: #0B1220; }
-    .brand-sub { font-size: 0.76rem; font-weight: 600; color: var(--text-muted); display: block; }
-
-    .nav-tabs {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      background: var(--surface-alt);
-      padding: 4px;
-      border-radius: 14px;
-      border: 1px solid var(--border);
-    }
-    .nav-tab {
-      border: none;
-      background: transparent;
-      color: var(--text-muted);
-      padding: 8px 14px;
-      border-radius: 10px;
-      font-weight: 700;
-      font-size: 0.88rem;
-      cursor: pointer;
-      transition: all 0.18s ease;
-    }
-    .nav-tab.active {
-      background: var(--accent);
-      color: #fff;
-      box-shadow: 0 3px 10px var(--orb-glow);
-    }
-    [data-theme="high-contrast"] .nav-tab.active { color: #0B1220; }
-
-    .top-controls {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-    }
-    .lang-group {
-      display: inline-flex;
-      background: var(--surface-alt);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 3px;
-      gap: 2px;
-    }
-    .lang-btn {
-      border: none;
-      background: transparent;
-      color: var(--text);
-      padding: 5px 10px;
-      border-radius: 8px;
-      font-weight: 700;
-      font-size: 0.82rem;
-      cursor: pointer;
-    }
-    .lang-btn.active {
-      background: var(--text);
-      color: var(--surface);
-    }
-
-    .moss-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 6px 12px;
-      border-radius: 999px;
-      font-size: 0.78rem;
-      font-weight: 700;
-      border: 1.5px solid var(--border);
-      background: var(--surface-alt);
-      color: var(--text);
-    }
-    .moss-pill.connected { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); }
-    .moss-pill.fallback { background: var(--warn-soft); border-color: var(--warn); color: var(--warn); }
-
-    /* Main Container */
-    .container {
-      max-width: 1440px;
-      margin: 0 auto;
-      padding: 18px;
-    }
-    .view-hidden { display: none !important; }
-
-    .split-grid {
-      display: grid;
-      grid-template-columns: minmax(360px, 1.05fr) minmax(380px, 1fr);
-      gap: 20px;
-      align-items: start;
-    }
-    @media (max-width: 1024px) {
-      .split-grid { grid-template-columns: 1fr; }
-    }
-
-    /* Cards & Common Elements */
-    .card {
-      background: var(--surface);
-      border: 1.5px solid var(--border);
-      border-radius: 20px;
-      padding: 20px;
-      box-shadow: var(--shadow);
-      margin-bottom: 16px;
-    }
-    .card-header {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 14px;
-    }
-    .card-title {
-      margin: 0;
-      font-size: 1.08rem;
-      font-weight: 800;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 0.78rem;
-      font-weight: 700;
-      border: 1px solid transparent;
-      white-space: nowrap;
-    }
-    .pill-ok { background: var(--ok-soft); color: var(--ok); border-color: var(--ok); }
-    .pill-warn { background: var(--warn-soft); color: var(--warn); border-color: var(--warn); }
-    .pill-danger { background: var(--danger-soft); color: var(--danger); border-color: var(--danger); }
-    .pill-info { background: var(--info-soft); color: var(--info); border-color: var(--info); }
-    .pill-neutral { background: var(--surface-alt); color: var(--text-muted); border-color: var(--border); }
-
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      padding: 10px 16px;
-      border-radius: 12px;
-      border: 1.5px solid var(--border);
-      background: var(--surface);
-      color: var(--text);
-      font-family: inherit;
-      font-weight: 700;
-      font-size: 0.92rem;
-      cursor: pointer;
-      transition: transform 0.12s ease, box-shadow 0.15s ease, background 0.15s ease;
-    }
-    .btn:hover { transform: translateY(-1px); }
-    .btn:active { transform: translateY(0); }
-    .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
-    [data-theme="high-contrast"] .btn-primary { color: #0B1220; }
-    .btn-ok { background: var(--ok); color: #fff; border-color: var(--ok); }
-    [data-theme="high-contrast"] .btn-ok { color: #0B1220; }
-    .btn-warn { background: var(--warn); color: #fff; border-color: var(--warn); }
-    [data-theme="high-contrast"] .btn-warn { color: #0B1220; }
-    .btn-danger { background: var(--danger); color: #fff; border-color: var(--danger); }
-    .btn-sm { padding: 6px 12px; font-size: 0.82rem; border-radius: 9px; }
-
-    select, input[type="text"], input[type="number"], input[type="password"] {
-      background: var(--surface-alt);
-      color: var(--text);
-      border: 1.5px solid var(--border);
-      border-radius: 10px;
-      padding: 9px 12px;
-      font-family: inherit;
-      font-size: 0.92rem;
-      font-weight: 600;
-      width: 100%;
-    }
-    select:focus, input:focus {
-      outline: 2.5px solid var(--accent);
-      outline-offset: 1px;
-    }
-
-    /* =====================================================================
-       ELDER PORTAL (28px+ Legible, Uncluttered, Voice-First)
-       ===================================================================== */
-    .elder-shell {
-      max-width: 760px;
-      margin: 0 auto;
-    }
-    .split-grid .elder-shell { max-width: 100%; }
-
-    .elder-hero {
-      text-align: center;
-      padding: 24px 20px;
-      position: relative;
-      overflow: hidden;
-    }
-    .elder-hero.flash-alert {
-      animation: elderFlash 0.75s infinite alternate;
-      border: 4px solid var(--danger) !important;
-    }
-    @keyframes elderFlash {
-      from { background: var(--surface); box-shadow: 0 0 0 0 rgba(192, 57, 43, 0.25); }
-      to   { background: var(--danger-soft); box-shadow: 0 0 36px 8px rgba(192, 57, 43, 0.45); }
-    }
-
-    .elder-greeting {
-      font-size: var(--elder-title);
-      font-weight: 800;
-      margin: 0 0 6px;
-      letter-spacing: -0.02em;
-    }
-    .elder-sub {
-      font-size: 1rem;
-      color: var(--text-muted);
-      margin: 0 0 14px;
-      font-weight: 600;
-    }
-
-    .vision-bar {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 6px;
-      margin-bottom: 16px;
-    }
-    .vision-chip {
-      border: 1.5px solid var(--border);
-      background: var(--surface-alt);
-      color: var(--text);
-      padding: 6px 11px;
-      border-radius: 999px;
-      font-size: 0.8rem;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .vision-chip.active {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #fff;
-    }
-    [data-theme="high-contrast"] .vision-chip.active { color: #0B1220; }
-
-    .prompt-stage {
-      background: var(--surface-alt);
-      border: 2px solid var(--border);
-      border-radius: 18px;
-      padding: 18px 20px;
-      margin: 14px 0 18px;
-      text-align: center;
-    }
-    .prompt-text {
-      font-size: var(--elder-body);
-      font-weight: 700;
-      margin: 0;
-      color: var(--text);
-    }
-    .heard-box {
-      margin-top: 12px;
-      padding: 10px 14px;
-      border-radius: 12px;
-      background: var(--surface);
-      border: 1.5px dashed var(--accent);
-      font-size: 1.15rem;
-      font-weight: 700;
-      color: var(--accent);
-      display: none;
-    }
-    .heard-box.visible { display: block; }
-
-    /* Pulsing Voice Orb */
-    .orb-wrap {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      margin: 14px 0 20px;
-    }
-    .voice-orb {
-      width: 144px;
-      height: 144px;
-      border-radius: 50%;
-      border: none;
-      background: radial-gradient(circle at 30% 30%, var(--accent), var(--accent-hover));
-      color: #fff;
-      font-family: inherit;
-      font-weight: 800;
-      font-size: 1.05rem;
-      cursor: pointer;
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 4px;
-      box-shadow: 0 12px 32px var(--orb-glow);
-      transition: transform 0.2s ease;
-    }
-    [data-theme="high-contrast"] .voice-orb { color: #0B1220; }
-    .voice-orb:hover { transform: scale(1.04); }
-    .voice-orb .orb-mic { font-size: 2.3rem; line-height: 1; }
-
-    .voice-orb.listening::before,
-    .voice-orb.listening::after,
-    .voice-orb.speaking::before {
-      content: "";
-      position: absolute;
-      inset: -12px;
-      border-radius: 50%;
-      border: 4px solid var(--accent);
-      opacity: 0.7;
-      animation: orbRing 1.6s infinite ease-out;
-    }
-    .voice-orb.listening::after {
-      animation-delay: 0.8s;
-    }
-    @keyframes orbRing {
-      0% { transform: scale(0.95); opacity: 0.85; }
-      100% { transform: scale(1.42); opacity: 0; }
-    }
-    .orb-hint {
-      margin-top: 10px;
-      font-size: 0.92rem;
-      font-weight: 700;
-      color: var(--text-muted);
-    }
-
-    /* Big Confirmation Buttons */
-    .confirm-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 14px;
-      margin: 14px 0 18px;
-    }
-    .confirm-btn {
-      padding: 20px 16px;
-      border-radius: 18px;
-      border: 3px solid transparent;
-      font-size: var(--elder-btn);
-      font-weight: 800;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      transition: transform 0.15s ease, box-shadow 0.2s ease;
-    }
-    .confirm-btn.highlight-pulse {
-      animation: btnPulse 0.9s infinite alternate;
-    }
-    @keyframes btnPulse {
-      from { transform: scale(1); box-shadow: 0 0 0 0 var(--orb-glow); }
-      to   { transform: scale(1.03); box-shadow: 0 0 0 10px var(--orb-glow); }
-    }
-    .confirm-yes { background: var(--ok); color: #fff; }
-    [data-theme="high-contrast"] .confirm-yes { color: #0B1220; }
-    .confirm-no { background: var(--surface-alt); color: var(--text); border-color: var(--border); }
-
-    /* Disability-Category Adaptive Overrides */
-    [data-disability="Deaf"] .orb-wrap { display: none; }
-    [data-disability="Deaf"] .deaf-banner { display: flex !important; }
-    [data-disability="Speech-impaired"] .orb-wrap { display: none; }
-    [data-disability="Speech-impaired"] .confirm-grid { grid-template-columns: 1fr; }
-    [data-disability="Speech-impaired"] .confirm-btn { padding: 26px 20px; font-size: 1.55rem; }
-    [data-disability="Memory problems"] .secondary-elder-card { opacity: 0.92; }
-    [data-disability="Memory problems"] .confirm-no { display: none; }
-    [data-disability="Memory problems"] .confirm-grid { grid-template-columns: 1fr; }
-
-    .deaf-banner {
-      display: none;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      background: var(--warn-soft);
-      border: 2px solid var(--warn);
-      color: var(--text);
-      border-radius: 14px;
-      padding: 12px 16px;
-      font-weight: 800;
-      margin-bottom: 14px;
-    }
-
-    /* Emergency Countdown Banner */
-    .emergency-box {
-      display: none;
-      background: var(--danger-soft);
-      border: 3px solid var(--danger);
-      border-radius: 18px;
-      padding: 18px;
-      margin: 14px 0;
-      text-align: center;
-    }
-    .emergency-box.active { display: block; }
-    .countdown-num {
-      font-size: 2.8rem;
-      font-weight: 800;
-      color: var(--danger);
-      line-height: 1.1;
-      margin: 6px 0;
-    }
-
-    /* Ask About My Records */
-    .chip-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin: 10px 0 12px;
-    }
-    .ask-chip {
-      border: 1.5px solid var(--border);
-      background: var(--surface-alt);
-      color: var(--text);
-      padding: 9px 14px;
-      border-radius: 12px;
-      font-size: 0.95rem;
-      font-weight: 700;
-      cursor: pointer;
-      text-align: left;
-    }
-    .ask-chip:hover { border-color: var(--accent); background: var(--accent-soft); }
-
-    .record-answer {
-      margin-top: 12px;
-      padding: 16px;
-      border-radius: 14px;
-      background: var(--ok-soft);
-      border: 1.5px solid var(--ok);
-      display: none;
-    }
-    .record-answer.visible { display: block; }
-    .record-answer-text {
-      font-size: 1.15rem;
-      font-weight: 700;
-      margin: 0 0 10px;
-      color: var(--text);
-    }
-    .moss-proof {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 0.8rem;
-      font-weight: 800;
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: var(--surface);
-      color: var(--ok);
-      border: 1px solid var(--ok);
-    }
-
-    /* Feeling & Emergency Buttons */
-    .feeling-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
-      margin-bottom: 14px;
-    }
-    @media (max-width: 560px) { .feeling-grid { grid-template-columns: repeat(2, 1fr); } }
-    .feeling-btn {
-      padding: 12px 8px;
-      border-radius: 14px;
-      border: 2px solid var(--border);
-      background: var(--surface-alt);
-      color: var(--text);
-      font-weight: 800;
-      font-size: 0.95rem;
-      cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 4px;
-    }
-    .feeling-btn.unwell { border-color: var(--danger); background: var(--danger-soft); color: var(--danger); }
-
-    .call-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
-    .call-btn {
-      padding: 14px 12px;
-      border-radius: 14px;
-      border: 2px solid var(--danger);
-      background: var(--danger);
-      color: #fff;
-      font-weight: 800;
-      font-size: 1rem;
-      cursor: pointer;
-    }
-    .call-btn.secondary {
-      background: var(--surface);
-      color: var(--danger);
-    }
-
-    /* Collapsible Demo Keyboard Drawer */
-    details.kbd-drawer {
-      background: var(--surface-alt);
-      border: 1.5px solid var(--border);
-      border-radius: 14px;
-      padding: 10px 14px;
-    }
-    details.kbd-drawer summary {
-      cursor: pointer;
-      font-weight: 700;
-      font-size: 0.88rem;
-      color: var(--text-muted);
-    }
-    .kbd-row {
-      display: flex;
-      gap: 8px;
-      margin-top: 10px;
-    }
-
-    /* =====================================================================
-       CAREGIVER PORTAL (Ravi, Bengaluru)
-       ===================================================================== */
-    .pin-banner {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 12px 16px;
-      border-radius: 14px;
-      background: var(--info-soft);
-      border: 1.5px solid var(--info);
-      margin-bottom: 14px;
-      font-size: 0.88rem;
-      font-weight: 700;
-    }
-    .pin-lock-overlay {
-      text-align: center;
-      padding: 36px 20px;
-    }
-    .pin-input-row {
-      max-width: 260px;
-      margin: 14px auto;
-      display: flex;
-      gap: 8px;
-    }
-
-    .demo-bar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      padding: 14px;
-      border-radius: 16px;
-      background: var(--accent-soft);
-      border: 1.5px solid var(--accent);
-      margin-bottom: 16px;
-      align-items: center;
-      justify-content: space-between;
-    }
-
-    /* Escalation Ladder Visualizer */
-    .ladder {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 8px;
-      margin-top: 10px;
-    }
-    @media (max-width: 680px) { .ladder { grid-template-columns: 1fr; } }
-    .ladder-step {
-      padding: 10px 8px;
-      border-radius: 12px;
-      border: 1.5px solid var(--border);
-      background: var(--surface-alt);
-      text-align: center;
-      font-size: 0.78rem;
-      font-weight: 700;
-      opacity: 0.65;
-      transition: all 0.25s ease;
-    }
-    .ladder-step .t { font-size: 0.72rem; color: var(--text-muted); display: block; }
-    .ladder-step.active {
-      opacity: 1;
-      border-color: var(--danger);
-      background: var(--danger-soft);
-      color: var(--danger);
-      transform: translateY(-2px);
-      box-shadow: 0 4px 12px rgba(192, 57, 43, 0.18);
-    }
-    .ladder-step.done {
-      opacity: 1;
-      border-color: var(--warn);
-      background: var(--warn-soft);
-    }
-
-    /* Medicine Stock Cards */
-    .med-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 12px;
-    }
-    .med-card {
-      padding: 14px;
-      border-radius: 16px;
-      border: 1.5px solid var(--border);
-      background: var(--surface-alt);
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .stock-bar {
-      height: 10px;
-      border-radius: 999px;
-      background: var(--border);
-      overflow: hidden;
-    }
-    .stock-fill {
-      height: 100%;
-      border-radius: 999px;
-      background: var(--ok);
-      transition: width 0.35s ease, background 0.25s ease;
-    }
-    .stock-fill.low { background: var(--warn); }
-    .stock-fill.out { background: var(--danger); }
-
-    /* Activity Feed & Alerts */
-    .feed-list {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      max-height: 360px;
-      overflow-y: auto;
-    }
-    .feed-item {
-      padding: 12px 14px;
-      border-radius: 12px;
-      background: var(--surface-alt);
-      border-left: 5px solid var(--info);
-      font-size: 0.88rem;
-    }
-    .feed-item.success { border-left-color: var(--ok); }
-    .feed-item.warning { border-left-color: var(--warn); }
-    .feed-item.critical { border-left-color: var(--danger); background: var(--danger-soft); }
-    .feed-meta {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      gap: 6px;
-      margin-bottom: 4px;
-      font-size: 0.78rem;
-      color: var(--text-muted);
-      font-weight: 700;
-    }
-
-    /* Form Grid */
-    .form-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-      gap: 10px;
-    }
-    .field label {
-      display: block;
-      font-size: 0.78rem;
-      font-weight: 700;
-      color: var(--text-muted);
-      margin-bottom: 4px;
-    }
-    .pii-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 8px 12px;
-      border-radius: 10px;
-      background: var(--surface-alt);
-      border: 1px solid var(--border);
-      font-size: 0.86rem;
-      font-weight: 700;
-    }
-
-    /* =====================================================================
-       ADMIN COMMAND CENTER
-       ===================================================================== */
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: 14px;
-      margin-bottom: 16px;
-    }
-    .kpi-card {
-      background: var(--surface);
-      border: 1.5px solid var(--border);
-      border-radius: 18px;
-      padding: 18px;
-      box-shadow: var(--shadow);
-    }
-    .kpi-label { font-size: 0.8rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
-    .kpi-val { font-size: 2rem; font-weight: 800; margin: 6px 0 2px; color: var(--text); }
-
-    table.dir-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.88rem;
-    }
-    table.dir-table th, table.dir-table td {
-      text-align: left;
-      padding: 11px 10px;
-      border-bottom: 1px solid var(--border);
-    }
-    table.dir-table th { color: var(--text-muted); font-size: 0.78rem; text-transform: uppercase; }
-
-    .toggle-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 12px 14px;
-      border-radius: 12px;
-      background: var(--surface-alt);
-      border: 1px solid var(--border);
-      margin-bottom: 8px;
-    }
-    .switch {
-      width: 48px; height: 26px;
-      appearance: none;
-      background: var(--border);
-      border-radius: 999px;
-      position: relative;
-      cursor: pointer;
-      transition: background 0.2s;
-    }
-    .switch:checked { background: var(--ok); }
-    .switch::after {
-      content: "";
-      position: absolute;
-      top: 3px; left: 3px;
-      width: 20px; height: 20px;
-      border-radius: 50%;
-      background: #fff;
-      transition: transform 0.2s;
-    }
-    .switch:checked::after { transform: translateX(22px); }
-
-    /* Toast */
-    .toast {
-      position: fixed;
-      bottom: 20px;
-      right: 20px;
-      z-index: 99;
-      background: var(--text);
-      color: var(--surface);
-      padding: 12px 18px;
-      border-radius: 14px;
-      font-weight: 700;
-      font-size: 0.9rem;
-      box-shadow: 0 12px 28px rgba(0,0,0,0.25);
-      display: none;
-      max-width: 380px;
-    }
-    .toast.show { display: block; }
   </style>
 </head>
 <body>
-  <!-- TOP BAR -->
   <header class="topbar">
-    <div class="brand">
+    <a href="/" class="brand">
       <div class="brand-logo" aria-hidden="true">स</div>
-      <div>
-        Sahaayak
-        <span class="brand-sub">Voice-First Elder Care · India</span>
-      </div>
-    </div>
-
-    <nav class="nav-tabs" aria-label="Portal View Modes">
-      <button class="nav-tab active" data-view="split" onclick="setView('split')">⚡ Split Live Demo</button>
-      <button class="nav-tab" data-view="elder" onclick="setView('elder')">🙏 Beneficiary View</button>
-      <button class="nav-tab" data-view="caregiver" onclick="setView('caregiver')">🤝 Care Partner View</button>
-      <button class="nav-tab" data-view="admin" onclick="setView('admin')">🛡️ Admin View</button>
-      <a class="nav-tab" href="/beneficiary" style="text-decoration:none;">↗ /beneficiary</a>
-      <a class="nav-tab" href="/care-partner" style="text-decoration:none;">↗ /care-partner</a>
-      <a class="nav-tab" href="/admin" style="text-decoration:none;">↗ /admin</a>
+      <div>Sahaayak <span class="brand-sub" id="brandSub">Voice-First Elder Care · India</span></div>
+    </a>
+    <nav class="portal-nav" aria-label="Portals">
+      <a href="/" class="active">🔐 Sign In</a>
+      <a href="/beneficiary">🙏 Beneficiary</a>
+      <a href="/care-partner">🤝 Care Partner</a>
+      <a href="/admin">🛡️ Admin</a>
     </nav>
-
-    <div class="top-controls">
-      <div class="lang-group" role="group" aria-label="Language">
+    <div class="top-right">
+      <div class="lang-group">
         <button class="lang-btn active" data-lang="en" onclick="setLang('en')">English</button>
         <button class="lang-btn" data-lang="te" onclick="setLang('te')">తెలుగు</button>
         <button class="lang-btn" data-lang="hi" onclick="setLang('hi')">हिंदी</button>
       </div>
-      <div id="mossStatusPill" class="moss-pill fallback">▲ Checking Moss...</div>
+      <button class="btn btn-sm" onclick="cycleTheme()">👁️ Contrast</button>
     </div>
   </header>
 
-  <main class="container">
-    <!-- THREE SECURE PORTALS LAUNCH BAR (Sign In / Create Account / Admin MFA) -->
-    <section class="card" style="margin-bottom: 18px; background: linear-gradient(135deg, var(--surface) 0%, var(--accent-soft) 100%); border: 2px solid var(--accent);">
-      <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px;">
+  <main class="wrap">
+    <section class="auth-split">
+      <!-- LEFT BRAND STORY & SECURITY TRUST HERO -->
+      <div class="auth-hero">
         <div>
-          <h2 style="margin:0; font-size:1.18rem; font-weight:800;">🔐 Secure Three-Portal Platform — Sign In or Create an Account</h2>
-          <div style="font-size:0.86rem; color:var(--text-muted); font-weight:600;">
-            Role-gated server-side RBAC · Consent-first linking · Private signed-URL documents · Mandatory Admin TOTP MFA
-          </div>
-        </div>
-        <span class="pill pill-ok">✓ Zero In-Memory State · RLS Ready</span>
-      </div>
-      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap:12px;">
-        <a href="/beneficiary" style="text-decoration:none; color:inherit; background:var(--surface); border:1.5px solid var(--border); border-radius:14px; padding:14px; display:block;">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-            <strong style="font-size:1rem;">🙏 Beneficiary Portal</strong>
-            <span class="pill pill-ok">Phone + OTP</span>
-          </div>
-          <div style="font-size:0.82rem; color:var(--text-muted);">No password · Daily care, private PDF/JPG uploads, consent revoke &amp; "Who viewed my data".</div>
-        </a>
-        <a href="/care-partner" style="text-decoration:none; color:inherit; background:var(--surface); border:1.5px solid var(--border); border-radius:14px; padding:14px; display:block;">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-            <strong style="font-size:1rem;">🤝 Care Partner Portal</strong>
-            <span class="pill pill-info">Sign Up / Login</span>
-          </div>
-          <div style="font-size:0.82rem; color:var(--text-muted);">Create account, verify email, 48h consent invites, doctors, appointments &amp; shared docs.</div>
-        </a>
-        <a href="/admin" style="text-decoration:none; color:inherit; background:var(--surface); border:1.5px solid var(--border); border-radius:14px; padding:14px; display:block;">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-            <strong style="font-size:1rem;">🛡️ Admin Portal</strong>
-            <span class="pill pill-warn">TOTP MFA Required</span>
-          </div>
-          <div style="font-size:0.82rem; color:var(--text-muted);">5s live latency &amp; reminder metrics, alerts retry, metadata accounts, audit log &amp; Button Tester.</div>
-        </a>
-      </div>
-    </section>
+          <span class="hero-badge">✦ Trusted Voice-First Care · English · తెలుగు · हिंदी</span>
+          <h1 class="hero-title" id="heroTitle">Dignified Daily Care for Parents, Peace of Mind for Family.</h1>
+          <p class="hero-desc" id="heroDesc">
+            One secure home for Beneficiaries, Care Partners, and Care Operations — built with consent-first privacy, zero-hallucination health records, and an interactive in-app walkthrough inside every portal.
+          </p>
 
-    <div id="mainLayout" class="split-grid">
-
-      <!-- =================================================================
-           ELDER PORTAL (Lakshmi, 72, Hyderabad)
-           ================================================================= -->
-      <section id="elderSection" class="elder-shell" aria-label="Elder Portal">
-        <div id="elderHeroCard" class="card elder-hero">
-          <div class="deaf-banner" role="alert">
-            <span>▲ VISUAL ALERT MODE (Deaf-Accessible)</span> — Sound muted · Visual banners &amp; vibration active
-          </div>
-
-          <h1 id="elderGreeting" class="elder-greeting">Namaste, Lakshmi Amma 🙏</h1>
-          <p id="elderSubtitle" class="elder-sub">Hyderabad · Morning BP Tablet (8:00 AM)</p>
-
-          <!-- One-tap Vision, Color-Blindness & Font Scale Engine -->
-          <div class="vision-bar" aria-label="Vision and Color-Blindness Theme">
-            <button class="vision-chip active" data-theme-btn="warm" onclick="setTheme('warm')">☀️ Warm</button>
-            <button class="vision-chip" data-theme-btn="high-contrast" onclick="setTheme('high-contrast')">🌙 High-Contrast</button>
-            <button class="vision-chip" data-theme-btn="deuteranopia" onclick="setTheme('deuteranopia')">👁️ Red-Green Safe</button>
-            <button class="vision-chip" data-theme-btn="tritanopia" onclick="setTheme('tritanopia')">👁️ Blue-Yellow Safe</button>
-            <button class="vision-chip" id="fontCycleBtn" onclick="cycleFontScale()">Aa Large (28px+)</button>
-          </div>
-
-          <!-- Spoken Prompt Stage -->
-          <div class="prompt-stage" aria-live="polite">
-            <p id="promptText" class="prompt-text">
-              Amma, tap the microphone and speak in English, Telugu, or Hindi — or press a button below.
-            </p>
-            <div id="heardBox" class="heard-box">I heard: ...</div>
-          </div>
-
-          <!-- Emergency 10s Live Countdown -->
-          <div id="emergencyBox" class="emergency-box" role="alertdialog" aria-live="assertive">
-            <div style="font-size: 1.25rem; font-weight: 800; color: var(--danger);">
-              ▲ Do you need help now, Amma?
-            </div>
-            <div id="emergencyCountdown" class="countdown-num">10</div>
-            <p style="margin: 0 0 12px; font-weight: 700;">
-              Say <strong>Yes</strong> or stay silent to alert <strong>Dr. Rao &amp; Ravi</strong> automatically.
-            </p>
-            <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
-              <button class="btn btn-danger" onclick="confirmEmergencyNow()">▲ Yes, Send Help Now</button>
-              <button class="btn" onclick="cancelEmergency()">✕ I am Okay (Cancel)</button>
-            </div>
-          </div>
-
-          <!-- Central Animated Pulsing Voice Orb -->
-          <div class="orb-wrap">
-            <button id="voiceOrb" class="voice-orb" onclick="startListening()">
-              <span class="orb-mic" aria-hidden="true">🎙️</span>
-              <span id="orbLabel">Tap &amp; Speak</span>
-            </button>
-            <div id="orbHint" class="orb-hint">Say "ayyindi", "ho gaya", "yes", or ask about your records</div>
-          </div>
-
-          <!-- Large High-Contrast Confirmation Buttons -->
-          <div class="confirm-grid">
-            <button id="btnTookIt" class="confirm-btn confirm-yes" onclick="handleDoseConfirm('taken', 'Button tap')">
-              ✓ <span id="lblTookIt">I took it</span>
-            </button>
-            <button id="btnNotYet" class="confirm-btn confirm-no" onclick="handleDoseConfirm('not_yet', 'Button tap')">
-              ✕ <span id="lblNotYet">Not yet</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- Ask About My Records (Moss Retrieval + Proof Badge) -->
-        <div class="card secondary-elder-card">
-          <div class="card-header">
-            <h2 class="card-title" id="lblAskTitle">★ Ask About My Records</h2>
-            <span class="pill pill-ok">✓ Zero Hallucination</span>
-          </div>
-          <div id="askChips" class="chip-row"></div>
-          <div id="recordAnswerBox" class="record-answer" aria-live="polite">
-            <p id="recordAnswerText" class="record-answer-text"></p>
-            <span id="mossProofBadge" class="moss-proof">⚡ Verified from Lakshmi's Records</span>
-          </div>
-        </div>
-
-        <!-- How I Feel + Always-Visible Emergency Call Buttons -->
-        <div class="card secondary-elder-card">
-          <div class="card-header">
-            <h2 class="card-title" id="lblFeelTitle">💚 How I Feel Today</h2>
-            <span class="pill pill-info">★ Wellbeing Check-in</span>
-          </div>
-          <div class="feeling-grid">
-            <button class="feeling-btn" onclick="handleFeeling('Good')">😊 <span id="lblGood">Good</span></button>
-            <button class="feeling-btn" onclick="handleFeeling('Okay')">🙂 <span id="lblOkay">Okay</span></button>
-            <button class="feeling-btn" onclick="handleFeeling('Not well')">😟 <span id="lblNotWell">Not well</span></button>
-            <button class="feeling-btn unwell" onclick="handleFeeling('Very unwell')">▲ <span id="lblVeryUnwell">Very unwell</span></button>
-          </div>
-          <div class="call-grid">
-            <button class="call-btn" onclick="directEmergencyCall('Dr. Rao')">📞 <span id="lblCallDoc">Call Dr. Rao</span></button>
-            <button class="call-btn secondary" onclick="directEmergencyCall('Ravi')">📞 <span id="lblCallRavi">Call Ravi</span></button>
-          </div>
-        </div>
-
-        <!-- Collapsible Demo Keyboard Input (No Mic Fallback) -->
-        <details id="kbdDrawer" class="kbd-drawer">
-          <summary>⌨️ Demo Keyboard Input (No Mic / Type Voice Command or Record Question)</summary>
-          <div class="kbd-row">
-            <input id="kbdInput" type="text" placeholder='Type "ayyindi", "ho gaya", "When is my next visit?", or "chest pain"' onkeydown="if(event.key==='Enter') submitKeyboardInput()" />
-            <button class="btn btn-primary" onclick="submitKeyboardInput()">Send</button>
-          </div>
-        </details>
-      </section>
-
-      <!-- =================================================================
-           CAREGIVER PORTAL (Ravi, Bengaluru)
-           ================================================================= -->
-      <section id="caregiverSection" aria-label="Caregiver Portal">
-        <!-- Optional 4-Digit Privacy PIN Banner (Unlocked by default for judges) -->
-        <div class="pin-banner">
-          <div>
-            🔒 <strong>Privacy PIN Protection:</strong>
-            <span id="pinStatusText">Unlocked for Judge Demo · PII masked by default</span>
-          </div>
-          <button id="pinToggleBtn" class="btn btn-sm" onclick="toggleCaregiverLock()">🔒 Lock / Test PIN (1234)</button>
-        </div>
-
-        <div id="caregiverLockScreen" class="card pin-lock-overlay view-hidden">
-          <div style="font-size: 2.2rem;">🔒</div>
-          <h2 style="margin: 8px 0 4px;">Caregiver Dashboard Locked</h2>
-          <p style="color: var(--text-muted); margin: 0;">Enter 4-digit caregiver PIN (Demo PIN: <strong>1234</strong>)</p>
-          <div class="pin-input-row">
-            <input id="pinInput" type="password" maxlength="4" placeholder="1234" onkeydown="if(event.key==='Enter') unlockCaregiver()" />
-            <button class="btn btn-primary" onclick="unlockCaregiver()">Unlock</button>
-          </div>
-          <button class="btn btn-sm" onclick="quickUnlockDemo()">⚡ 1-Click Judge Unlock</button>
-        </div>
-
-        <div id="caregiverContent">
-          <!-- Quick Demo Control Bar -->
-          <div class="demo-bar">
-            <div style="font-weight: 800; font-size: 0.92rem;">🎬 Judge Demo Controls</div>
-            <div style="display:flex; flex-wrap:wrap; gap:8px;">
-              <button class="btn btn-primary btn-sm" onclick="simulateDoseTime()">🔔 Simulate Dose Time</button>
-              <button class="btn btn-warn btn-sm" onclick="triggerWeeklyCheckin()">💬 Weekly Check-in</button>
-              <button class="btn btn-sm" onclick="resetDemo()">↺ Reset Demo</button>
-            </div>
-          </div>
-
-          <!-- Active Alerts Banner -->
-          <div id="caregiverAlertsCard" class="card view-hidden" style="border-color: var(--danger);">
-            <div class="card-header">
-              <h2 class="card-title" style="color: var(--danger);">▲ Live Alerts for Ravi &amp; Dr. Rao</h2>
-              <span id="alertCountPill" class="pill pill-danger">0</span>
-            </div>
-            <div id="caregiverAlertsList" class="feed-list" style="max-height: 200px;"></div>
-          </div>
-
-          <!-- Live 4-Step Escalation Ladder Visualizer -->
-          <div class="card">
-            <div class="card-header">
-              <h2 class="card-title">▲ Live No-Reply Escalation Ladder</h2>
-              <span id="ladderStatusPill" class="pill pill-neutral">Standby</span>
-            </div>
-            <div class="ladder">
-              <div id="step-0" class="ladder-step"><span class="t">0s</span>🔊 Gentle Voice</div>
-              <div id="step-10" class="ladder-step"><span class="t">10s</span>📢 Repeat Louder</div>
-              <div id="step-20" class="ladder-step"><span class="t">20s</span>⚡ Flash + Vibrate</div>
-              <div id="step-30" class="ladder-step"><span class="t">30s</span>📩 Alert Ravi</div>
-              <div id="step-40" class="ladder-step"><span class="t">40s</span>📞 Call Ravi</div>
-            </div>
-          </div>
-
-          <!-- Visual Medicine & Stock Cards -->
-          <div class="card">
-            <div class="card-header">
-              <h2 class="card-title">💊 Lakshmi's Medicines &amp; Stock</h2>
-              <span id="medProgressPill" class="pill pill-info">0 / 3 confirmed</span>
-            </div>
-            <div id="medGrid" class="med-grid"></div>
-          </div>
-
-          <!-- Real-Time Dose & Feeling Activity Feed -->
-          <div class="card">
-            <div class="card-header">
-              <h2 class="card-title">📋 Real-Time Care Activity Feed</h2>
-              <span class="pill pill-ok">● Live Sync</span>
-            </div>
-            <div id="activityFeed" class="feed-list"></div>
-          </div>
-
-          <!-- 5-Minute Elder Registration & Profile Editor -->
-          <div class="card">
-            <div class="card-header">
-              <h2 class="card-title">⚙️ 5-Minute Elder Profile &amp; Accessibility</h2>
-              <button class="btn btn-primary btn-sm" onclick="saveElderProfile()">✓ Save Profile</button>
-            </div>
-            <div class="form-grid" style="margin-bottom: 12px;">
-              <div class="field">
-                <label for="profName">Elder Name</label>
-                <input id="profName" type="text" />
-              </div>
-              <div class="field">
-                <label for="profAge">Age</label>
-                <input id="profAge" type="number" min="40" max="120" />
-              </div>
-              <div class="field">
-                <label for="profDisability">Disability / Accessibility Mode</label>
-                <select id="profDisability" onchange="onDisabilityChange(this.value)">
-                  <option value="None">None (Standard Voice + Touch)</option>
-                  <option value="Speech-impaired">Speech-impaired (Huge Tap Buttons)</option>
-                  <option value="Deaf">Deaf (Visual Flash + Vibration)</option>
-                  <option value="Low vision">Low vision (XL High-Contrast + Louder)</option>
-                  <option value="Memory problems">Memory problems (Calm Slower Speech)</option>
-                </select>
-              </div>
-              <div class="field">
-                <label for="profVisit">Next Doctor Visit</label>
-                <input id="profVisit" type="text" />
+          <div class="hero-features">
+            <div class="hero-feat">
+              <div class="hero-feat-ico">🙏</div>
+              <div>
+                <strong>Beneficiary Portal (No Password Needed)</strong>
+                <div style="opacity:0.84;">Sign in with mobile OTP, confirm doses with big accessible buttons, ask verified records, and control who sees your data.</div>
               </div>
             </div>
-
-            <!-- Masked PII Contacts with Click-to-Reveal + Audit Log -->
-            <div class="form-grid">
-              <div class="pii-row">
-                <div>
-                  <div style="font-size:0.74rem; color:var(--text-muted);">Doctor Contact (Dr. Rao)</div>
-                  <div id="docPhoneDisplay">+91 ••••• •2345</div>
-                </div>
-                <button class="btn btn-sm" onclick="toggleRevealPhone('doctor')">👁️ Reveal</button>
+            <div class="hero-feat">
+              <div class="hero-feat-ico">🤝</div>
+              <div>
+                <strong>Care Partner Portal (Consent-First Linking)</strong>
+                <div style="opacity:0.84;">Monitor doses &amp; stock, track doctors &amp; appointments by issue, and view explicitly shared medical reports via signed URLs.</div>
               </div>
-              <div class="pii-row">
-                <div>
-                  <div style="font-size:0.74rem; color:var(--text-muted);">Caregiver Contact (Ravi)</div>
-                  <div id="carePhoneDisplay">+91 ••••• •4321</div>
-                </div>
-                <button class="btn btn-sm" onclick="toggleRevealPhone('caregiver')">👁️ Reveal</button>
+            </div>
+            <div class="hero-feat">
+              <div class="hero-feat-ico">🛡️</div>
+              <div>
+                <strong>Security Built In at Every Layer</strong>
+                <div style="opacity:0.84;">Server-side RBAC, instant consent revocation, private encrypted documents, fresh re-auth, and mandatory Admin TOTP MFA.</div>
               </div>
             </div>
           </div>
         </div>
-      </section>
-    </div>
 
-    <!-- =================================================================
-         ADMIN COMMAND CENTER (Multi-Elder Governance & Security)
-         ================================================================= -->
-    <section id="adminSection" class="view-hidden" aria-label="Admin Command Center">
-      <div class="kpi-grid">
-        <div class="kpi-card">
-          <div class="kpi-label">Active Elders</div>
-          <div id="kpiElders" class="kpi-val">3</div>
-          <span class="pill pill-ok">✓ India Network</span>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label">Adherence Rate</div>
-          <div id="kpiAdherence" class="kpi-val">93%</div>
-          <span id="kpiTodayDoses" class="pill pill-info">0 / 3 today</span>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label">Low-Stock Alerts</div>
-          <div id="kpiLowStock" class="kpi-val">0</div>
-          <span class="pill pill-warn">▲ Auto-monitored</span>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label">Moss Retrieval Health</div>
-          <div id="kpiMossMs" class="kpi-val">—</div>
-          <span id="kpiMossState" class="pill pill-neutral">Checking...</span>
+        <div class="hero-foot">
+          <span>🔒 Server-Side Auth &amp; RLS</span>
+          <span>⚡ Interactive Tour Inside Every Portal</span>
         </div>
       </div>
 
-      <div class="split-grid">
-        <div>
-          <!-- Registered Elders Directory -->
-          <div class="card">
-            <div class="card-header">
-              <h2 class="card-title">👥 Registered Elders &amp; Caregivers Directory</h2>
-              <span class="pill pill-info">3 Active Profiles</span>
+      <!-- RIGHT UNIFIED SIGN-IN & ACCOUNT CREATION PANEL -->
+      <div class="auth-panel">
+        <div style="margin-bottom: 14px;">
+          <h2 style="margin:0 0 4px; font-size:1.45rem; font-weight:800;" id="panelHeading">Welcome to Sahaayak</h2>
+          <p class="muted" style="margin:0;">Choose your portal below to sign in or create an account.</p>
+        </div>
+
+        <div class="role-switcher" role="tablist" aria-label="Choose Portal Role">
+          <button class="role-pill active" data-role="beneficiary" onclick="switchRole('beneficiary')">🙏 Beneficiary</button>
+          <button class="role-pill" data-role="care_partner" onclick="switchRole('care_partner')">🤝 Care Partner</button>
+          <button class="role-pill" data-role="admin" onclick="switchRole('admin')">🛡️ Admin</button>
+        </div>
+
+        <div id="globalMsg" class="banner hidden"></div>
+
+        <!-- 1. BENEFICIARY (Phone + 6-Digit OTP) -->
+        <div id="form-beneficiary">
+          <div id="benStepPhone">
+            <div class="field">
+              <label for="benPhone">Mobile Number</label>
+              <input id="benPhone" type="tel" value="+919848000001" placeholder="+91 98480 00001" style="font-size:1.1rem; padding:12px;" />
             </div>
-            <div style="overflow-x:auto;">
-              <table class="dir-table">
-                <thead>
-                  <tr>
-                    <th>Elder</th>
-                    <th>Caregiver</th>
-                    <th>Accessibility</th>
-                    <th>Adherence</th>
-                    <th>Latest Status</th>
-                  </tr>
-                </thead>
-                <tbody id="eldersTableBody"></tbody>
-              </table>
+            <div class="field">
+              <label for="benName">Full Name (for first-time sign in)</label>
+              <input id="benName" type="text" value="Lakshmi Devi" placeholder="Lakshmi Devi" />
             </div>
+            <button class="btn btn-primary btn-lg" onclick="benRequestOtp()">Send 6-Digit OTP →</button>
           </div>
 
-          <!-- Consent & Data Access Matrix -->
-          <div class="card">
-            <div class="card-header">
-              <h2 class="card-title">🛡️ Consent &amp; Health-Data Governance Matrix</h2>
-              <span class="pill pill-ok">✓ DPDP-Aligned</span>
+          <div id="benStepOtp" class="hidden">
+            <p style="font-weight:700; text-align:center; margin:0 0 6px;">Enter the 6-digit OTP</p>
+            <div class="otp-boxes">
+              <input class="otp-digit" maxlength="1" inputmode="numeric" autocomplete="one-time-code" />
+              <input class="otp-digit" maxlength="1" inputmode="numeric" />
+              <input class="otp-digit" maxlength="1" inputmode="numeric" />
+              <input class="otp-digit" maxlength="1" inputmode="numeric" />
+              <input class="otp-digit" maxlength="1" inputmode="numeric" />
+              <input class="otp-digit" maxlength="1" inputmode="numeric" />
             </div>
-            <div class="toggle-row">
-              <div>
-                <strong>Doctor Access (Dr. Rao)</strong>
-                <div style="font-size:0.8rem; color:var(--text-muted);">Allow emergency escalations &amp; adherence summaries to reach Care Hospital.</div>
-              </div>
-              <input id="cDoctor" class="switch" type="checkbox" checked onchange="updateConsent('doctor_access', this.checked)" />
-            </div>
-            <div class="toggle-row">
-              <div>
-                <strong>Family Caregiver Alerts (Ravi)</strong>
-                <div style="font-size:0.8rem; color:var(--text-muted);">Notify Ravi on 30s no-response, low stock, or unwell check-ins.</div>
-              </div>
-              <input id="cFamily" class="switch" type="checkbox" checked onchange="updateConsent('family_alerts', this.checked)" />
-            </div>
-            <div class="toggle-row">
-              <div>
-                <strong>Voice Transcript Logging</strong>
-                <div style="font-size:0.8rem; color:var(--text-muted);">Record spoken confirmation phrases in the caregiver activity log.</div>
-              </div>
-              <input id="cVoice" class="switch" type="checkbox" checked onchange="updateConsent('voice_transcript_logging', this.checked)" />
-            </div>
-            <div class="toggle-row">
-              <div>
-                <strong>Mask PII Phone Numbers by Default</strong>
-                <div style="font-size:0.8rem; color:var(--text-muted);">Hide full phone numbers until explicitly revealed (audited).</div>
-              </div>
-              <input id="cMask" class="switch" type="checkbox" checked onchange="updateConsent('masked_pii_default', this.checked)" />
-            </div>
+            <button class="btn btn-ok btn-lg" onclick="benVerifyOtp()">✓ Verify &amp; Open Beneficiary Portal</button>
+            <button class="btn btn-sm" style="margin-top:10px; width:100%;" onclick="benBack()">← Change Phone Number</button>
+          </div>
+          <div class="quick-hint">
+            <strong>Quick Test:</strong> Phone <code>+919848000001</code> · Dev OTP <code>123456</code> (auto-filled in dev mode). Once signed in, a guided tour walks you through every button!
           </div>
         </div>
 
-        <!-- Live Security Audit Log -->
-        <div class="card">
-          <div class="card-header">
-            <h2 class="card-title">📜 Live Security &amp; Moss Audit Trail</h2>
-            <span class="pill pill-ok">✓ Server-Side Keys Only</span>
+        <!-- 2. CARE PARTNER (Sign In / Create Account / Verify Email / Reset) -->
+        <div id="form-care_partner" class="hidden">
+          <div class="sub-tabs">
+            <button class="sub-tab active" data-cp="login" onclick="switchCpTab('login')">Sign In</button>
+            <button class="sub-tab" data-cp="signup" onclick="switchCpTab('signup')">Create Account</button>
+            <button class="sub-tab" data-cp="verify" onclick="switchCpTab('verify')">Verify Email</button>
+            <button class="sub-tab" data-cp="reset" onclick="switchCpTab('reset')">Reset Password</button>
           </div>
-          <div id="auditFeed" class="feed-list" style="max-height: 560px;"></div>
+
+          <div id="cp-login">
+            <div class="field"><label>Email</label><input id="cpEmail" type="email" value="ravi@sahaayak.in" placeholder="ravi@sahaayak.in" /></div>
+            <div class="field"><label>Password</label><input id="cpPass" type="password" placeholder="Enter your password" onkeydown="if(event.key==='Enter') cpLogin()" /></div>
+            <div class="field"><label>Authenticator TOTP Code (only if MFA enabled)</label><input id="cpTotp" type="text" maxlength="6" placeholder="Optional 6-digit code" /></div>
+            <button class="btn btn-primary btn-lg" onclick="cpLogin()">Sign In as Care Partner →</button>
+          </div>
+
+          <div id="cp-signup" class="hidden">
+            <div class="field"><label>Full Name</label><input id="suName" type="text" placeholder="Your full name" /></div>
+            <div class="field"><label>Email Address</label><input id="suEmail" type="email" placeholder="you@example.com" /></div>
+            <div class="field"><label>Phone Number (optional)</label><input id="suPhone" type="tel" placeholder="+919886054321" /></div>
+            <div class="field"><label>Password (min 10 characters)</label><input id="suPass" type="password" placeholder="At least 10 characters" /></div>
+            <button class="btn btn-primary btn-lg" onclick="cpSignup()">Create Care Partner Account</button>
+          </div>
+
+          <div id="cp-verify" class="hidden">
+            <div class="field"><label>Single-Use Email Verification Token</label><input id="verTok" type="text" placeholder="Paste verification token" /></div>
+            <button class="btn btn-ok btn-lg" onclick="cpVerify()">✓ Verify Email &amp; Activate</button>
+          </div>
+
+          <div id="cp-reset" class="hidden">
+            <div class="field"><label>Account Email</label><input id="rstEmail" type="email" placeholder="you@example.com" /></div>
+            <button class="btn btn-primary btn-lg" onclick="cpReset()">Send Reset Link</button>
+          </div>
+
+          <div class="quick-hint">
+            <strong>Seeded Care Partners:</strong> <code>ravi@sahaayak.in</code> / <code>CarePartner-Ravi-2026!</code> (primary) · <code>meera@sahaayak.in</code> / <code>CarePartner-Meera-2026!</code> (view_only)
+          </div>
+        </div>
+
+        <!-- 3. ADMIN (Internal · Mandatory TOTP MFA) -->
+        <div id="form-admin" class="hidden">
+          <div id="admStep1">
+            <div class="field"><label>Admin Email</label><input id="admEmail" type="email" value="admin@sahaayak.in" /></div>
+            <div class="field"><label>Password</label><input id="admPass" type="password" placeholder="Admin password" onkeydown="if(event.key==='Enter') admLogin()" /></div>
+            <div class="field"><label>6-Digit TOTP Authenticator Code</label><input id="admTotp" type="text" maxlength="6" placeholder="Required for Admin Portal" onkeydown="if(event.key==='Enter') admLogin()" /></div>
+            <button class="btn btn-primary btn-lg" onclick="admLogin()">Verify MFA &amp; Enter Admin →</button>
+          </div>
+          <div id="admStep2" class="hidden">
+            <div class="banner banner-warn">🔐 Complete Step 2: Enter your 6-digit TOTP authenticator code.</div>
+            <div class="field"><label>6-Digit TOTP Code</label><input id="admMfaCode" type="text" maxlength="6" placeholder="000000" onkeydown="if(event.key==='Enter') admVerifyMfa()" /></div>
+            <button class="btn btn-ok btn-lg" onclick="admVerifyMfa()">✓ Complete MFA Verification</button>
+          </div>
+          <div class="quick-hint">
+            <strong>Internal Only:</strong> No public admin signup. Mandatory TOTP MFA + short 15-minute sessions.
+          </div>
         </div>
       </div>
     </section>
   </main>
 
-  <div id="toast" class="toast" role="status" aria-live="polite"></div>
-
   <script>
-    /* =====================================================================
-       SAHAAYAK CLIENT ENGINE — Voice, Escalation, Moss Retrieval & Live Sync
-       ===================================================================== */
-    let appState = null;
-    let stateVersion = -1;
-    let currentView = "split";
-    let currentLang = "en";
-    let activeMedId = "m1";
-    let caregiverLocked = false;
-    let revealedPhones = { doctor: false, caregiver: false };
+    let lang = "en";
+    let pendingAdminToken = "";
 
-    // Voice & Escalation State
-    let recognition = null;
-    let isListening = false;
-    let failCount = 0;
-    let ladderTimers = [];
-    let followupTimer = null;
-    let emergencyTimer = null;
-    let emergencySeconds = 10;
-    let pendingEmergencySpoken = "";
-    let awaitingFollowup = false;
-
-    const I18N = {
-      en: {
-        speechLang: "en-IN",
-        greeting: (name) => `Namaste, ${name} 🙏`,
-        tookIt: "I took it",
-        notYet: "Not yet",
-        tapSpeak: "Tap & Speak",
-        listening: "Listening...",
-        orbHint: 'Say "ayyindi", "ho gaya", "yes", or ask about your records',
-        askTitle: "★ Ask About My Records",
-        feelTitle: "💚 How I Feel Today",
-        good: "Good", okay: "Okay", notWell: "Not well", veryUnwell: "Very unwell",
-        callDoc: "Call Dr. Rao", callRavi: "Call Ravi",
-        reminder: (med) => `Amma, time for your ${med}. Did you take it?`,
-        confirm: "Well done, Amma.",
-        notYetReply: "Okay Amma, take your time. I will remind you gently in a moment.",
-        followupAsk: "Amma, just checking gently — did you take it?",
-        retrySpeech: "Sorry Amma, please say ayyindi or press the button.",
-        ambiguousSpeech: "Did you take it? Yes or no?",
-        micUnavailable: "I cannot hear you. Please use the buttons.",
-        weeklyPrompt: "Amma, how are you feeling this week? Good, okay, not well, or very unwell?",
-        emergencyPrompt: "Do you need help now? Say yes or stay silent and I will alert Dr. Rao and Ravi.",
-        chips: [
-          { label: "🏥 When is my next visit?", q: "When is my next doctor visit?" },
-          { label: "🥗 What should I eat?", q: "What should I eat for BP and sugar?" },
-          { label: "💊 Morning BP tablet?", q: "Tell me about my BP tablet" },
-        ],
-      },
-      te: {
-        speechLang: "te-IN",
-        greeting: (name) => `నమస్తే, ${name} 🙏`,
-        tookIt: "తీసుకున్నాను",
-        notYet: "ఇంకా లేదు",
-        tapSpeak: "నొక్కి మాట్లాడండి",
-        listening: "వింటున్నాను...",
-        orbHint: '"అయ్యింది", "తీసుకున్నా", లేదా మీ రికార్డ్స్ గురించి అడగండి',
-        askTitle: "★ నా హెల్త్ రికార్డ్స్ అడగండి",
-        feelTitle: "💚 ఈరోజు ఎలా ఉన్నారు?",
-        good: "బాగున్నాను", okay: "పర్వాలేదు", notWell: "బాగోలేదు", veryUnwell: "చాలా ఇబ్బంది",
-        callDoc: "Dr. Rao కు కాల్", callRavi: "Ravi కు కాల్",
-        reminder: (med) => `Amma, ${med} teesukune time ayyindi. Teesukunnara?`,
-        confirm: "Chala manchidi, Amma.",
-        notYetReply: "Sare Amma, konchem tarvata malli gurthu chestanu.",
-        followupAsk: "Amma, teesukunnara?",
-        retrySpeech: "Sorry Amma, please say ayyindi or press the button.",
-        ambiguousSpeech: "Did you take it? Yes or no?",
-        micUnavailable: "I cannot hear you. Please use the buttons.",
-        weeklyPrompt: "Amma, ee vaaram meeru ela unnaru? Bagunnara?",
-        emergencyPrompt: "Amma, meku ippudu sahayam kavala? Dr. Rao mariyu Ravi ku alert pampinchaala?",
-        chips: [
-          { label: "🏥 తర్వాతి డాక్టర్ విజిట్ ఎప్పుడు?", q: "When is my next doctor visit?" },
-          { label: "🥗 నేను ఏమి తినాలి?", q: "What should I eat for BP and sugar?" },
-          { label: "💊 ఉదయం BP టాబ్లెట్?", q: "Tell me about my BP tablet" },
-        ],
-      },
-      hi: {
-        speechLang: "hi-IN",
-        greeting: (name) => `नमस्ते, ${name} 🙏`,
-        tookIt: "ले ली है",
-        notYet: "अभी नहीं",
-        tapSpeak: "दबाकर बोलें",
-        listening: "सुन रहा हूँ...",
-        orbHint: '"हो गया", "ले ली", "हाँ", या अपने रिकॉर्ड के बारे में पूछें',
-        askTitle: "★ मेरे रिकॉर्ड के बारे में पूछें",
-        feelTitle: "💚 आज तबीयत कैसी है?",
-        good: "अच्छी", okay: "ठीक है", notWell: "ठीक नहीं", veryUnwell: "बहुत खराब",
-        callDoc: "Dr. Rao को कॉल", callRavi: "Ravi को कॉल",
-        reminder: (med) => `Amma, ${med} lene ka samay ho gaya. Li kya?`,
-        confirm: "Bahut accha, Amma.",
-        notYetReply: "Theek hai Amma, thodi der mein phir yaad dilaunga.",
-        followupAsk: "Amma, kya aapne dawai le li?",
-        retrySpeech: "Sorry Amma, please say ayyindi or press the button.",
-        ambiguousSpeech: "Did you take it? Yes or no?",
-        micUnavailable: "I cannot hear you. Please use the buttons.",
-        weeklyPrompt: "Amma, is hafte aapki tabiyat kaisi hai?",
-        emergencyPrompt: "Amma, kya aapko abhi madad chahiye? Dr. Rao aur Ravi ko alert bhej raha hoon.",
-        chips: [
-          { label: "🏥 अगली डॉक्टर विजिट कब है?", q: "When is my next doctor visit?" },
-          { label: "🥗 मुझे क्या खाना चाहिए?", q: "What should I eat for BP and sugar?" },
-          { label: "💊 सुबह की BP गोली?", q: "Tell me about my BP tablet" },
-        ],
-      },
+    const COPY = {
+      en: { sub: "Voice-First Elder Care · India", h: "Dignified Daily Care for Parents, Peace of Mind for Family.", p: "Welcome to Sahaayak" },
+      te: { sub: "వాయిస్-ఫస్ట్ ఎల్డర్ కేర్ · ఇండియా", h: "పెద్దలకు గౌరవప్రదమైన సంరక్షణ, కుటుంబానికి మనశ్శాంతి.", p: "సహాయక్‌కు స్వాగతం" },
+      hi: { sub: "वॉइस-फर्स्ट एल्डर केयर · भारत", h: "माता-पिता की सम्मानजनक देखभाल, परिवार को पूरा भरोसा।", p: "सहायक में आपका स्वागत है" },
     };
 
-    // Cross-language YES / NO / Emergency Matchers (Latin + Telugu + Devanagari)
-    const YES_WORDS = [
-      "ayyindi", "ayindi", "అయ్యింది", "ho gaya", "hogaya", "हो गया",
-      "done", "yes", "haan", "हाँ", "avunu", "అవును",
-      "teesukunna", "తీసుకున్నా", "le li", "ली", "took", "taken"
-    ];
-    const NO_WORDS = [
-      "inka kaledu", "kaledu", "kaadu", "లేదు", "nahi", "nahin", "नहीं",
-      "no", "not yet", "did not", "didn't"
-    ];
-    const EMERGENCY_WORDS = [
-      "chest pain", "cannot breathe", "can't breathe", "fell down", "fainted",
-      "saans", "chhati", "gundenoppi", "padipoya", "very unwell", "emergency", "help me"
-    ];
+    function setLang(l) {
+      lang = l;
+      document.querySelectorAll(".lang-btn").forEach(b => b.classList.toggle("active", b.dataset.lang === l));
+      document.getElementById("brandSub").textContent = COPY[l].sub;
+      document.getElementById("heroTitle").textContent = COPY[l].h;
+      document.getElementById("panelHeading").textContent = COPY[l].p;
+    }
+    function cycleTheme() {
+      const o = ["warm", "high-contrast", "deuteranopia"];
+      const c = document.documentElement.getAttribute("data-theme") || "warm";
+      document.documentElement.setAttribute("data-theme", o[(o.indexOf(c) + 1) % o.length]);
+    }
+    function showMsg(txt, type = "danger") {
+      const el = document.getElementById("globalMsg");
+      el.className = `banner banner-${type}`; el.textContent = txt; el.classList.remove("hidden");
+    }
+    function clearMsg() { document.getElementById("globalMsg").classList.add("hidden"); }
 
-    function matchesAny(text, list) {
-      const low = text.toLowerCase();
-      return list.some((kw) => {
-        if (/^[a-z\s']+$/.test(kw)) {
-          const escaped = kw.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-          return new RegExp(`(?:^|\\b)${escaped}(?:\\b|$)`, "i").test(low);
-        }
-        return low.includes(kw.toLowerCase());
+    function switchRole(role) {
+      clearMsg();
+      ["beneficiary", "care_partner", "admin"].forEach(r => document.getElementById(`form-${r}`).classList.toggle("hidden", r !== role));
+      document.querySelectorAll(".role-pill").forEach(b => b.classList.toggle("active", b.dataset.role === role));
+    }
+    function switchCpTab(tab) {
+      clearMsg();
+      ["login", "signup", "verify", "reset"].forEach(t => document.getElementById(`cp-${t}`).classList.toggle("hidden", t !== tab));
+      document.querySelectorAll(".sub-tab").forEach(b => b.classList.toggle("active", b.dataset.cp === tab));
+    }
+
+    async function postJson(url, body, bearer = "") {
+      const headers = { "Content-Type": "application/json" };
+      if (bearer) headers["Authorization"] = `Bearer ${bearer}`;
+      const res = await fetch(url, { method: "POST", headers, body: JSON.stringify(body) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.detail || `Error (${res.status})`);
+      return data;
+    }
+
+    // OTP Boxes UX
+    const otpInputs = Array.from(document.querySelectorAll(".otp-digit"));
+    otpInputs.forEach((inp, idx) => {
+      inp.addEventListener("input", () => {
+        inp.value = inp.value.replace(/\D/g, "").slice(0, 1);
+        if (inp.value && idx < otpInputs.length - 1) otpInputs[idx + 1].focus();
       });
-    }
+      inp.addEventListener("keydown", e => {
+        if (e.key === "Backspace" && !inp.value && idx > 0) otpInputs[idx - 1].focus();
+        if (e.key === "Enter") benVerifyOtp();
+      });
+      inp.addEventListener("paste", e => {
+        const digits = (e.clipboardData.getData("text") || "").replace(/\D/g, "").slice(0, 6);
+        if (digits.length === 6) { e.preventDefault(); digits.split("").forEach((d, i) => otpInputs[i].value = d); otpInputs[5].focus(); }
+      });
+    });
 
-    function showToast(msg) {
-      const t = document.getElementById("toast");
-      t.textContent = msg;
-      t.classList.add("show");
-      clearTimeout(t._timer);
-      t._timer = setTimeout(() => t.classList.remove("show"), 3400);
-    }
-
-    /* =====================================================================
-       SPEECH SYNTHESIS (Web Speech API TTS)
-       ===================================================================== */
-    function speak(text, opts = {}) {
-      const disability = appState?.active_elder?.disability_category || "None";
-      if (disability === "Deaf") return; // Screen-only visual mode
-      if (!("speechSynthesis" in window)) return;
+    async function benRequestOtp() {
+      clearMsg();
       try {
-        window.speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(text);
-        u.lang = I18N[currentLang].speechLang;
-        u.volume = opts.louder || disability === "Low vision" ? 1.0 : 0.9;
-        u.rate = disability === "Memory problems" ? 0.78 : (opts.rate || 0.94);
-        const orb = document.getElementById("voiceOrb");
-        u.onstart = () => orb && orb.classList.add("speaking");
-        u.onend = () => orb && orb.classList.remove("speaking");
-        window.speechSynthesis.speak(u);
-      } catch (e) {
-        console.warn("TTS error:", e);
-      }
-    }
-
-    function setPrompt(text, shouldSpeak = false, speakOpts = {}) {
-      document.getElementById("promptText").textContent = text;
-      if (shouldSpeak) speak(text, speakOpts);
-    }
-
-    function showHeard(text) {
-      const box = document.getElementById("heardBox");
-      box.textContent = `I heard: "${text}"`;
-      box.classList.add("visible");
-    }
-
-    /* =====================================================================
-       SPEECH RECOGNITION (Web Speech API STT + Robust Activity-2 Error Handling)
-       ===================================================================== */
-    function startListening() {
-      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SpeechRec) {
-        setPrompt(I18N[currentLang].micUnavailable, false);
-        document.getElementById("kbdDrawer").open = true;
-        highlightConfirmButtons(true);
-        showToast("Browser speech recognition unavailable — use buttons or Demo Keyboard Input.");
-        return;
-      }
-
-      if (isListening && recognition) {
-        recognition.stop();
-        return;
-      }
-
-      try {
-        recognition = new SpeechRec();
-        recognition.lang = I18N[currentLang].speechLang;
-        recognition.interimResults = false;
-        recognition.maxAlternatives = 1;
-
-        const orb = document.getElementById("voiceOrb");
-        const orbLabel = document.getElementById("orbLabel");
-
-        recognition.onstart = () => {
-          isListening = true;
-          orb.classList.add("listening");
-          orbLabel.textContent = I18N[currentLang].listening;
-        };
-
-        recognition.onresult = (event) => {
-          const res = event.results[0][0];
-          const transcript = (res.transcript || "").trim();
-          const conf = typeof res.confidence === "number" ? res.confidence : 0.9;
-          processSpokenInput(transcript, conf);
-        };
-
-        recognition.onerror = (event) => {
-          if (event.error === "not-allowed" || event.error === "service-not-allowed") {
-            setPrompt(I18N[currentLang].micUnavailable, false);
-            document.getElementById("kbdDrawer").open = true;
-            highlightConfirmButtons(true);
-          } else {
-            handleSpeechFailure("(no speech detected)");
-          }
-        };
-
-        recognition.onend = () => {
-          isListening = false;
-          orb.classList.remove("listening");
-          orbLabel.textContent = I18N[currentLang].tapSpeak;
-        };
-
-        recognition.start();
-      } catch (err) {
-        setPrompt(I18N[currentLang].micUnavailable, false);
-        document.getElementById("kbdDrawer").open = true;
-      }
-    }
-
-    function highlightConfirmButtons(on) {
-      document.getElementById("btnTookIt").classList.toggle("highlight-pulse", on);
-      document.getElementById("btnNotYet").classList.toggle("highlight-pulse", on);
-    }
-
-    function handleSpeechFailure(transcript) {
-      failCount += 1;
-      if (transcript) showHeard(transcript);
-      highlightConfirmButtons(true);
-      if (failCount === 1) {
-        setPrompt(I18N[currentLang].retrySpeech, true);
-      } else {
-        // After 2 failures: NEVER log as missed; keep buttons visible & let escalation ladder continue
-        setPrompt("Buttons are highlighted below, Amma. Please tap ✓ I took it or ✕ Not yet.", false);
-      }
-    }
-
-    async function processSpokenInput(transcript, confidence = 0.95) {
-      if (!transcript || (confidence > 0 && confidence < 0.6)) {
-        handleSpeechFailure(transcript || "(unclear)");
-        return;
-      }
-
-      showHeard(transcript);
-      highlightConfirmButtons(false);
-
-      // 1. Emergency keyword detection (highest priority)
-      if (matchesAny(transcript, EMERGENCY_WORDS)) {
-        triggerEmergencyCountdown(transcript);
-        return;
-      }
-
-      // 2. If emergency countdown is active, check Yes / No
-      if (emergencyTimer) {
-        if (matchesAny(transcript, YES_WORDS)) {
-          confirmEmergencyNow();
-          return;
-        }
-        if (matchesAny(transcript, NO_WORDS)) {
-          cancelEmergency();
-          return;
-        }
-      }
-
-      const hasYes = matchesAny(transcript, YES_WORDS);
-      const hasNo = matchesAny(transcript, NO_WORDS);
-
-      // 3. Both YES and NO detected -> clarify
-      if (hasYes && hasNo) {
-        setPrompt(I18N[currentLang].ambiguousSpeech, true);
-        highlightConfirmButtons(true);
-        return;
-      }
-
-      // 4. YES detected
-      if (hasYes) {
-        failCount = 0;
-        if (awaitingFollowup) {
-          await handleDoseConfirm("followup_confirmed", transcript);
+        const r = await postJson("/api/auth/beneficiary/request-otp", {
+          phone: document.getElementById("benPhone").value.trim(),
+          full_name: document.getElementById("benName").value.trim(),
+          language: lang,
+        });
+        document.getElementById("benStepPhone").classList.add("hidden");
+        document.getElementById("benStepOtp").classList.remove("hidden");
+        otpInputs.forEach(i => i.value = "");
+        if (r.dev_otp) {
+          showMsg(`Dev Test OTP (no real SMS): ${r.dev_otp}`, "info");
+          r.dev_otp.split("").forEach((d, i) => { if (otpInputs[i]) otpInputs[i].value = d; });
         } else {
-          await handleDoseConfirm("taken", transcript);
+          otpInputs[0].focus();
         }
-        return;
-      }
-
-      // 5. NO detected
-      if (hasNo) {
-        failCount = 0;
-        await handleDoseConfirm("not_yet", transcript);
-        return;
-      }
-
-      // 6. Otherwise treat as a health-record question -> /api/ask (Moss / local fallback)
-      const asked = await askRecords(transcript);
-      if (!asked) {
-        handleSpeechFailure(transcript);
-      }
+      } catch (e) { showMsg(e.message, "danger"); }
     }
-
-    function submitKeyboardInput() {
-      const inp = document.getElementById("kbdInput");
-      const val = inp.value.trim();
-      if (!val) return;
-      inp.value = "";
-      processSpokenInput(val, 0.99);
+    function benBack() {
+      clearMsg();
+      document.getElementById("benStepOtp").classList.add("hidden");
+      document.getElementById("benStepPhone").classList.remove("hidden");
     }
-
-    /* =====================================================================
-       DOSE CONFIRMATION, 10s FOLLOW-UP & 4-STEP ESCALATION LADDER
-       ===================================================================== */
-    function clearEscalationLadder() {
-      ladderTimers.forEach((t) => clearTimeout(t));
-      ladderTimers = [];
-      clearTimeout(followupTimer);
-      followupTimer = null;
-      awaitingFollowup = false;
-      document.getElementById("elderHeroCard").classList.remove("flash-alert");
-      ["0", "10", "20", "30", "40"].forEach((s) => {
-        const el = document.getElementById(`step-${s}`);
-        if (el) el.classList.remove("active", "done");
-      });
-      document.getElementById("ladderStatusPill").textContent = "Standby";
-      document.getElementById("ladderStatusPill").className = "pill pill-neutral";
-    }
-
-    function setLadderStep(sec, label) {
-      const steps = ["0", "10", "20", "30", "40"];
-      const idx = steps.indexOf(String(sec));
-      steps.forEach((s, i) => {
-        const el = document.getElementById(`step-${s}`);
-        if (!el) return;
-        el.classList.toggle("done", i < idx);
-        el.classList.toggle("active", i === idx);
-      });
-      const pill = document.getElementById("ladderStatusPill");
-      pill.textContent = label;
-      pill.className = sec >= 30 ? "pill pill-danger" : "pill pill-warn";
-    }
-
-    function simulateDoseTime() {
-      clearEscalationLadder();
-      failCount = 0;
-      const meds = appState?.medicines || [];
-      const nextPending = meds.find((m) => m.status === "pending" || m.status === "not_yet" || m.status === "no_response") || meds[0];
-      activeMedId = nextPending ? nextPending.id : "m1";
-      const medName = nextPending ? nextPending.name : "BP Tablet";
-      const phrase = I18N[currentLang].reminder(medName);
-
-      // 0s: Gentle Voice
-      setLadderStep(0, "0s · Gentle Voice");
-      setPrompt(phrase, true, { louder: false });
-      showToast(`🔔 Dose reminder triggered: ${medName}`);
-
-      // 10s: Repeat Louder
-      ladderTimers.push(setTimeout(() => {
-        setLadderStep(10, "10s · Repeat Louder");
-        setPrompt(phrase, true, { louder: true });
-      }, 10000));
-
-      // 20s: Flashing Screen + Vibration
-      ladderTimers.push(setTimeout(() => {
-        setLadderStep(20, "20s · Flash + Vibrate");
-        document.getElementById("elderHeroCard").classList.add("flash-alert");
-        if (navigator.vibrate) navigator.vibrate([300, 150, 300, 150, 400]);
-        setPrompt(`▲ ${phrase}`, true, { louder: true });
-      }, 20000));
-
-      // 30s: Message Caregiver ("No response" with context; NOT logged as missed)
-      ladderTimers.push(setTimeout(async () => {
-        setLadderStep(30, "30s · Caregiver Alerted");
-        await apiPost("/api/dose", {
-          medicine_id: activeMedId,
-          event: "no_response",
-          confidence: "No response",
-          escalation_step: "30s No-Reply Escalation",
-        });
-        showToast("📩 Caregiver Ravi alerted: No response (not logged as missed).");
-      }, 30000));
-
-      // 40s: Calling Caregiver (Ravi) Alert
-      ladderTimers.push(setTimeout(async () => {
-        setLadderStep(40, "40s · Calling Ravi");
-        await apiPost("/api/audit", {
-          actor: "Escalation Engine",
-          action: "CALLING_CAREGIVER",
-          detail: `40s escalation reached for ${medName}. Initiated Calling Caregiver (Ravi) alert.`,
-        });
-        setPrompt("📞 Calling Caregiver (Ravi) to check on Lakshmi Amma...", false);
-        showToast("📞 40s Escalation: Calling Caregiver (Ravi)!");
-        await fetchState();
-      }, 40000));
-    }
-
-    async function handleDoseConfirm(eventType, transcript = "") {
-      clearEscalationLadder();
-      highlightConfirmButtons(false);
-
-      const med = (appState?.medicines || []).find((m) => m.id === activeMedId) || appState?.medicines?.[0];
-      const medId = med ? med.id : "m1";
-
-      if (eventType === "taken") {
-        const conf = transcript && transcript !== "Button tap" ? "Said yes" : "Heard";
-        await apiPost("/api/dose", {
-          medicine_id: medId,
-          event: "taken",
-          confidence: conf,
-          transcript: transcript === "Button tap" ? "" : transcript,
-        });
-        setPrompt(I18N[currentLang].confirm, true);
-        showToast(`✓ ${med ? med.name : "Medicine"} logged as taken!`);
-
-        // Never repeat reminder for confirmed dose; 10s later ask gentle follow-up
-        followupTimer = setTimeout(() => {
-          awaitingFollowup = true;
-          setPrompt(I18N[currentLang].followupAsk, true);
-          showToast("💬 10s Gentle Follow-Up: Say yes or tap ✓ I took it to upgrade to 'Did it'.");
-        }, 10000);
-      } else if (eventType === "followup_confirmed") {
-        await apiPost("/api/dose", {
-          medicine_id: medId,
-          event: "followup_confirmed",
-          confidence: "Did it",
-          transcript: transcript === "Button tap" ? "" : transcript,
-        });
-        setPrompt(I18N[currentLang].confirm, true);
-        showToast("★ Follow-up confirmed! Confidence upgraded to 'Did it'.");
-      } else if (eventType === "not_yet") {
-        await apiPost("/api/dose", {
-          medicine_id: medId,
-          event: "not_yet",
-          confidence: "Heard",
-          transcript: transcript === "Button tap" ? "" : transcript,
-        });
-        setPrompt(I18N[currentLang].notYetReply, true);
-      }
-    }
-
-    /* =====================================================================
-       MOSS RECORD RETRIEVAL (/api/ask)
-       ===================================================================== */
-    async function askRecords(question) {
-      const data = await apiPost("/api/ask", { q: question, lang: currentLang });
-      if (!data) return false;
-      const box = document.getElementById("recordAnswerBox");
-      const txt = document.getElementById("recordAnswerText");
-      const badge = document.getElementById("mossProofBadge");
-
-      txt.textContent = data.answer;
-      if (data.source === "moss") {
-        badge.textContent = `⚡ Verified from Lakshmi's Records · Moss · ${data.ms ?? 12} ms`;
-      } else if (data.source === "local") {
-        badge.textContent = `✓ Verified from Lakshmi's Records · Local Search Fallback · ${data.ms ?? 1} ms`;
-      } else {
-        badge.textContent = `▲ Zero-Hallucination Guard · Stored Records Only`;
-      }
-      box.classList.add("visible");
-      setPrompt(data.answer, true);
-      await fetchState();
-      return data.source !== "none";
-    }
-
-    /* =====================================================================
-       WELLBEING & 10-SECOND EMERGENCY COUNTDOWN
-       ===================================================================== */
-    function triggerWeeklyCheckin() {
-      setPrompt(I18N[currentLang].weeklyPrompt, true);
-      showToast("💬 Weekly wellbeing check-in prompted on Elder Portal.");
-    }
-
-    async function handleFeeling(level) {
-      if (level === "Very unwell") {
-        triggerEmergencyCountdown("Tapped 'Very unwell'");
-        return;
-      }
-      await apiPost("/api/feeling", { feeling: level, source: "adhoc" });
-      const msg =
-        level === "Good"
-          ? "So glad you are feeling good, Amma!"
-          : level === "Okay"
-          ? "Thank you for sharing, Amma. Take rest and drink water."
-          : "I have let Ravi know you are not feeling well, Amma.";
-      setPrompt(msg, true);
-      showToast(`💚 Feeling logged: ${level}`);
-    }
-
-    function triggerEmergencyCountdown(spoken) {
-      clearInterval(emergencyTimer);
-      pendingEmergencySpoken = spoken;
-      emergencySeconds = 10;
-      const box = document.getElementById("emergencyBox");
-      const num = document.getElementById("emergencyCountdown");
-      box.classList.add("active");
-      num.textContent = emergencySeconds;
-      setPrompt(I18N[currentLang].emergencyPrompt, true, { louder: true });
-      if (navigator.vibrate) navigator.vibrate([400, 150, 400]);
-
-      emergencyTimer = setInterval(() => {
-        emergencySeconds -= 1;
-        num.textContent = Math.max(0, emergencySeconds);
-        if (emergencySeconds <= 0) {
-          confirmEmergencyNow();
-        }
-      }, 1000);
-    }
-
-    async function confirmEmergencyNow() {
-      clearInterval(emergencyTimer);
-      emergencyTimer = null;
-      document.getElementById("emergencyBox").classList.remove("active");
-      await apiPost("/api/feeling", {
-        feeling: "Very unwell",
-        source: "voice_emergency",
-        spoken_text: pendingEmergencySpoken,
-        emergency_triggered: true,
-      });
-      setPrompt("🚨 Emergency Alert sent to Dr. Rao and Ravi with your name, time, and medicine status, Amma.", true, { louder: true });
-      showToast("🚨 Emergency Alert dispatched to Dr. Rao & Ravi!");
-    }
-
-    function cancelEmergency() {
-      clearInterval(emergencyTimer);
-      emergencyTimer = null;
-      document.getElementById("emergencyBox").classList.remove("active");
-      setPrompt("Okay Amma, alert cancelled. I am right here if you need me.", true);
-      showToast("✓ Emergency alert cancelled.");
-    }
-
-    async function directEmergencyCall(target) {
-      await apiPost("/api/feeling", {
-        feeling: "Very unwell",
-        source: "adhoc",
-        spoken_text: `Pressed Call ${target}`,
-        emergency_triggered: true,
-      });
-      setPrompt(`📞 Calling ${target} now, Amma...`, true, { louder: true });
-      showToast(`📞 Emergency call & alert sent to ${target}!`);
-    }
-
-    /* =====================================================================
-       UI NAVIGATION, LANGUAGE, VISION THEMES & DISABILITY MODES
-       ===================================================================== */
-    function setView(view) {
-      currentView = view;
-      document.querySelectorAll(".nav-tab").forEach((b) => b.classList.toggle("active", b.dataset.view === view));
-      const layout = document.getElementById("mainLayout");
-      const elder = document.getElementById("elderSection");
-      const care = document.getElementById("caregiverSection");
-      const admin = document.getElementById("adminSection");
-
-      if (view === "split") {
-        layout.className = "split-grid";
-        elder.classList.remove("view-hidden");
-        care.classList.remove("view-hidden");
-        admin.classList.add("view-hidden");
-      } else if (view === "elder") {
-        layout.className = "";
-        elder.classList.remove("view-hidden");
-        care.classList.add("view-hidden");
-        admin.classList.add("view-hidden");
-      } else if (view === "caregiver") {
-        layout.className = "";
-        elder.classList.add("view-hidden");
-        care.classList.remove("view-hidden");
-        admin.classList.add("view-hidden");
-      } else if (view === "admin") {
-        layout.className = "";
-        elder.classList.add("view-hidden");
-        care.classList.add("view-hidden");
-        admin.classList.remove("view-hidden");
-      }
-    }
-
-    function setLang(lang) {
-      currentLang = lang;
-      document.querySelectorAll(".lang-btn").forEach((b) => b.classList.toggle("active", b.dataset.lang === lang));
-      applyLanguageText();
-      apiPost("/api/elder", { lang });
-    }
-
-    function applyLanguageText() {
-      const t = I18N[currentLang];
-      const nick = appState?.active_elder?.nickname || "Lakshmi Amma";
-      document.getElementById("elderGreeting").textContent = t.greeting(nick);
-      document.getElementById("lblTookIt").textContent = t.tookIt;
-      document.getElementById("lblNotYet").textContent = t.notYet;
-      document.getElementById("orbLabel").textContent = isListening ? t.listening : t.tapSpeak;
-      document.getElementById("orbHint").textContent = t.orbHint;
-      document.getElementById("lblAskTitle").textContent = t.askTitle;
-      document.getElementById("lblFeelTitle").textContent = t.feelTitle;
-      document.getElementById("lblGood").textContent = t.good;
-      document.getElementById("lblOkay").textContent = t.okay;
-      document.getElementById("lblNotWell").textContent = t.notWell;
-      document.getElementById("lblVeryUnwell").textContent = t.veryUnwell;
-      document.getElementById("lblCallDoc").textContent = t.callDoc;
-      document.getElementById("lblCallRavi").textContent = t.callRavi;
-
-      const chipsEl = document.getElementById("askChips");
-      chipsEl.innerHTML = t.chips
-        .map((c) => `<button class="ask-chip" onclick="askRecords('${c.q.replace(/'/g, "\\'")}')">${c.label}</button>`)
-        .join("");
-    }
-
-    function setTheme(theme, syncServer = true) {
-      document.documentElement.setAttribute("data-theme", theme);
-      document.querySelectorAll("[data-theme-btn]").forEach((b) => b.classList.toggle("active", b.dataset.themeBtn === theme));
-      if (syncServer) apiPost("/api/elder", { vision_theme: theme });
-    }
-
-    function cycleFontScale() {
-      const order = ["standard", "large", "xl"];
-      const labels = { standard: "Aa Standard", large: "Aa Large (28px+)", xl: "Aa Extra Large" };
-      const cur = document.documentElement.getAttribute("data-font") || "large";
-      const next = order[(order.indexOf(cur) + 1) % order.length];
-      document.documentElement.setAttribute("data-font", next);
-      document.getElementById("fontCycleBtn").textContent = labels[next];
-      apiPost("/api/elder", { font_scale: next });
-    }
-
-    function onDisabilityChange(mode) {
-      document.documentElement.setAttribute("data-disability", mode);
-      if (mode === "Low vision") {
-        setTheme("high-contrast", false);
-        document.documentElement.setAttribute("data-font", "xl");
-        document.getElementById("fontCycleBtn").textContent = "Aa Extra Large";
-      }
-      apiPost("/api/elder", {
-        disability_category: mode,
-        vision_theme: mode === "Low vision" ? "high-contrast" : document.documentElement.getAttribute("data-theme"),
-        font_scale: mode === "Low vision" ? "xl" : document.documentElement.getAttribute("data-font"),
-      });
-      showToast(`♿ Accessibility mode set to: ${mode}`);
-    }
-
-    /* =====================================================================
-       CAREGIVER PIN, RESTOCK, PROFILE, PII REVEAL & ADMIN CONSENT
-       ===================================================================== */
-    function toggleCaregiverLock() {
-      caregiverLocked = !caregiverLocked;
-      document.getElementById("caregiverLockScreen").classList.toggle("view-hidden", !caregiverLocked);
-      document.getElementById("caregiverContent").classList.toggle("view-hidden", caregiverLocked);
-      document.getElementById("pinToggleBtn").textContent = caregiverLocked ? "🔓 Unlock PIN" : "🔒 Lock / Test PIN (1234)";
-      document.getElementById("pinStatusText").textContent = caregiverLocked
-        ? "Locked · Enter 4-digit PIN (1234)"
-        : "Unlocked for Judge Demo · PII masked by default";
-      apiPost("/api/audit", {
-        actor: "Caregiver (Ravi)",
-        action: caregiverLocked ? "CAREGIVER_PIN_LOCKED" : "CAREGIVER_PIN_UNLOCKED",
-        detail: caregiverLocked ? "Caregiver portal locked with 4-digit PIN." : "Caregiver portal unlocked.",
-      });
-    }
-
-    function unlockCaregiver() {
-      const val = document.getElementById("pinInput").value.trim();
-      if (val === "1234") {
-        document.getElementById("pinInput").value = "";
-        toggleCaregiverLock();
-        showToast("🔓 PIN verified (1234).");
-      } else {
-        showToast("✕ Incorrect PIN. Use demo PIN 1234.");
-      }
-    }
-
-    function quickUnlockDemo() {
-      document.getElementById("pinInput").value = "";
-      if (caregiverLocked) toggleCaregiverLock();
-      showToast("⚡ Demo unlocked.");
-    }
-
-    async function restockMed(medId) {
-      await apiPost("/api/restock", { medicine_id: medId, amount: 5, actor: "Caregiver (Ravi)" });
-      showToast("✓ Restocked +5 tablets.");
-    }
-
-    async function saveElderProfile() {
-      await apiPost("/api/elder", {
-        name: document.getElementById("profName").value.trim(),
-        age: parseInt(document.getElementById("profAge").value, 10) || 72,
-        disability_category: document.getElementById("profDisability").value,
-        next_visit: document.getElementById("profVisit").value.trim(),
-      });
-      showToast("✓ Elder profile updated & synced.");
-    }
-
-    async function toggleRevealPhone(which) {
-      revealedPhones[which] = !revealedPhones[which];
-      renderState();
-      if (revealedPhones[which]) {
-        await apiPost("/api/audit", {
-          actor: "Caregiver (Ravi)",
-          action: "PII_PHONE_REVEALED",
-          detail: `Revealed masked ${which} emergency phone number.`,
-        });
-      }
-    }
-
-    async function updateConsent(key, val) {
-      const payload = { actor: "Admin" };
-      payload[key] = val;
-      await apiPost("/api/consent", payload);
-      showToast(`🛡️ Consent updated: ${key.replace(/_/g, " ")} ${val ? "ON" : "OFF"}`);
-    }
-
-    async function resetDemo() {
-      clearEscalationLadder();
-      cancelEmergency();
-      revealedPhones = { doctor: false, caregiver: false };
-      document.getElementById("recordAnswerBox").classList.remove("visible");
-      document.getElementById("heardBox").classList.remove("visible");
-      await apiPost("/api/reset", {});
-      setPrompt("Amma, tap the microphone and speak in English, Telugu, or Hindi — or press a button below.", false);
-      showToast("↺ Demo reset cleanly.");
-    }
-
-    /* =====================================================================
-       API HELPERS & REAL-TIME SYNC RENDERING
-       ===================================================================== */
-    async function apiPost(url, body) {
+    async function benVerifyOtp() {
+      clearMsg();
+      const code = otpInputs.map(i => i.value).join("");
+      if (code.length !== 6) { showMsg("Please enter all 6 digits.", "danger"); return; }
       try {
-        const res = await fetch(url, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(body),
-        });
-        const data = await res.json();
-        if (data && typeof data.version === "number" && data.active_elder) {
-          appState = data;
-          stateVersion = data.version;
-          renderState();
-        }
-        return data;
-      } catch (e) {
-        console.error("API POST error:", url, e);
-        return null;
-      }
+        const r = await postJson("/api/auth/beneficiary/verify-otp", { phone: document.getElementById("benPhone").value.trim(), otp: code });
+        localStorage.setItem("sahaayak_beneficiary_token", r.access_token);
+        window.location.href = "/beneficiary";
+      } catch (e) { showMsg(e.message, "danger"); }
     }
 
-    async function fetchState() {
+    async function cpLogin() {
+      clearMsg();
       try {
-        const res = await fetch("/api/state");
-        const data = await res.json();
-        if (data && data.version !== stateVersion) {
-          appState = data;
-          stateVersion = data.version;
-          renderState();
+        const r = await postJson("/api/auth/care-partner/login", {
+          email: document.getElementById("cpEmail").value.trim(),
+          password: document.getElementById("cpPass").value,
+          totp_code: document.getElementById("cpTotp").value.trim() || null,
+        });
+        localStorage.setItem("sahaayak_care_partner_token", r.access_token);
+        window.location.href = "/care-partner";
+      } catch (e) { showMsg(e.message, "danger"); }
+    }
+    async function cpSignup() {
+      clearMsg();
+      try {
+        const r = await postJson("/api/auth/care-partner/signup", {
+          full_name: document.getElementById("suName").value.trim(),
+          email: document.getElementById("suEmail").value.trim(),
+          phone: document.getElementById("suPhone").value.trim() || null,
+          password: document.getElementById("suPass").value,
+          language: lang,
+        });
+        switchCpTab("verify");
+        if (r.dev_verify_token) {
+          document.getElementById("verTok").value = r.dev_verify_token;
+          showMsg("Account created! Dev verification token pre-filled — click Verify Email below.", "ok");
+        } else { showMsg(r.message, "ok"); }
+      } catch (e) { showMsg(e.message, "danger"); }
+    }
+    async function cpVerify() {
+      clearMsg();
+      try {
+        const r = await postJson("/api/auth/care-partner/verify-email", { token: document.getElementById("verTok").value.trim() });
+        switchCpTab("login");
+        showMsg(r.message, "ok");
+      } catch (e) { showMsg(e.message, "danger"); }
+    }
+    async function cpReset() {
+      clearMsg();
+      try {
+        const r = await postJson("/api/auth/password-reset/request", { email: document.getElementById("rstEmail").value.trim() });
+        showMsg(r.message, "info");
+      } catch (e) { showMsg(e.message, "danger"); }
+    }
+
+    async function admLogin() {
+      clearMsg();
+      try {
+        const r = await postJson("/api/auth/admin/login", {
+          email: document.getElementById("admEmail").value.trim(),
+          password: document.getElementById("admPass").value,
+          totp_code: document.getElementById("admTotp").value.trim() || null,
+        });
+        if (r.mfa_verified) {
+          localStorage.setItem("sahaayak_admin_token", r.access_token);
+          window.location.href = "/admin";
+        } else {
+          pendingAdminToken = r.access_token;
+          document.getElementById("admStep1").classList.add("hidden");
+          document.getElementById("admStep2").classList.remove("hidden");
+          document.getElementById("admMfaCode").focus();
         }
-      } catch (e) {
-        console.error("State poll error:", e);
-      }
+      } catch (e) { showMsg(e.message, "danger"); }
     }
-
-    function esc(s) {
-      return String(s ?? "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
+    async function admVerifyMfa() {
+      clearMsg();
+      try {
+        await postJson("/api/auth/admin/verify-mfa", { code: document.getElementById("admMfaCode").value.trim() }, pendingAdminToken);
+        localStorage.setItem("sahaayak_admin_token", pendingAdminToken);
+        window.location.href = "/admin";
+      } catch (e) { showMsg(e.message, "danger"); }
     }
-
-    function renderState() {
-      if (!appState) return;
-      const elder = appState.active_elder;
-      const ms = appState.moss_status || {};
-
-      // Moss Status Badge
-      const pill = document.getElementById("mossStatusPill");
-      if (ms.moss) {
-        pill.className = "moss-pill connected";
-        pill.textContent = `✓ ${ms.badge}${ms.last_ms != null ? ` · ${ms.last_ms} ms` : ""}`;
-      } else {
-        pill.className = "moss-pill fallback";
-        pill.textContent = `▲ ${ms.badge || "Moss: key not set — using local record search"}`;
-      }
-
-      // Apply synced elder attributes (language, vision theme, font scale, disability mode)
-      if (elder.lang && elder.lang !== currentLang && I18N[elder.lang]) {
-        currentLang = elder.lang;
-        document.querySelectorAll(".lang-btn").forEach((b) => b.classList.toggle("active", b.dataset.lang === currentLang));
-      }
-      if (elder.vision_theme) {
-        document.documentElement.setAttribute("data-theme", elder.vision_theme);
-        document.querySelectorAll("[data-theme-btn]").forEach((b) => b.classList.toggle("active", b.dataset.themeBtn === elder.vision_theme));
-      }
-      if (elder.font_scale) {
-        const fontLabels = { standard: "Aa Standard", large: "Aa Large (28px+)", xl: "Aa Extra Large" };
-        document.documentElement.setAttribute("data-font", elder.font_scale);
-        document.getElementById("fontCycleBtn").textContent = fontLabels[elder.font_scale] || "Aa Large (28px+)";
-      }
-      document.documentElement.setAttribute("data-disability", elder.disability_category || "None");
-      document.getElementById("elderSubtitle").textContent = `${elder.city} · ${elder.next_visit}`;
-      applyLanguageText();
-
-      // Caregiver Alerts
-      const alertsCard = document.getElementById("caregiverAlertsCard");
-      const alerts = appState.alerts || [];
-      alertsCard.classList.toggle("view-hidden", alerts.length === 0);
-      document.getElementById("alertCountPill").textContent = `${alerts.length} active`;
-      document.getElementById("caregiverAlertsList").innerHTML = alerts
-        .map(
-          (a) => `
-          <div class="feed-item ${esc(a.severity)}">
-            <div class="feed-meta"><span>${esc(a.title)}</span><span>${esc(a.time)}</span></div>
-            <div>${esc(a.detail)}</div>
-          </div>`
-        )
-        .join("");
-
-      // Medicines & Stock Cards
-      const meds = appState.medicines || [];
-      const confirmed = meds.filter((m) => m.status === "taken" || m.status === "followup_confirmed").length;
-      document.getElementById("medProgressPill").textContent = `${confirmed} / ${meds.length} confirmed`;
-      document.getElementById("medGrid").innerHTML = meds
-        .map((m) => {
-          const pct = Math.max(0, Math.min(100, Math.round((m.stock / m.max_stock) * 100)));
-          const stockClass = m.stock === 0 ? "out" : m.stock <= m.low ? "low" : "";
-          const stockPill =
-            m.stock === 0
-              ? `<span class="pill pill-danger">✕ Out of stock</span>`
-              : m.stock <= m.low
-              ? `<span class="pill pill-warn">▲ Low (${m.stock})</span>`
-              : `<span class="pill pill-ok">✓ ${m.stock} left</span>`;
-          const statusPill =
-            m.status === "followup_confirmed"
-              ? `<span class="pill pill-ok">★ Did it</span>`
-              : m.status === "taken"
-              ? `<span class="pill pill-ok">✓ ${esc(m.confidence)}</span>`
-              : m.status === "no_response"
-              ? `<span class="pill pill-warn">▲ No response</span>`
-              : `<span class="pill pill-neutral">⏳ ${esc(m.confidence)}</span>`;
-          return `
-            <div class="med-card">
-              <div style="display:flex; justify-content:space-between; align-items:center;">
-                <strong>${esc(m.icon)} ${esc(m.name)}</strong>
-                ${statusPill}
-              </div>
-              <div style="font-size:0.82rem; color:var(--text-muted);">${esc(m.generic)} · ${esc(m.time)}</div>
-              <div class="stock-bar"><div class="stock-fill ${stockClass}" style="width:${pct}%"></div></div>
-              <div style="display:flex; justify-content:space-between; align-items:center; margin-top:4px;">
-                ${stockPill}
-                <button class="btn btn-sm" onclick="restockMed('${esc(m.id)}')">+5 Restock</button>
-              </div>
-            </div>`;
-        })
-        .join("");
-
-      // Activity Feed
-      document.getElementById("activityFeed").innerHTML = (appState.activity_log || [])
-        .map((a) => {
-          const confClass =
-            a.confidence === "Did it" || a.confidence === "Said yes"
-              ? "pill-ok"
-              : a.confidence === "No response"
-              ? "pill-warn"
-              : "pill-info";
-          return `
-            <div class="feed-item ${esc(a.severity)}">
-              <div class="feed-meta">
-                <span>${esc(a.title)}</span>
-                <span class="pill ${confClass}">${esc(a.confidence)}</span>
-              </div>
-              <div>${esc(a.detail)}</div>
-              <div style="font-size:0.74rem; color:var(--text-muted); margin-top:4px;">${esc(a.time)}</div>
-            </div>`;
-        })
-        .join("");
-
-      // Profile Editor (only overwrite if not actively typing)
-      const activeId = document.activeElement?.id;
-      if (activeId !== "profName") document.getElementById("profName").value = elder.name;
-      if (activeId !== "profAge") document.getElementById("profAge").value = elder.age;
-      if (activeId !== "profDisability") document.getElementById("profDisability").value = elder.disability_category;
-      if (activeId !== "profVisit") document.getElementById("profVisit").value = elder.next_visit;
-
-      const maskDefault = appState.consent?.masked_pii_default ?? true;
-      document.getElementById("docPhoneDisplay").textContent =
-        !maskDefault || revealedPhones.doctor ? elder.doctor_phone : elder.doctor_phone_masked;
-      document.getElementById("carePhoneDisplay").textContent =
-        !maskDefault || revealedPhones.caregiver ? elder.caregiver_phone : elder.caregiver_phone_masked;
-
-      // Admin KPIs
-      const kpis = appState.kpis || {};
-      document.getElementById("kpiElders").textContent = kpis.active_elders ?? 3;
-      document.getElementById("kpiAdherence").textContent = `${kpis.adherence_rate ?? 93}%`;
-      document.getElementById("kpiTodayDoses").textContent = `${kpis.today_confirmed ?? 0} / ${kpis.today_total ?? 3} today`;
-      document.getElementById("kpiLowStock").textContent = kpis.low_stock_alerts ?? 0;
-      document.getElementById("kpiMossMs").textContent = ms.last_ms != null ? `${ms.last_ms} ms` : (ms.moss ? "Ready" : "Fallback");
-      document.getElementById("kpiMossState").textContent = ms.moss ? `✓ ${ms.index_name} (${ms.doc_count} docs)` : "▲ Local Search Fallback";
-      document.getElementById("kpiMossState").className = ms.moss ? "pill pill-ok" : "pill pill-warn";
-
-      // Admin Elders Directory
-      document.getElementById("eldersTableBody").innerHTML = (appState.elders || [])
-        .map(
-          (e) => `
-          <tr>
-            <td><strong>${esc(e.name)}</strong> (${esc(e.age)}, ${esc(e.city)})</td>
-            <td>${esc(e.caregiver)}</td>
-            <td><span class="pill pill-info">${esc(e.disability_category)}</span></td>
-            <td><span class="pill pill-ok">✓ ${esc(e.adherence)}%</span></td>
-            <td>${esc(e.last_checkin)}</td>
-          </tr>`
-        )
-        .join("");
-
-      // Consent toggles
-      const c = appState.consent || {};
-      document.getElementById("cDoctor").checked = !!c.doctor_access;
-      document.getElementById("cFamily").checked = !!c.family_alerts;
-      document.getElementById("cVoice").checked = !!c.voice_transcript_logging;
-      document.getElementById("cMask").checked = !!c.masked_pii_default;
-
-      // Audit Log
-      document.getElementById("auditFeed").innerHTML = (appState.audit_log || [])
-        .map(
-          (a) => `
-          <div class="feed-item info">
-            <div class="feed-meta"><span><strong>${esc(a.action)}</strong> · ${esc(a.actor)}</span><span>${esc(a.time)}</span></div>
-            <div>${esc(a.detail)}</div>
-          </div>`
-        )
-        .join("");
-    }
-
-    // Boot
-    fetchState();
-    setInterval(fetchState, 2500);
   </script>
 </body>
 </html>

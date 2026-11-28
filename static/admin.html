@@ -20,13 +20,14 @@
       <div>Sahaayak <span class="brand-sub">Internal Admin Portal · Mandatory TOTP MFA</span></div>
     </div>
     <nav class="portal-nav" aria-label="Portals">
-      <a href="/">⚡ Live Demo</a>
+      <a href="/">🔐 Sign In</a>
       <a href="/beneficiary">🙏 Beneficiary</a>
       <a href="/care-partner">🤝 Care Partner</a>
       <a href="/admin" class="active">🛡️ Admin</a>
     </nav>
     <div class="top-right">
       <span id="pollBadge" class="badge b-neutral">Idle</span>
+      <button id="btnTour" class="btn btn-sm btn-tour hidden" onclick="startAdminTour(true)">✨ Guided Tour</button>
       <button class="btn btn-sm" onclick="cycleTheme()">👁️ Contrast</button>
       <button id="btnLogout" class="btn btn-sm hidden" onclick="logout()">Sign out</button>
     </div>
@@ -34,22 +35,38 @@
 
   <main class="wrap">
     <!-- ADMIN LOGIN + MANDATORY TOTP MFA (NO PUBLIC SIGNUP) -->
-    <section id="authSection" class="card auth-box">
-      <h1 style="margin:0 0 6px; font-size:1.45rem;">🛡️ Admin Sign In</h1>
-      <p class="muted">Internal access only (no public signup). TOTP MFA is mandatory and sessions expire in 15 minutes.</p>
-      <div id="authMsg" class="banner banner-danger hidden"></div>
-
-      <div id="stepCreds">
-        <div class="field"><label>Admin Email</label><input id="aEmail" type="email" value="admin@sahaayak.in" /></div>
-        <div class="field"><label>Password</label><input id="aPass" type="password" placeholder="Admin password" onkeydown="if(event.key==='Enter') adminLogin()" /></div>
-        <div class="field"><label>6-Digit TOTP Authenticator Code (optional here; required next step)</label><input id="aTotp" type="text" maxlength="6" placeholder="123456" onkeydown="if(event.key==='Enter') adminLogin()" /></div>
-        <button class="btn btn-primary" style="width:100%;" onclick="adminLogin()">Sign In</button>
+    <section id="authSection" class="auth-split">
+      <div class="auth-hero">
+        <div>
+          <span class="hero-badge">🛡️ Internal Operations · Mandatory TOTP MFA</span>
+          <h1 class="hero-title">Sahaayak Operations &amp; Security Command Center.</h1>
+          <p class="hero-desc">Monitor real-time API p95 latency, reminder delivery delays, alert retries, account metadata, and full audit trails — with strict privacy boundaries.</p>
+          <div class="hero-features">
+            <div class="hero-feat"><div class="hero-feat-ico">🔑</div><div><strong>Zero Public Signup · Mandatory MFA</strong><div style="opacity:0.84;">Every Admin API rejects sessions until TOTP MFA is verified. Short 15-minute sessions.</div></div></div>
+            <div class="hero-feat"><div class="hero-feat-ico">🔒</div><div><strong>Metadata Only · Audited Reveal</strong><div style="opacity:0.84;">Admins never see medical document contents. Revealing contact info requires a typed reason logged to audit_log.</div></div></div>
+            <div class="hero-feat"><div class="hero-feat-ico">🧪</div><div><strong>Built-In Button Tester</strong><div style="opacity:0.84;">Run live end-to-end reminder, dose, no-response, and emergency tests on a QA Beneficiary with ms latency.</div></div></div>
+          </div>
+        </div>
+        <div class="hero-foot"><span>15m Short Sessions</span><span>7-Day request_log Retention</span></div>
       </div>
 
-      <div id="stepMfa" class="hidden">
-        <div class="banner banner-warn">🔐 Step 2 Required: Enter your 6-digit TOTP MFA code. All Admin APIs reject sessions until MFA completes.</div>
-        <div class="field"><label>6-Digit Authenticator Code</label><input id="mfaVerifyInput" type="text" maxlength="6" placeholder="000000" onkeydown="if(event.key==='Enter') verifyAdminMfa()" /></div>
-        <button class="btn btn-ok" style="width:100%;" onclick="verifyAdminMfa()">✓ Verify MFA &amp; Enter Admin Portal</button>
+      <div class="auth-panel">
+        <h2 style="margin:0 0 6px; font-size:1.45rem; font-weight:800;">🛡️ Admin Sign In</h2>
+        <p class="muted" style="margin:0 0 14px;">Enter your seeded admin credentials and 6-digit TOTP authenticator code.</p>
+        <div id="authMsg" class="banner banner-danger hidden"></div>
+
+        <div id="stepCreds">
+          <div class="field"><label>Admin Email</label><input id="aEmail" type="email" value="admin@sahaayak.in" /></div>
+          <div class="field"><label>Password</label><input id="aPass" type="password" placeholder="Admin password" onkeydown="if(event.key==='Enter') adminLogin()" /></div>
+          <div class="field"><label>6-Digit TOTP Authenticator Code (optional here; required next step)</label><input id="aTotp" type="text" maxlength="6" placeholder="123456" onkeydown="if(event.key==='Enter') adminLogin()" /></div>
+          <button class="btn btn-primary btn-lg" onclick="adminLogin()">Sign In →</button>
+        </div>
+
+        <div id="stepMfa" class="hidden">
+          <div class="banner banner-warn">🔐 Step 2 Required: Enter your 6-digit TOTP MFA code. All Admin APIs reject sessions until MFA completes.</div>
+          <div class="field"><label>6-Digit Authenticator Code</label><input id="mfaVerifyInput" type="text" maxlength="6" placeholder="000000" onkeydown="if(event.key==='Enter') verifyAdminMfa()" /></div>
+          <button class="btn btn-ok btn-lg" onclick="verifyAdminMfa()">✓ Verify MFA &amp; Enter Admin Portal</button>
+        </div>
       </div>
     </section>
 
@@ -65,7 +82,7 @@
 
       <!-- TAB 1: LIVE DASHBOARD -->
       <div id="tab-dashboard">
-        <div class="grid-4" style="margin-bottom:16px;">
+        <div id="tourAdminKpis" class="grid-4" style="margin-bottom:16px;">
           <div class="card" style="margin:0;"><div class="muted">TOTAL USERS</div><div id="kUsers" class="kpi-num">0</div><div id="kRoles" class="muted">—</div></div>
           <div class="card" style="margin:0;"><div class="muted">LINKED PAIRS (CONSENTED)</div><div id="kPairs" class="kpi-num">0</div><span class="badge b-ok">Active Consents</span></div>
           <div class="card" style="margin:0;"><div class="muted">DOSES TODAY</div><div id="kDoses" class="kpi-num">0</div><span class="badge b-info">Logged UTC</span></div>
@@ -196,7 +213,7 @@
   </div>
 
   <div id="toast" class="toast"></div>
-
+  <script src="/static/tour.js"></script>
   <script>
     const TOKEN_KEY = "sahaayak_admin_token";
     let token = localStorage.getItem(TOKEN_KEY) || "";
@@ -264,15 +281,29 @@
       } catch (e) { msg.textContent = e.message; msg.classList.remove("hidden"); }
     }
 
+    function startAdminTour(force = false) {
+      if (!window.SahaayakTour) return;
+      SahaayakTour.start("admin", [
+        { selector: "#tourAdminKpis", title: "👋 Welcome to the Admin Command Center!", text: "This live dashboard auto-refreshes every 5 seconds with active users, consented pairs, doses logged today, open alerts, and late reminders.", beforeShow: () => showTab("dashboard") },
+        { selector: '[data-tab="dashboard"]', title: "⚡ API Latency & Reminder Delay", text: "Track average & p95 latency and error rates per endpoint from the 7-day request_log, plus reminder firing delays flagged late above 30 seconds.", beforeShow: () => showTab("dashboard") },
+        { selector: '[data-tab="alerts"]', title: "🚨 Alerts & Delivery Retry", text: "Monitor emergency and no-response SMS/call alerts and retry any failed deliveries in one click.", beforeShow: () => showTab("alerts") },
+        { selector: '[data-tab="accounts"]', title: "👥 Accounts (Metadata Only)", text: "Search, verify Care Partners, suspend/reactivate accounts, or unlink pairs. Phones are masked by default — clicking Reveal requires a typed reason logged to audit_log.", beforeShow: () => showTab("accounts") },
+        { selector: '[data-tab="audit"]', title: "📜 Security Audit Log", text: "Filter every authentication, MFA, consent, document access, and admin action by actor role, action type, or keyword.", beforeShow: () => showTab("audit") },
+        { selector: '[data-tab="tester"]', title: "🧪 Live Button Tester", text: "Verify every care flow end-to-end (reminder, taken, no response, Very unwell, emergency) on a QA Beneficiary with instant PASS/FAIL and ms timings!", beforeShow: () => showTab("tester") },
+      ], force);
+    }
+
     function logoutLocal() {
       clearInterval(pollInterval);
       localStorage.removeItem(TOKEN_KEY); token = "";
       document.getElementById("authSection").classList.remove("hidden");
       document.getElementById("portalSection").classList.add("hidden");
       document.getElementById("btnLogout").classList.add("hidden");
+      document.getElementById("btnTour").classList.add("hidden");
       document.getElementById("stepCreds").classList.remove("hidden");
       document.getElementById("stepMfa").classList.add("hidden");
       document.getElementById("pollBadge").textContent = "Signed out";
+      if (window.SahaayakTour) SahaayakTour.stop();
     }
     async function logout() { try { await api("/api/auth/logout", { method: "POST" }); } catch (_) {} logoutLocal(); }
 
@@ -286,9 +317,11 @@
       document.getElementById("authSection").classList.add("hidden");
       document.getElementById("portalSection").classList.remove("hidden");
       document.getElementById("btnLogout").classList.remove("hidden");
+      document.getElementById("btnTour").classList.remove("hidden");
       await loadMetrics();
       clearInterval(pollInterval);
       pollInterval = setInterval(loadMetrics, 5000);
+      startAdminTour(false);
     }
 
     async function loadMetrics() {

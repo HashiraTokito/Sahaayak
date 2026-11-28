@@ -24,7 +24,7 @@
       <div>Sahaayak <span class="brand-sub" id="hdrSub">Beneficiary Portal</span></div>
     </div>
     <nav class="portal-nav" aria-label="Portals">
-      <a href="/">⚡ Live Demo</a>
+      <a href="/">🔐 Sign In</a>
       <a href="/beneficiary" class="active">🙏 Beneficiary</a>
       <a href="/care-partner">🤝 Care Partner</a>
       <a href="/admin">🛡️ Admin</a>
@@ -35,6 +35,7 @@
         <button class="lang-btn" data-lang="te" onclick="setLang('te')">తెలుగు</button>
         <button class="lang-btn" data-lang="hi" onclick="setLang('hi')">हिंदी</button>
       </div>
+      <button id="btnTour" class="btn btn-sm btn-tour hidden" onclick="startBeneficiaryTour(true)">✨ Guided Tour</button>
       <button class="btn btn-sm" onclick="cycleTheme()">👁️ Contrast</button>
       <button id="btnLogout" class="btn btn-sm hidden" onclick="logout()">Sign out</button>
     </div>
@@ -53,36 +54,51 @@
       </div>
     </div>
 
-    <section id="authSection" class="card auth-box">
-      <h1 style="margin:0 0 6px; font-size:1.55rem;">Beneficiary Sign In</h1>
-      <p class="muted">Enter your mobile number. We will send a 6-digit one-time code — no password needed.</p>
-      <div id="authError" class="banner banner-danger hidden"></div>
-      <div id="devOtpBanner" class="banner banner-info hidden"></div>
-
-      <div id="stepPhone">
-        <div class="field">
-          <label for="phoneInput">Mobile Number (Dev test: +919848000001)</label>
-          <input id="phoneInput" type="tel" value="+919848000001" placeholder="+91 98480 00001" style="font-size:1.25rem; padding:14px;" />
+    <section id="authSection" class="auth-split">
+      <div class="auth-hero">
+        <div>
+          <span class="hero-badge">🙏 Beneficiary Portal · Simple &amp; Password-Free</span>
+          <h1 class="hero-title">Namaste, Amma. Your Daily Care Companion.</h1>
+          <p class="hero-desc">Sign in quickly with just your mobile number and a 6-digit code — no passwords to remember.</p>
+          <div class="hero-features">
+            <div class="hero-feat"><div class="hero-feat-ico">💊</div><div><strong>One-Tap Medicine Check-ins</strong><div style="opacity:0.84;">Confirm tablets with big buttons and check remaining stock.</div></div></div>
+            <div class="hero-feat"><div class="hero-feat-ico">🔐</div><div><strong>You Own Your Privacy</strong><div style="opacity:0.84;">Decide who sees your care data and revoke access anytime with one tap.</div></div></div>
+            <div class="hero-feat"><div class="hero-feat-ico">✨</div><div><strong>Built-In Step-by-Step Guide</strong><div style="opacity:0.84;">As soon as you sign in, Sahaayak walks you through every button.</div></div></div>
+          </div>
         </div>
-        <div class="field">
-          <label for="nameInput">Your Name (for first-time sign in)</label>
-          <input id="nameInput" type="text" value="Lakshmi Devi" placeholder="Lakshmi Devi" style="font-size:1.1rem;" />
-        </div>
-        <button class="btn btn-primary btn-lg" onclick="requestOtp()">Send 6-Digit OTP</button>
+        <div class="hero-foot"><span>English · తెలుగు · हिंदी</span><span>High-Contrast Ready</span></div>
       </div>
+      <div class="auth-panel">
+        <h2 style="margin:0 0 6px; font-size:1.5rem; font-weight:800;">Beneficiary Sign In</h2>
+        <p class="muted">Enter your mobile number to get a 6-digit one-time passcode.</p>
+        <div id="authError" class="banner banner-danger hidden"></div>
+        <div id="devOtpBanner" class="banner banner-info hidden"></div>
 
-      <div id="stepOtp" class="hidden">
-        <p style="font-weight:700; text-align:center; margin-bottom:4px;">Enter 6-Digit OTP</p>
-        <div class="otp-boxes" id="otpBoxes">
-          <input class="otp-digit" maxlength="1" inputmode="numeric" autocomplete="one-time-code" />
-          <input class="otp-digit" maxlength="1" inputmode="numeric" />
-          <input class="otp-digit" maxlength="1" inputmode="numeric" />
-          <input class="otp-digit" maxlength="1" inputmode="numeric" />
-          <input class="otp-digit" maxlength="1" inputmode="numeric" />
-          <input class="otp-digit" maxlength="1" inputmode="numeric" />
+        <div id="stepPhone">
+          <div class="field">
+            <label for="phoneInput">Mobile Number (Dev test: +919848000001)</label>
+            <input id="phoneInput" type="tel" value="+919848000001" placeholder="+91 98480 00001" style="font-size:1.15rem; padding:13px;" />
+          </div>
+          <div class="field">
+            <label for="nameInput">Your Name (for first-time sign in)</label>
+            <input id="nameInput" type="text" value="Lakshmi Devi" placeholder="Lakshmi Devi" style="font-size:1.05rem;" />
+          </div>
+          <button class="btn btn-primary btn-lg" onclick="requestOtp()">Send 6-Digit OTP →</button>
         </div>
-        <button class="btn btn-ok btn-lg" onclick="verifyOtp()">✓ Verify &amp; Sign In</button>
-        <button class="btn btn-sm" style="margin-top:10px; width:100%;" onclick="resetPhoneStep()">← Change Phone Number</button>
+
+        <div id="stepOtp" class="hidden">
+          <p style="font-weight:700; text-align:center; margin-bottom:4px;">Enter 6-Digit OTP</p>
+          <div class="otp-boxes" id="otpBoxes">
+            <input class="otp-digit" maxlength="1" inputmode="numeric" autocomplete="one-time-code" />
+            <input class="otp-digit" maxlength="1" inputmode="numeric" />
+            <input class="otp-digit" maxlength="1" inputmode="numeric" />
+            <input class="otp-digit" maxlength="1" inputmode="numeric" />
+            <input class="otp-digit" maxlength="1" inputmode="numeric" />
+            <input class="otp-digit" maxlength="1" inputmode="numeric" />
+          </div>
+          <button class="btn btn-ok btn-lg" onclick="verifyOtp()">✓ Verify &amp; Sign In</button>
+          <button class="btn btn-sm" style="margin-top:10px; width:100%;" onclick="resetPhoneStep()">← Change Phone Number</button>
+        </div>
       </div>
     </section>
 
@@ -96,7 +112,7 @@
       </div>
 
       <div id="tab-care">
-        <div class="card">
+        <div class="card" id="tourBenDose">
           <div class="card-head">
             <h1 id="benGreeting" style="margin:0; font-size:1.75rem;">Namaste 🙏</h1>
             <span id="benDisabilityPill" class="badge b-info">None</span>
@@ -115,7 +131,7 @@
         </div>
 
         <div class="grid-2">
-          <div class="card">
+          <div class="card" id="tourBenFeel">
             <div class="card-head">
               <h2 class="card-title" id="tFeelTitle">💚 How I Feel</h2>
               <span class="badge b-ok">Check-in</span>
@@ -132,7 +148,7 @@
             </div>
           </div>
 
-          <div class="card">
+          <div class="card" id="tourBenAsk">
             <div class="card-head">
               <h2 class="card-title">★ Ask About My Records</h2>
               <span class="badge b-ok">Moss / Zero Hallucination</span>
@@ -235,7 +251,7 @@
   </main>
 
   <div id="toast" class="toast"></div>
-
+  <script src="/static/tour.js"></script>
   <script>
     const TOKEN_KEY = "sahaayak_beneficiary_token";
     let token = localStorage.getItem(TOKEN_KEY) || "";
@@ -382,6 +398,8 @@
       document.getElementById("authSection").classList.remove("hidden");
       document.getElementById("portalSection").classList.add("hidden");
       document.getElementById("btnLogout").classList.add("hidden");
+      document.getElementById("btnTour").classList.add("hidden");
+      if (window.SahaayakTour) SahaayakTour.stop();
     }
 
     async function loadInvitePreview() {
@@ -413,12 +431,28 @@
       } catch (e) { toast(e.message); }
     }
 
+    function startBeneficiaryTour(force = false) {
+      if (!window.SahaayakTour) return;
+      SahaayakTour.start("beneficiary", [
+        { selector: "#benGreeting", title: "👋 Welcome to your Beneficiary Dashboard!", text: "Everything here is designed with large buttons, clear contrast, and full control over your health data. Let's take a quick tour of every button!", beforeShow: () => showTab("care") },
+        { selector: "#tourBenDose", title: "💊 Medicine Confirmation", text: "Pick your scheduled tablet and tap 'I took it' to log your dose and automatically update tablet stock, or tap 'I did not' for a gentle reminder later.", beforeShow: () => showTab("care") },
+        { selector: "#tourBenFeel", title: "💚 How I Feel & Emergency Calls", text: "Share how you feel anytime. Tapping 'Very unwell' or the red Call Doctor / Call Care Partner buttons immediately alerts your family and doctor.", beforeShow: () => showTab("care") },
+        { selector: "#tourBenAsk", title: "★ Ask About My Records", text: "Ask about your next doctor visit, diet, or medicine timings. Answers come strictly from your verified health records (Moss) — zero hallucination.", beforeShow: () => showTab("care") },
+        { selector: '[data-tab="docs"]', title: "📄 Private Medical Documents", text: "Upload prescriptions or lab reports (PDF/JPG/PNG, up to 5 MB) into private storage and choose exactly which Care Partner can view each document.", beforeShow: () => showTab("docs") },
+        { selector: '[data-tab="consents"]', title: "🔐 Consent Manager", text: "See every Care Partner linked to your account and revoke their access immediately with one tap whenever you want.", beforeShow: () => showTab("consents") },
+        { selector: '[data-tab="views"]', title: "👁️ Who Viewed My Data", text: "Full transparency: every time a Care Partner views your overview or an Admin performs a reason-gated check, it appears right here.", beforeShow: () => showTab("views") },
+        { selector: '[data-tab="profile"]', title: "👤 Profile & Accessibility Settings", text: "Update your age, health conditions, diet, language (English / తెలుగు / हिंदी), and disability accessibility mode anytime. You can replay this tour using ✨ Guided Tour above!", beforeShow: () => showTab("profile") },
+      ], force);
+    }
+
     async function bootPortal() {
       document.getElementById("authSection").classList.add("hidden");
       document.getElementById("portalSection").classList.remove("hidden");
       document.getElementById("btnLogout").classList.remove("hidden");
+      document.getElementById("btnTour").classList.remove("hidden");
       await loadMe();
       if (inviteToken) await loadInvitePreview();
+      else startBeneficiaryTour(false);
     }
 
     async function loadMe() {

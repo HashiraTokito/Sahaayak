@@ -17,7 +17,7 @@
       <div>Sahaayak <span class="brand-sub" id="hdrSub">Care Partner Portal</span></div>
     </div>
     <nav class="portal-nav" aria-label="Portals">
-      <a href="/">⚡ Live Demo</a>
+      <a href="/">🔐 Sign In</a>
       <a href="/beneficiary">🙏 Beneficiary</a>
       <a href="/care-partner" class="active">🤝 Care Partner</a>
       <a href="/admin">🛡️ Admin</a>
@@ -28,6 +28,7 @@
         <button class="lang-btn" data-lang="te" onclick="setLang('te')">తెలుగు</button>
         <button class="lang-btn" data-lang="hi" onclick="setLang('hi')">हिंदी</button>
       </div>
+      <button id="btnTour" class="btn btn-sm btn-tour hidden" onclick="startCarePartnerTour(true)">✨ Guided Tour</button>
       <button class="btn btn-sm" onclick="cycleTheme()">👁️ Contrast</button>
       <button id="btnReauthTop" class="btn btn-sm hidden" onclick="openReauthModal()">🔐 Re-auth</button>
       <button id="btnLogout" class="btn btn-sm hidden" onclick="logout()">Sign out</button>
@@ -35,43 +36,61 @@
   </header>
 
   <main class="wrap">
-    <section id="authSection" class="card auth-box">
-      <div class="tabs-bar">
-        <button class="tab-btn active" data-atab="login" onclick="showAuthTab('login')">Sign In</button>
-        <button class="tab-btn" data-atab="signup" onclick="showAuthTab('signup')">Create Account</button>
-        <button class="tab-btn" data-atab="verify" onclick="showAuthTab('verify')">Verify Email</button>
-        <button class="tab-btn" data-atab="reset" onclick="showAuthTab('reset')">Reset Password</button>
-      </div>
-      <div id="authMsg" class="banner hidden"></div>
-
-      <div id="atab-login">
-        <div class="field"><label>Email</label><input id="lEmail" type="email" value="ravi@sahaayak.in" placeholder="ravi@sahaayak.in" /></div>
-        <div class="field"><label>Password</label><input id="lPass" type="password" placeholder="Enter password" onkeydown="if(event.key==='Enter') login()" /></div>
-        <div class="field"><label>Authenticator TOTP Code (only if MFA enabled)</label><input id="lTotp" type="text" maxlength="6" placeholder="Optional 6-digit code" /></div>
-        <button class="btn btn-primary" style="width:100%;" onclick="login()">Sign In as Care Partner</button>
-      </div>
-
-      <div id="atab-signup" class="hidden">
-        <div class="field"><label>Full Name</label><input id="sName" type="text" placeholder="Ravi Kumar" /></div>
-        <div class="field"><label>Email</label><input id="sEmail" type="email" placeholder="ravi@example.com" /></div>
-        <div class="field"><label>Phone (optional)</label><input id="sPhone" type="tel" placeholder="+919886054321" /></div>
-        <div class="field"><label>Password (min 10 characters)</label><input id="sPass" type="password" placeholder="At least 10 characters" /></div>
-        <button class="btn btn-primary" style="width:100%;" onclick="signup()">Register Care Partner</button>
+    <section id="authSection" class="auth-split">
+      <div class="auth-hero">
+        <div>
+          <span class="hero-badge">🤝 Care Partner Portal · Consent-First Family Care</span>
+          <h1 class="hero-title">Stay Connected to Your Parents From Any City.</h1>
+          <p class="hero-desc">Track daily medicine adherence, tablet stock, doctors &amp; appointments by issue, and shared prescriptions — only with your Beneficiary's explicit consent.</p>
+          <div class="hero-features">
+            <div class="hero-feat"><div class="hero-feat-ico">🔗</div><div><strong>48-Hour Single-Use Consent Invites</strong><div style="opacity:0.84;">Send a plain-language invite link. Access starts only when your parent taps "I agree".</div></div></div>
+            <div class="hero-feat"><div class="hero-feat-ico">🏥</div><div><strong>Doctors &amp; Appointment Timeline</strong><div style="opacity:0.84;">Primary &amp; Family Care Partners organize doctors and visits; View-Only members stay safely read-only.</div></div></div>
+            <div class="hero-feat"><div class="hero-feat-ico">🔐</div><div><strong>Optional TOTP MFA &amp; Fresh Re-Auth</strong><div style="opacity:0.84;">Extra protection before downloading documents, managing members, or changing email/phone.</div></div></div>
+          </div>
+        </div>
+        <div class="hero-foot"><span>Server-Side RBAC</span><span>✨ Interactive Tour Inside</span></div>
       </div>
 
-      <div id="atab-verify" class="hidden">
-        <div class="field"><label>Email Verification Token</label><input id="vToken" type="text" placeholder="Paste single-use verification token" /></div>
-        <button class="btn btn-ok" style="width:100%;" onclick="verifyEmail()">✓ Verify Email &amp; Activate</button>
-      </div>
+      <div class="auth-panel">
+        <h2 style="margin:0 0 6px; font-size:1.45rem; font-weight:800;">Care Partner Access</h2>
+        <p class="muted" style="margin:0 0 14px;">Sign in or create a new Care Partner account below.</p>
+        <div class="tabs-bar">
+          <button class="tab-btn active" data-atab="login" onclick="showAuthTab('login')">Sign In</button>
+          <button class="tab-btn" data-atab="signup" onclick="showAuthTab('signup')">Create Account</button>
+          <button class="tab-btn" data-atab="verify" onclick="showAuthTab('verify')">Verify Email</button>
+          <button class="tab-btn" data-atab="reset" onclick="showAuthTab('reset')">Reset Password</button>
+        </div>
+        <div id="authMsg" class="banner hidden"></div>
 
-      <div id="atab-reset" class="hidden">
-        <div class="field"><label>Account Email</label><input id="rEmail" type="email" placeholder="you@example.com" /></div>
-        <button class="btn btn-primary" style="width:100%;" onclick="requestReset()">Request Reset Link</button>
+        <div id="atab-login">
+          <div class="field"><label>Email</label><input id="lEmail" type="email" value="ravi@sahaayak.in" placeholder="ravi@sahaayak.in" /></div>
+          <div class="field"><label>Password</label><input id="lPass" type="password" placeholder="Enter password" onkeydown="if(event.key==='Enter') login()" /></div>
+          <div class="field"><label>Authenticator TOTP Code (only if MFA enabled)</label><input id="lTotp" type="text" maxlength="6" placeholder="Optional 6-digit code" /></div>
+          <button class="btn btn-primary btn-lg" onclick="login()">Sign In as Care Partner →</button>
+        </div>
+
+        <div id="atab-signup" class="hidden">
+          <div class="field"><label>Full Name</label><input id="sName" type="text" placeholder="Ravi Kumar" /></div>
+          <div class="field"><label>Email</label><input id="sEmail" type="email" placeholder="ravi@example.com" /></div>
+          <div class="field"><label>Phone (optional)</label><input id="sPhone" type="tel" placeholder="+919886054321" /></div>
+          <div class="field"><label>Password (min 10 characters)</label><input id="sPass" type="password" placeholder="At least 10 characters" /></div>
+          <button class="btn btn-primary btn-lg" onclick="signup()">Create Care Partner Account</button>
+        </div>
+
+        <div id="atab-verify" class="hidden">
+          <div class="field"><label>Email Verification Token</label><input id="vToken" type="text" placeholder="Paste single-use verification token" /></div>
+          <button class="btn btn-ok btn-lg" onclick="verifyEmail()">✓ Verify Email &amp; Activate</button>
+        </div>
+
+        <div id="atab-reset" class="hidden">
+          <div class="field"><label>Account Email</label><input id="rEmail" type="email" placeholder="you@example.com" /></div>
+          <button class="btn btn-primary btn-lg" onclick="requestReset()">Request Reset Link</button>
+        </div>
       </div>
     </section>
 
     <section id="portalSection" class="hidden">
-      <div class="card" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px;">
+      <div id="tourCpHeader" class="card" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px;">
         <div>
           <h1 id="cpWelcome" style="margin:0; font-size:1.35rem;">Care Partner Dashboard</h1>
           <div id="cpRoleBanner" class="muted">Linked Beneficiaries only (consent-first)</div>
@@ -218,7 +237,7 @@
   </div>
 
   <div id="toast" class="toast"></div>
-
+  <script src="/static/tour.js"></script>
   <script>
     const TOKEN_KEY = "sahaayak_care_partner_token";
     let token = localStorage.getItem(TOKEN_KEY) || "";
@@ -301,6 +320,8 @@
       document.getElementById("portalSection").classList.add("hidden");
       document.getElementById("btnLogout").classList.add("hidden");
       document.getElementById("btnReauthTop").classList.add("hidden");
+      document.getElementById("btnTour").classList.add("hidden");
+      if (window.SahaayakTour) SahaayakTour.stop();
     }
     function openReauthModal(retryFn = null) { pendingAfterReauth = retryFn; document.getElementById("reauthPass").value = ""; document.getElementById("reauthModal").classList.remove("hidden"); document.getElementById("reauthPass").focus(); }
     function closeReauthModal() { document.getElementById("reauthModal").classList.add("hidden"); }
@@ -312,6 +333,18 @@
       } catch (e) { toast(e.message); }
     }
 
+    function startCarePartnerTour(force = false) {
+      if (!window.SahaayakTour) return;
+      SahaayakTour.start("care_partner", [
+        { selector: "#tourCpHeader", title: "👋 Welcome to your Care Partner Dashboard!", text: "Switch between your consented Beneficiaries here and see your exact role (primary, family, or view_only) and active consent scope.", beforeShow: () => showTab("overview") },
+        { selector: '[data-tab="overview"]', title: "📊 Beneficiary Overview", text: "Monitor daily medicines, restock low tablets (+5 Restock), read feeling check-ins, and respond to missed-dose or emergency alerts.", beforeShow: () => showTab("overview") },
+        { selector: '[data-tab="doctors"]', title: "🏥 Doctors & Appointment Timeline", text: "Keep every specialist organized by health issue alongside past visit notes and upcoming appointment dates (editable by primary & family roles).", beforeShow: () => showTab("doctors") },
+        { selector: '[data-tab="documents"]', title: "📄 Shared Medical Documents", text: "Download prescriptions or lab reports that the Beneficiary explicitly shared with you — protected by fresh password re-authentication and 120s signed URLs.", beforeShow: () => showTab("documents") },
+        { selector: '[data-tab="family"]', title: "🤝 Family Group & Consent Invites", text: "Create 48-hour single-use consent-first invite links for a Beneficiary, or add/remove family members with role-based permissions.", beforeShow: () => showTab("family") },
+        { selector: '[data-tab="security"]', title: "🔐 MFA & Account Security", text: "Enroll optional TOTP authenticator MFA or update your email/phone with fresh re-authentication. Replay this walkthrough anytime via ✨ Guided Tour!", beforeShow: () => showTab("security") },
+      ], force);
+    }
+
     async function bootPortal() {
       const me = await api("/api/auth/me");
       if (me.user.role !== "care_partner") throw new Error("Not a Care Partner session.");
@@ -319,10 +352,12 @@
       document.getElementById("portalSection").classList.remove("hidden");
       document.getElementById("btnLogout").classList.remove("hidden");
       document.getElementById("btnReauthTop").classList.remove("hidden");
+      document.getElementById("btnTour").classList.remove("hidden");
       document.getElementById("cpWelcome").textContent = `Welcome, ${me.user.full_name} (Care Partner)`;
       document.getElementById("cEmail").value = me.user.email || "";
       document.getElementById("cPhone").value = me.user.phone || "";
       await loadBeneficiaries();
+      startCarePartnerTour(false);
     }
 
     async function loadBeneficiaries() {
