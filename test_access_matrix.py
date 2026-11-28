@@ -29,6 +29,7 @@ if TEST_DB.exists():
 os.environ["APP_ENV"] = "development"
 os.environ["DATABASE_URL"] = f"sqlite:///{TEST_DB.as_posix()}"
 os.environ["CRON_SECRET"] = "test-cron-secret-999"
+os.environ["SMS_PROVIDER"] = "none"
 
 from fastapi.testclient import TestClient  # noqa: E402
 from app import app  # noqa: E402

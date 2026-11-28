@@ -334,7 +334,7 @@ def request_beneficiary_otp(req: BeneficiaryOtpRequest, request: Request, db: Se
             user.email = clean_email
         db.commit()
 
-    sms_configured = bool(os.getenv("SMS_PROVIDER", "").strip())
+    sms_configured = os.getenv("SMS_PROVIDER", "").strip().lower() in ("twilio", "fast2sms")
     otp = None if sms_configured else (DEV_TEST_OTPS.get(phone) if APP_ENV == "development" else None)
     if not otp:
         otp = generate_otp_code()
