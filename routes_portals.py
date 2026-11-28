@@ -66,15 +66,23 @@ router = APIRouter(prefix="/api", tags=["portals"])
 
 class BeneficiaryProfileUpdate(BaseModel):
     full_name: Optional[str] = Field(default=None, min_length=1, max_length=120)
+    email: Optional[EmailStr] = None
     language: Optional[Literal["en", "te", "hi"]] = None
-    age: Optional[int] = Field(default=None, ge=40, le=120)
+    age: Optional[int] = Field(default=None, ge=1, le=120)
+    height_cm: Optional[int] = Field(default=None, ge=40, le=260)
+    weight_kg: Optional[float] = Field(default=None, ge=10, le=300)
     city: Optional[str] = Field(default=None, max_length=80)
     personal_info: Optional[str] = Field(default=None, max_length=1000)
     conditions: Optional[str] = Field(default=None, max_length=1000)
+    health_flags: Optional[list[str]] = None
+    food_allergies: Optional[str] = Field(default=None, max_length=600)
     diet: Optional[str] = Field(default=None, max_length=1000)
+    is_disabled: Optional[bool] = None
     disability_category: Optional[
         Literal["None", "Speech-impaired", "Deaf", "Low vision", "Memory problems"]
     ] = None
+    disability_details: Optional[str] = Field(default=None, max_length=600)
+    onboarding_completed: Optional[bool] = None
     vision_theme: Optional[Literal["warm", "high-contrast", "deuteranopia", "tritanopia"]] = None
     font_scale: Optional[Literal["standard", "large", "xl"]] = None
     emergency_contacts: Optional[list[dict]] = None
@@ -205,6 +213,10 @@ def beneficiary_me(ctx: AuthContext = Depends(require_beneficiary), db: Session 
         contacts = json.loads(bp.emergency_contacts_json or "[]")
     except Exception:
         contacts = []
+    try:
+        health_flags = json.loads(bp.health_flags_json or "[]")
+    except Exception:
+        health_flags = []
 
     meds = db.query(Medicine).filter(Medicine.beneficiary_id == user.id).all()
     doses = (
@@ -250,13 +262,21 @@ def beneficiary_me(ctx: AuthContext = Depends(require_beneficiary), db: Session 
             "role": user.role,
             "full_name": user.full_name,
             "phone": user.phone,
+            "email": user.email or "",
             "language": user.language,
             "age": bp.age,
+            "height_cm": bp.height_cm,
+            "weight_kg": bp.weight_kg,
             "city": bp.city,
             "personal_info": bp.personal_info,
             "conditions": bp.conditions,
+            "health_flags": health_flags,
+            "food_allergies": bp.food_allergies,
             "diet": bp.diet,
+            "is_disabled": bool(bp.is_disabled),
             "disability_category": bp.disability_category,
+            "disability_details": bp.disability_details,
+            "onboarding_completed": bool(bp.onboarding_completed),
             "vision_theme": bp.vision_theme,
             "font_scale": bp.font_scale,
             "emergency_contacts": contacts,
@@ -314,20 +334,42 @@ def update_beneficiary_profile(
 
     if req.full_name is not None:
         user.full_name = req.full_name.strip()
+    if req.email is not None:
+        clean_em = req.email.lower().strip()
+        if clean_em != user.email and db.query(Profile).filter(Profile.email == clean_em).first():
+            raise HTTPException(status_code=409, detail="Email is already used by another account.")
+        user.email = clean_em
     if req.language is not None:
         user.language = req.language
     if req.age is not None:
         bp.age = req.age
+    if req.height_cm is not None:
+        bp.height_cm = req.height_cm
+    if req.weight_kg is not None:
+        bp.weight_kg = req.weight_kg
     if req.city is not None:
         bp.city = req.city.strip()
     if req.personal_info is not None:
         bp.personal_info = req.personal_info.strip()
     if req.conditions is not None:
         bp.conditions = req.conditions.strip()
+    if req.health_flags is not None:
+        bp.health_flags_json = json.dumps(req.health_flags[:20])
+    if req.food_allergies is not None:
+        bp.food_allergies = req.food_allergies.strip()
     if req.diet is not None:
         bp.diet = req.diet.strip()
+    if req.is_disabled is not None:
+        bp.is_disabled = req.is_disabled
+        if not req.is_disabled:
+            bp.disability_category = "None"
+            bp.disability_details = ""
     if req.disability_category is not None:
         bp.disability_category = req.disability_category
+    if req.disability_details is not None:
+        bp.disability_details = req.disability_details.strip()
+    if req.onboarding_completed is not None:
+        bp.onboarding_completed = req.onboarding_completed
     if req.vision_theme is not None:
         bp.vision_theme = req.vision_theme
     if req.font_scale is not None:

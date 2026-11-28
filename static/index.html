@@ -101,18 +101,27 @@
 
         <div id="globalMsg" class="banner hidden"></div>
 
-        <!-- 1. BENEFICIARY (Phone + 6-Digit OTP) -->
+        <!-- 1. BENEFICIARY (Create Account / Sign In with Phone + OTP, Email Optional) -->
         <div id="form-beneficiary">
+          <div class="sub-tabs">
+            <button class="sub-tab active" data-ben="signup" onclick="switchBenTab('signup')">Create Account</button>
+            <button class="sub-tab" data-ben="login" onclick="switchBenTab('login')">Sign In</button>
+          </div>
+
           <div id="benStepPhone">
-            <div class="field">
-              <label for="benPhone">Mobile Number</label>
-              <input id="benPhone" type="tel" value="+919848000001" placeholder="+91 98480 00001" style="font-size:1.1rem; padding:12px;" />
+            <div id="benNameWrap" class="field">
+              <label for="benName">Full Name *</label>
+              <input id="benName" type="text" placeholder="Enter your full name" />
             </div>
             <div class="field">
-              <label for="benName">Full Name (for first-time sign in)</label>
-              <input id="benName" type="text" value="Lakshmi Devi" placeholder="Lakshmi Devi" />
+              <label for="benPhone">Mobile Number *</label>
+              <input id="benPhone" type="tel" placeholder="+91 98480 00001" style="font-size:1.08rem; padding:12px;" />
             </div>
-            <button class="btn btn-primary btn-lg" onclick="benRequestOtp()">Send 6-Digit OTP →</button>
+            <div id="benEmailWrap" class="field">
+              <label for="benEmail">Email Address (Optional)</label>
+              <input id="benEmail" type="email" placeholder="Optional email address" />
+            </div>
+            <button id="benSubmitBtn" class="btn btn-primary btn-lg" onclick="benRequestOtp()">Create Account &amp; Send OTP →</button>
           </div>
 
           <div id="benStepOtp" class="hidden">
@@ -125,11 +134,11 @@
               <input class="otp-digit" maxlength="1" inputmode="numeric" />
               <input class="otp-digit" maxlength="1" inputmode="numeric" />
             </div>
-            <button class="btn btn-ok btn-lg" onclick="benVerifyOtp()">✓ Verify &amp; Open Beneficiary Portal</button>
-            <button class="btn btn-sm" style="margin-top:10px; width:100%;" onclick="benBack()">← Change Phone Number</button>
+            <button class="btn btn-ok btn-lg" onclick="benVerifyOtp()">✓ Verify &amp; Continue</button>
+            <button class="btn btn-sm" style="margin-top:10px; width:100%;" onclick="benBack()">← Edit Details</button>
           </div>
           <div class="quick-hint">
-            <strong>Quick Test:</strong> Phone <code>+919848000001</code> · Dev OTP <code>123456</code> (auto-filled in dev mode). Once signed in, a guided tour walks you through every button!
+            <strong>New Account?</strong> Enter your Name &amp; Phone (Email optional) → Personalized Welcome → Upload Medical Reports → Quick Health Bot Q&amp;A. (Seeded test sign-in: <code>+919848000001</code> / OTP <code>123456</code>)
           </div>
         </div>
 
@@ -258,19 +267,41 @@
       });
     });
 
+    let benMode = "signup";
+    function switchBenTab(mode) {
+      benMode = mode;
+      clearMsg();
+      document.querySelectorAll("[data-ben]").forEach(b => b.classList.toggle("active", b.dataset.ben === mode));
+      document.getElementById("benNameWrap").classList.toggle("hidden", mode !== "signup");
+      document.getElementById("benEmailWrap").classList.toggle("hidden", mode !== "signup");
+      document.getElementById("benSubmitBtn").textContent = mode === "signup" ? "Create Account & Send OTP →" : "Send Sign-In OTP →";
+      document.getElementById("benStepOtp").classList.add("hidden");
+      document.getElementById("benStepPhone").classList.remove("hidden");
+    }
+
     async function benRequestOtp() {
       clearMsg();
+      const fullName = document.getElementById("benName").value.trim();
+      const phone = document.getElementById("benPhone").value.trim();
+      const email = document.getElementById("benEmail").value.trim();
+      if (benMode === "signup" && !fullName) { showMsg("Please enter your full name.", "danger"); return; }
+      if (!phone) { showMsg("Please enter your mobile number.", "danger"); return; }
       try {
         const r = await postJson("/api/auth/beneficiary/request-otp", {
-          phone: document.getElementById("benPhone").value.trim(),
-          full_name: document.getElementById("benName").value.trim(),
+          phone,
+          full_name: benMode === "signup" ? fullName : null,
+          email: benMode === "signup" && email ? email : null,
+          mode: benMode,
           language: lang,
         });
         document.getElementById("benStepPhone").classList.add("hidden");
         document.getElementById("benStepOtp").classList.remove("hidden");
         otpInputs.forEach(i => i.value = "");
-        if (r.dev_otp) {
-          showMsg(`Dev Test OTP (no real SMS): ${r.dev_otp}`, "info");
+        if (r.sms_sent) {
+          showMsg(`SMS OTP sent to ${r.phone}. Please check your phone.`, "ok");
+          otpInputs[0].focus();
+        } else if (r.dev_otp) {
+          showMsg(`Dev Mode (no SMS gateway set): Your 6-digit test OTP is ${r.dev_otp}`, "info");
           r.dev_otp.split("").forEach((d, i) => { if (otpInputs[i]) otpInputs[i].value = d; });
         } else {
           otpInputs[0].focus();

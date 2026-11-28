@@ -126,6 +126,8 @@ def _seed_default_medicines_for_beneficiary(db: Session, beneficiary_id: str) ->
 class BeneficiaryOtpRequest(BaseModel):
     phone: str = Field(..., min_length=8, max_length=24)
     full_name: Optional[str] = Field(default=None, max_length=120)
+    email: Optional[EmailStr] = None
+    mode: Literal["signup", "login"] = "login"
     language: Literal["en", "te", "hi"] = "en"
 
 
@@ -192,6 +194,46 @@ class RespondInviteRequest(BaseModel):
 # --- Beneficiary Auth (Phone + OTP, no password) ---
 
 
+def _send_sms_otp_if_configured(phone: str, otp: str) -> tuple[bool, str]:
+    """
+    Optional free/trial real SMS dispatch (Twilio Trial, Fast2SMS, or Textbelt).
+    If no SMS provider env vars are configured, falls back cleanly to dev test OTP.
+    """
+    import httpx
+
+    provider = os.getenv("SMS_PROVIDER", "").strip().lower()
+    msg_body = f"Your Sahaayak login OTP is {otp}. Valid for 5 minutes. Do not share."
+    try:
+        if provider == "twilio":
+            sid = os.getenv("TWILIO_ACCOUNT_SID", "").strip()
+            tok = os.getenv("TWILIO_AUTH_TOKEN", "").strip()
+            frm = os.getenv("TWILIO_FROM_NUMBER", "").strip()
+            if sid and tok and frm:
+                r = httpx.post(
+                    f"https://api.twilio.com/2010-04-01/Accounts/{sid}/Messages.json",
+                    auth=(sid, tok),
+                    data={"From": frm, "To": phone, "Body": msg_body},
+                    timeout=10.0,
+                )
+                if r.status_code in (200, 201):
+                    return True, "twilio"
+        elif provider == "fast2sms":
+            api_key = os.getenv("FAST2SMS_API_KEY", "").strip()
+            digits10 = "".join(ch for ch in phone if ch.isdigit())[-10:]
+            if api_key and len(digits10) == 10:
+                r = httpx.post(
+                    "https://www.fast2sms.com/dev/bulkV2",
+                    headers={"authorization": api_key},
+                    json={"route": "q", "message": msg_body, "numbers": digits10},
+                    timeout=10.0,
+                )
+                if r.status_code == 200 and r.json().get("return") is True:
+                    return True, "fast2sms"
+    except Exception as exc:
+        print("SMS provider dispatch skipped:", exc)
+    return False, "dev_fallback"
+
+
 @router.post("/auth/beneficiary/request-otp")
 def request_beneficiary_otp(req: BeneficiaryOtpRequest, request: Request, db: Session = Depends(get_db)):
     phone = normalize_phone(req.phone)
@@ -204,11 +246,19 @@ def request_beneficiary_otp(req: BeneficiaryOtpRequest, request: Request, db: Se
     if user and user.status == "suspended":
         raise HTTPException(status_code=403, detail="Account is suspended.")
 
+    is_new = False
+    clean_email = req.email.lower().strip() if req.email else None
     if not user:
+        if req.mode == "signup" and not (req.full_name and req.full_name.strip()):
+            raise HTTPException(status_code=400, detail="Please enter your full name to create your Beneficiary account.")
+        if clean_email and db.query(Profile).filter(Profile.email == clean_email).first():
+            raise HTTPException(status_code=409, detail="That email address is already linked to another account.")
+        is_new = True
         user = Profile(
             role="beneficiary",
             full_name=(req.full_name or "Beneficiary").strip(),
             phone=phone,
+            email=clean_email,
             language=req.language,
             status="active",
         )
@@ -218,21 +268,36 @@ def request_beneficiary_otp(req: BeneficiaryOtpRequest, request: Request, db: Se
         db.add(
             BeneficiaryProfile(
                 user_id=user.id,
-                age=72,
+                age=None,
                 city="Hyderabad",
                 personal_info="",
                 conditions="",
+                health_flags_json="[]",
+                food_allergies="",
                 diet="",
+                is_disabled=False,
                 disability_category="None",
+                disability_details="",
+                onboarding_completed=False,
                 emergency_contacts_json=json.dumps([]),
             )
         )
         db.commit()
         _seed_default_medicines_for_beneficiary(db, user.id)
+    else:
+        # Update name/email if explicitly provided on signup mode
+        if req.mode == "signup" and req.full_name and req.full_name.strip():
+            user.full_name = req.full_name.strip()
+        if clean_email and not user.email and not db.query(Profile).filter(Profile.email == clean_email).first():
+            user.email = clean_email
+        db.commit()
 
-    otp = DEV_TEST_OTPS.get(phone) if APP_ENV == "development" else None
+    sms_configured = bool(os.getenv("SMS_PROVIDER", "").strip())
+    otp = None if sms_configured else (DEV_TEST_OTPS.get(phone) if APP_ENV == "development" else None)
     if not otp:
         otp = generate_otp_code()
+
+    sent_real_sms, channel = _send_sms_otp_if_configured(phone, otp)
 
     now = utcnow()
     db.add(
@@ -253,16 +318,23 @@ def request_beneficiary_otp(req: BeneficiaryOtpRequest, request: Request, db: Se
         target_type="profile",
         target_id=user.id,
         ip=ip,
-        detail="One-time passcode generated (5 min TTL).",
+        detail=f"One-time passcode generated via {channel} (5 min TTL).",
     )
 
     resp = {
         "ok": True,
         "phone": phone,
+        "is_new_user": is_new,
+        "sms_sent": sent_real_sms,
+        "channel": channel,
         "expires_in_seconds": 300,
-        "message": "OTP sent. Enter the 6-digit code to sign in.",
+        "message": (
+            f"OTP sent via SMS to {phone}."
+            if sent_real_sms
+            else "Dev Mode (no SMS gateway configured): enter the 6-digit test OTP below."
+        ),
     }
-    if APP_ENV == "development":
+    if not sent_real_sms and APP_ENV == "development":
         resp["dev_otp"] = otp
     return resp
 
@@ -307,14 +379,17 @@ def verify_beneficiary_otp(req: BeneficiaryOtpVerify, request: Request, db: Sess
         ip=ip,
         detail="Signed in via phone OTP.",
     )
+    bp = db.query(BeneficiaryProfile).filter(BeneficiaryProfile.user_id == user.id).first()
     return {
         "access_token": token,
         "token_type": "bearer",
+        "onboarding_completed": bool(bp.onboarding_completed) if bp else False,
         "user": {
             "id": user.id,
             "role": user.role,
             "full_name": user.full_name,
             "phone": user.phone,
+            "email": user.email,
             "language": user.language,
         },
     }

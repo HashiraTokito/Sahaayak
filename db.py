@@ -89,11 +89,18 @@ class BeneficiaryProfile(Base):
 
     user_id = Column(String(36), ForeignKey("profiles.id", ondelete="CASCADE"), primary_key=True)
     age = Column(Integer, nullable=True, default=72)
+    height_cm = Column(Integer, nullable=True)
+    weight_kg = Column(Float, nullable=True)
     city = Column(String(80), nullable=False, default="Hyderabad")
     personal_info = Column(Text, nullable=False, default="")
     conditions = Column(Text, nullable=False, default="")
+    health_flags_json = Column(Text, nullable=False, default="[]")
+    food_allergies = Column(Text, nullable=False, default="")
     diet = Column(Text, nullable=False, default="")
+    is_disabled = Column(Boolean, nullable=False, default=False)
     disability_category = Column(String(32), nullable=False, default="None")
+    disability_details = Column(Text, nullable=False, default="")
+    onboarding_completed = Column(Boolean, nullable=False, default=False)
     vision_theme = Column(String(32), nullable=False, default="warm")
     font_scale = Column(String(16), nullable=False, default="large")
     emergency_contacts_json = Column(Text, nullable=False, default="[]")
@@ -355,6 +362,28 @@ class DemoStateStore(Base):
 
 def init_db() -> None:
     Base.metadata.create_all(bind=engine)
+    # Safe additive column migration for existing SQLite/Postgres databases
+    from sqlalchemy import inspect, text
+
+    try:
+        insp = inspect(engine)
+        if "beneficiary_profiles" in insp.get_table_names():
+            existing = {c["name"] for c in insp.get_columns("beneficiary_profiles")}
+            additions = [
+                ("height_cm", "INTEGER"),
+                ("weight_kg", "FLOAT"),
+                ("health_flags_json", "TEXT NOT NULL DEFAULT '[]'"),
+                ("food_allergies", "TEXT NOT NULL DEFAULT ''"),
+                ("is_disabled", "BOOLEAN NOT NULL DEFAULT 0" if IS_SQLITE else "BOOLEAN NOT NULL DEFAULT FALSE"),
+                ("disability_details", "TEXT NOT NULL DEFAULT ''"),
+                ("onboarding_completed", "BOOLEAN NOT NULL DEFAULT 0" if IS_SQLITE else "BOOLEAN NOT NULL DEFAULT FALSE"),
+            ]
+            with engine.begin() as conn:
+                for col_name, col_def in additions:
+                    if col_name not in existing:
+                        conn.execute(text(f"ALTER TABLE beneficiary_profiles ADD COLUMN {col_name} {col_def}"))
+    except Exception as exc:
+        print("Migration check skipped:", exc)
 
 
 def get_db() -> Generator[Session, None, None]:

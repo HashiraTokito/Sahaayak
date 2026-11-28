@@ -28,13 +28,20 @@ CREATE TABLE IF NOT EXISTS profiles (
 -- 2. Beneficiary health & accessibility profile
 CREATE TABLE IF NOT EXISTS beneficiary_profiles (
     user_id UUID PRIMARY KEY REFERENCES profiles(id) ON DELETE CASCADE,
-    age INTEGER CHECK (age >= 40 AND age <= 120),
+    age INTEGER CHECK (age >= 1 AND age <= 120),
+    height_cm INTEGER CHECK (height_cm >= 40 AND height_cm <= 260),
+    weight_kg DOUBLE PRECISION CHECK (weight_kg >= 10 AND weight_kg <= 300),
     city TEXT NOT NULL DEFAULT 'Hyderabad',
     personal_info TEXT NOT NULL DEFAULT '',
     conditions TEXT NOT NULL DEFAULT '',
+    health_flags_json TEXT NOT NULL DEFAULT '[]',
+    food_allergies TEXT NOT NULL DEFAULT '',
     diet TEXT NOT NULL DEFAULT '',
+    is_disabled BOOLEAN NOT NULL DEFAULT FALSE,
     disability_category TEXT NOT NULL DEFAULT 'None'
         CHECK (disability_category IN ('None', 'Speech-impaired', 'Deaf', 'Low vision', 'Memory problems')),
+    disability_details TEXT NOT NULL DEFAULT '',
+    onboarding_completed BOOLEAN NOT NULL DEFAULT FALSE,
     vision_theme TEXT NOT NULL DEFAULT 'warm'
         CHECK (vision_theme IN ('warm', 'high-contrast', 'deuteranopia', 'tritanopia')),
     font_scale TEXT NOT NULL DEFAULT 'large'
