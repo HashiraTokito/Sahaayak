@@ -1,0 +1,10 @@
+fastapi
+uvicorn[standard]
+moss
+sqlalchemy>=2.0
+psycopg2-binary
+bcrypt
+python-jose[cryptography]
+python-multipart
+httpx
+email-validator

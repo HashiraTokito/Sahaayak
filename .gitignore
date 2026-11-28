@@ -1,0 +1,13 @@
+.env
+**/.env
+.env.*
+!.env.example
+__pycache__/
+*.pyc
+venv/
+.venv/
+.vercel/
+*.db
+*.sqlite3
+storage_uploads/
+sahaayak/

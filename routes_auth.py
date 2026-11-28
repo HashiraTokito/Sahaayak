@@ -1,0 +1,1023 @@
+"""
+Sahaayak — Phase 1: Authentication, TOTP MFA, Consent-First Invites & Consents
+Role slugs: beneficiary | care_partner | admin
+Care Partner member roles: primary | family | view_only
+"""
+from __future__ import annotations
+
+import json
+import os
+from datetime import timedelta
+from typing import Literal, Optional
+
+from fastapi import APIRouter, Depends, HTTPException, Request
+from pydantic import BaseModel, EmailStr, Field
+from sqlalchemy.orm import Session
+
+from db import (
+    AuthToken,
+    BeneficiaryProfile,
+    CareGroup,
+    CareGroupMember,
+    Consent,
+    Invite,
+    Medicine,
+    Profile,
+    UserSession,
+    get_db,
+    utcnow,
+)
+from security import (
+    APP_ENV,
+    AuthContext,
+    assert_fresh_reauth,
+    build_totp_uri,
+    client_ip,
+    create_session,
+    enforce_rate_limit,
+    ensure_utc,
+    generate_otp_code,
+    generate_token,
+    generate_totp_secret,
+    get_auth,
+    hash_password,
+    hash_token,
+    normalize_phone,
+    require_beneficiary,
+    require_care_partner,
+    verify_password,
+    verify_totp,
+    write_audit,
+)
+
+router = APIRouter(prefix="/api", tags=["auth-and-consent"])
+
+APP_BASE_URL = os.getenv("APP_BASE_URL", "http://localhost:8000").rstrip("/")
+DEV_TEST_OTPS = {
+    "+919848000001": "123456",
+    "+919848000002": "654321",
+}
+
+
+def _seed_default_medicines_for_beneficiary(db: Session, beneficiary_id: str) -> None:
+    if db.query(Medicine).filter(Medicine.beneficiary_id == beneficiary_id).count() > 0:
+        return
+    now = utcnow()
+    defaults = [
+        Medicine(
+            beneficiary_id=beneficiary_id,
+            code="m1",
+            name="BP Tablet",
+            generic="Amlodipine 5 mg",
+            slot="Morning",
+            icon="☀️",
+            schedule_time="8:00 AM",
+            instruction="1 tablet after breakfast",
+            stock=6,
+            max_stock=30,
+            low_threshold=5,
+            status="pending",
+            confidence="Pending",
+            last_updated="Today 8:00 AM",
+            next_due_at=now + timedelta(hours=1),
+        ),
+        Medicine(
+            beneficiary_id=beneficiary_id,
+            code="m2",
+            name="Sugar Tablet",
+            generic="Metformin 500 mg",
+            slot="Afternoon",
+            icon="🌤️",
+            schedule_time="1:00 PM",
+            instruction="1 tablet with lunch",
+            stock=14,
+            max_stock=30,
+            low_threshold=5,
+            status="pending",
+            confidence="Pending",
+            last_updated="Scheduled 1:00 PM",
+            next_due_at=now + timedelta(hours=5),
+        ),
+        Medicine(
+            beneficiary_id=beneficiary_id,
+            code="m3",
+            name="Vitamin D Capsule",
+            generic="Cholecalciferol 60k IU",
+            slot="Night (Sunday)",
+            icon="🌙",
+            schedule_time="8:00 PM",
+            instruction="1 capsule weekly on Sundays",
+            stock=4,
+            max_stock=10,
+            low_threshold=2,
+            status="pending",
+            confidence="Pending",
+            last_updated="Weekly · Sunday",
+            next_due_at=now + timedelta(days=2),
+        ),
+    ]
+    db.add_all(defaults)
+    db.commit()
+
+
+# --- Schemas ---
+
+
+class BeneficiaryOtpRequest(BaseModel):
+    phone: str = Field(..., min_length=8, max_length=24)
+    full_name: Optional[str] = Field(default=None, max_length=120)
+    language: Literal["en", "te", "hi"] = "en"
+
+
+class BeneficiaryOtpVerify(BaseModel):
+    phone: str = Field(..., min_length=8, max_length=24)
+    otp: str = Field(..., min_length=6, max_length=6)
+
+
+class CarePartnerSignup(BaseModel):
+    full_name: str = Field(..., min_length=2, max_length=120)
+    email: EmailStr
+    password: str = Field(..., min_length=1, max_length=128)
+    phone: Optional[str] = Field(default=None, max_length=24)
+    language: Literal["en", "te", "hi"] = "en"
+
+
+class VerifyEmailRequest(BaseModel):
+    token: str = Field(..., min_length=16, max_length=200)
+
+
+class CarePartnerLogin(BaseModel):
+    email: EmailStr
+    password: str = Field(..., min_length=1, max_length=128)
+    totp_code: Optional[str] = Field(default=None, max_length=12)
+
+
+class ReauthRequest(BaseModel):
+    password: str = Field(..., min_length=1, max_length=128)
+
+
+class PasswordResetRequest(BaseModel):
+    email: EmailStr
+
+
+class PasswordResetConfirm(BaseModel):
+    token: str = Field(..., min_length=16, max_length=200)
+    new_password: str = Field(..., min_length=1, max_length=128)
+
+
+class AdminLoginRequest(BaseModel):
+    email: EmailStr
+    password: str = Field(..., min_length=1, max_length=128)
+    totp_code: Optional[str] = Field(default=None, max_length=12)
+
+
+class TotpVerifyRequest(BaseModel):
+    code: str = Field(..., min_length=6, max_length=12)
+
+
+class CreateInviteRequest(BaseModel):
+    group_id: Optional[str] = None
+    group_name: Optional[str] = Field(default="Family Care Circle", max_length=120)
+    beneficiary_phone: Optional[str] = Field(default=None, max_length=24)
+    member_role: Literal["primary", "family", "view_only"] = "primary"
+    scope: list[Literal["doses", "alerts", "checkins", "doctors", "appointments", "profile"]] = Field(
+        default_factory=lambda: ["doses", "alerts", "checkins", "doctors", "appointments", "profile"]
+    )
+
+
+class RespondInviteRequest(BaseModel):
+    decision: Literal["agree", "decline"]
+
+
+# --- Beneficiary Auth (Phone + OTP, no password) ---
+
+
+@router.post("/auth/beneficiary/request-otp")
+def request_beneficiary_otp(req: BeneficiaryOtpRequest, request: Request, db: Session = Depends(get_db)):
+    phone = normalize_phone(req.phone)
+    ip = client_ip(request)
+    enforce_rate_limit(db, f"otp:req:{ip}:{phone}", max_hits=8, window_seconds=300)
+
+    user = db.query(Profile).filter(Profile.phone == phone).first()
+    if user and user.role != "beneficiary":
+        raise HTTPException(status_code=400, detail="This phone number is not registered as a Beneficiary.")
+    if user and user.status == "suspended":
+        raise HTTPException(status_code=403, detail="Account is suspended.")
+
+    if not user:
+        user = Profile(
+            role="beneficiary",
+            full_name=(req.full_name or "Beneficiary").strip(),
+            phone=phone,
+            language=req.language,
+            status="active",
+        )
+        db.add(user)
+        db.commit()
+        db.refresh(user)
+        db.add(
+            BeneficiaryProfile(
+                user_id=user.id,
+                age=72,
+                city="Hyderabad",
+                personal_info="",
+                conditions="",
+                diet="",
+                disability_category="None",
+                emergency_contacts_json=json.dumps([]),
+            )
+        )
+        db.commit()
+        _seed_default_medicines_for_beneficiary(db, user.id)
+
+    otp = DEV_TEST_OTPS.get(phone) if APP_ENV == "development" else None
+    if not otp:
+        otp = generate_otp_code()
+
+    now = utcnow()
+    db.add(
+        AuthToken(
+            user_id=user.id,
+            purpose="otp",
+            target=phone,
+            token_hash=hash_token(f"{phone}:{otp}"),
+            expires_at=now + timedelta(minutes=5),
+        )
+    )
+    db.commit()
+    write_audit(
+        db,
+        actor_id=user.id,
+        actor_role="beneficiary",
+        action="OTP_REQUESTED",
+        target_type="profile",
+        target_id=user.id,
+        ip=ip,
+        detail="One-time passcode generated (5 min TTL).",
+    )
+
+    resp = {
+        "ok": True,
+        "phone": phone,
+        "expires_in_seconds": 300,
+        "message": "OTP sent. Enter the 6-digit code to sign in.",
+    }
+    if APP_ENV == "development":
+        resp["dev_otp"] = otp
+    return resp
+
+
+@router.post("/auth/beneficiary/verify-otp")
+def verify_beneficiary_otp(req: BeneficiaryOtpVerify, request: Request, db: Session = Depends(get_db)):
+    phone = normalize_phone(req.phone)
+    ip = client_ip(request)
+    enforce_rate_limit(db, f"otp:ver:{ip}:{phone}", max_hits=10, window_seconds=300)
+
+    tok_hash = hash_token(f"{phone}:{req.otp.strip()}")
+    now = utcnow()
+    row = (
+        db.query(AuthToken)
+        .filter(
+            AuthToken.purpose == "otp",
+            AuthToken.target == phone,
+            AuthToken.token_hash == tok_hash,
+            AuthToken.used_at.is_(None),
+        )
+        .order_by(AuthToken.created_at.desc())
+        .first()
+    )
+    if not row or (ensure_utc(row.expires_at) or now) <= now:
+        raise HTTPException(status_code=401, detail="Invalid or expired OTP.")
+
+    user = db.query(Profile).filter(Profile.id == row.user_id, Profile.role == "beneficiary").first()
+    if not user or user.status == "suspended":
+        raise HTTPException(status_code=403, detail="Beneficiary account unavailable.")
+
+    row.used_at = now
+    db.commit()
+
+    token, sess = create_session(db, user, mfa_verified=True, ip=ip)
+    write_audit(
+        db,
+        actor_id=user.id,
+        actor_role="beneficiary",
+        action="BENEFICIARY_LOGIN",
+        target_type="session",
+        target_id=sess.id,
+        ip=ip,
+        detail="Signed in via phone OTP.",
+    )
+    return {
+        "access_token": token,
+        "token_type": "bearer",
+        "user": {
+            "id": user.id,
+            "role": user.role,
+            "full_name": user.full_name,
+            "phone": user.phone,
+            "language": user.language,
+        },
+    }
+
+
+# --- Care Partner Auth (Email + Password + Verification + Optional TOTP MFA + Re-Auth) ---
+
+
+@router.post("/auth/care-partner/signup")
+def signup_care_partner(req: CarePartnerSignup, request: Request, db: Session = Depends(get_db)):
+    ip = client_ip(request)
+    email = req.email.lower().strip()
+    enforce_rate_limit(db, f"signup:{ip}", max_hits=8, window_seconds=600)
+
+    if db.query(Profile).filter(Profile.email == email).first():
+        raise HTTPException(status_code=409, detail="An account with this email already exists.")
+
+    phone = normalize_phone(req.phone) if req.phone else None
+    if phone and db.query(Profile).filter(Profile.phone == phone).first():
+        raise HTTPException(status_code=409, detail="This phone number is already in use.")
+
+    pw_hash = hash_password(req.password)
+    user = Profile(
+        role="care_partner",
+        full_name=req.full_name.strip(),
+        email=email,
+        phone=phone,
+        password_hash=pw_hash,
+        email_verified=False,
+        status="pending_verification",
+        language=req.language,
+    )
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+
+    raw_verify = generate_token(32)
+    db.add(
+        AuthToken(
+            user_id=user.id,
+            purpose="email_verify",
+            target=email,
+            token_hash=hash_token(raw_verify),
+            expires_at=utcnow() + timedelta(hours=24),
+        )
+    )
+    db.commit()
+    write_audit(
+        db,
+        actor_id=user.id,
+        actor_role="care_partner",
+        action="CARE_PARTNER_SIGNUP",
+        target_type="profile",
+        target_id=user.id,
+        ip=ip,
+        detail="Care Partner registered; pending email verification.",
+    )
+    resp = {
+        "ok": True,
+        "user_id": user.id,
+        "message": "Account created. Please verify your email before signing in.",
+    }
+    if APP_ENV == "development":
+        resp["dev_verify_token"] = raw_verify
+    return resp
+
+
+@router.post("/auth/care-partner/verify-email")
+def verify_care_partner_email(req: VerifyEmailRequest, request: Request, db: Session = Depends(get_db)):
+    ip = client_ip(request)
+    now = utcnow()
+    row = (
+        db.query(AuthToken)
+        .filter(
+            AuthToken.purpose == "email_verify",
+            AuthToken.token_hash == hash_token(req.token.strip()),
+            AuthToken.used_at.is_(None),
+        )
+        .first()
+    )
+    if not row or (ensure_utc(row.expires_at) or now) <= now:
+        raise HTTPException(status_code=400, detail="Invalid or expired verification token.")
+
+    user = db.query(Profile).filter(Profile.id == row.user_id, Profile.role == "care_partner").first()
+    if not user:
+        raise HTTPException(status_code=404, detail="Account not found.")
+
+    row.used_at = now
+    user.email_verified = True
+    if user.status == "pending_verification":
+        user.status = "active"
+    db.commit()
+    write_audit(
+        db,
+        actor_id=user.id,
+        actor_role="care_partner",
+        action="EMAIL_VERIFIED",
+        target_type="profile",
+        target_id=user.id,
+        ip=ip,
+        detail="Care Partner email verified and activated.",
+    )
+    return {"ok": True, "message": "Email verified. You can now sign in."}
+
+
+@router.post("/auth/care-partner/login")
+def login_care_partner(req: CarePartnerLogin, request: Request, db: Session = Depends(get_db)):
+    ip = client_ip(request)
+    email = req.email.lower().strip()
+    enforce_rate_limit(db, f"login:cp:{ip}:{email}", max_hits=10, window_seconds=300)
+
+    user = db.query(Profile).filter(Profile.email == email, Profile.role == "care_partner").first()
+    if not user or not verify_password(req.password, user.password_hash):
+        raise HTTPException(status_code=401, detail="Invalid email or password.")
+    if user.status == "suspended":
+        raise HTTPException(status_code=403, detail="Account is suspended.")
+    if not user.email_verified:
+        raise HTTPException(status_code=403, detail="Please verify your email before signing in.")
+
+    mfa_ok = True
+    if user.totp_enabled:
+        if not req.totp_code or not verify_totp(user.totp_secret, req.totp_code):
+            raise HTTPException(status_code=401, detail="Valid 6-digit TOTP authenticator code required.")
+
+    token, sess = create_session(db, user, mfa_verified=mfa_ok, ip=ip)
+    write_audit(
+        db,
+        actor_id=user.id,
+        actor_role="care_partner",
+        action="CARE_PARTNER_LOGIN",
+        target_type="session",
+        target_id=sess.id,
+        ip=ip,
+        detail="Care Partner signed in.",
+    )
+    return {
+        "access_token": token,
+        "token_type": "bearer",
+        "user": {
+            "id": user.id,
+            "role": user.role,
+            "full_name": user.full_name,
+            "email": user.email,
+            "phone": user.phone,
+            "language": user.language,
+            "totp_enabled": user.totp_enabled,
+        },
+    }
+
+
+@router.post("/auth/care-partner/mfa/enroll")
+def enroll_care_partner_mfa(
+    request: Request,
+    ctx: AuthContext = Depends(require_care_partner),
+    db: Session = Depends(get_db),
+):
+    secret = generate_totp_secret()
+    ctx.user.totp_secret = secret
+    ctx.user.totp_enabled = False
+    db.commit()
+    write_audit(
+        db,
+        actor_id=ctx.user.id,
+        actor_role="care_partner",
+        action="MFA_ENROLL_STARTED",
+        target_type="profile",
+        target_id=ctx.user.id,
+        ip=client_ip(request),
+        detail="Generated TOTP MFA secret (awaiting code confirmation).",
+    )
+    return {
+        "secret": secret,
+        "otpauth_uri": build_totp_uri(ctx.user.email or ctx.user.id, secret),
+    }
+
+
+@router.post("/auth/care-partner/mfa/confirm")
+def confirm_care_partner_mfa(
+    req: TotpVerifyRequest,
+    request: Request,
+    ctx: AuthContext = Depends(require_care_partner),
+    db: Session = Depends(get_db),
+):
+    if not verify_totp(ctx.user.totp_secret, req.code):
+        raise HTTPException(status_code=400, detail="Invalid 6-digit TOTP code.")
+    ctx.user.totp_enabled = True
+    ctx.session.mfa_verified = True
+    db.commit()
+    write_audit(
+        db,
+        actor_id=ctx.user.id,
+        actor_role="care_partner",
+        action="MFA_ENABLED",
+        target_type="profile",
+        target_id=ctx.user.id,
+        ip=client_ip(request),
+        detail="Care Partner TOTP MFA enabled.",
+    )
+    return {"ok": True, "totp_enabled": True}
+
+
+@router.post("/auth/reauth")
+def fresh_reauth(
+    req: ReauthRequest,
+    request: Request,
+    ctx: AuthContext = Depends(require_care_partner),
+    db: Session = Depends(get_db),
+):
+    ip = client_ip(request)
+    enforce_rate_limit(db, f"reauth:{ctx.user.id}", max_hits=10, window_seconds=300)
+    if not verify_password(req.password, ctx.user.password_hash):
+        raise HTTPException(status_code=401, detail="Password verification failed.")
+    ctx.session.reauth_at = utcnow()
+    db.commit()
+    write_audit(
+        db,
+        actor_id=ctx.user.id,
+        actor_role="care_partner",
+        action="FRESH_REAUTH",
+        target_type="session",
+        target_id=ctx.session.id,
+        ip=ip,
+        detail="Care Partner completed fresh password re-authentication.",
+    )
+    return {"ok": True, "reauth_valid_seconds": 600}
+
+
+@router.post("/auth/password-reset/request")
+def request_password_reset(req: PasswordResetRequest, request: Request, db: Session = Depends(get_db)):
+    ip = client_ip(request)
+    email = req.email.lower().strip()
+    enforce_rate_limit(db, f"pwreset:{ip}:{email}", max_hits=5, window_seconds=600)
+
+    # Non-enumerating response: identical message whether account exists or not
+    generic_message = "If an account exists for that email, a single-use password reset link has been issued."
+    user = db.query(Profile).filter(Profile.email == email, Profile.role == "care_partner").first()
+    if user:
+        raw_tok = generate_token(32)
+        db.add(
+            AuthToken(
+                user_id=user.id,
+                purpose="password_reset",
+                target=email,
+                token_hash=hash_token(raw_tok),
+                expires_at=utcnow() + timedelta(minutes=30),
+            )
+        )
+        db.commit()
+        write_audit(
+            db,
+            actor_id=user.id,
+            actor_role="care_partner",
+            action="PASSWORD_RESET_REQUESTED",
+            target_type="profile",
+            target_id=user.id,
+            ip=ip,
+            detail="Single-use 30m password reset token generated.",
+        )
+    return {"ok": True, "message": generic_message}
+
+
+@router.post("/auth/password-reset/confirm")
+def confirm_password_reset(req: PasswordResetConfirm, request: Request, db: Session = Depends(get_db)):
+    ip = client_ip(request)
+    enforce_rate_limit(db, f"pwreset:confirm:{ip}", max_hits=10, window_seconds=300)
+    now = utcnow()
+    row = (
+        db.query(AuthToken)
+        .filter(
+            AuthToken.purpose == "password_reset",
+            AuthToken.token_hash == hash_token(req.token.strip()),
+            AuthToken.used_at.is_(None),
+        )
+        .first()
+    )
+    if not row or (ensure_utc(row.expires_at) or now) <= now:
+        raise HTTPException(status_code=400, detail="Invalid or expired reset token.")
+
+    user = db.query(Profile).filter(Profile.id == row.user_id).first()
+    if not user:
+        raise HTTPException(status_code=400, detail="Invalid reset token.")
+
+    user.password_hash = hash_password(req.new_password)
+    row.used_at = now
+    # Revoke active sessions after password reset
+    db.query(UserSession).filter(UserSession.user_id == user.id, UserSession.revoked_at.is_(None)).update(
+        {"revoked_at": now}
+    )
+    db.commit()
+    write_audit(
+        db,
+        actor_id=user.id,
+        actor_role=user.role,
+        action="PASSWORD_RESET_COMPLETED",
+        target_type="profile",
+        target_id=user.id,
+        ip=ip,
+        detail="Password updated via single-use reset token; previous sessions revoked.",
+    )
+    return {"ok": True, "message": "Password updated. Please sign in with your new password."}
+
+
+# --- Admin Auth (NO public signup; TOTP MFA mandatory; short 15m sessions) ---
+
+
+@router.post("/auth/admin/login")
+def admin_login(req: AdminLoginRequest, request: Request, db: Session = Depends(get_db)):
+    ip = client_ip(request)
+    email = req.email.lower().strip()
+    enforce_rate_limit(db, f"login:admin:{ip}:{email}", max_hits=6, window_seconds=300)
+
+    user = db.query(Profile).filter(Profile.email == email, Profile.role == "admin").first()
+    if not user or not verify_password(req.password, user.password_hash):
+        raise HTTPException(status_code=401, detail="Invalid admin credentials.")
+    if user.status == "suspended":
+        raise HTTPException(status_code=403, detail="Admin account is suspended.")
+    if not user.totp_enabled or not user.totp_secret:
+        raise HTTPException(status_code=403, detail="Admin MFA is not enrolled. Contact a super admin.")
+
+    mfa_verified = False
+    if req.totp_code:
+        if not verify_totp(user.totp_secret, req.totp_code):
+            raise HTTPException(status_code=401, detail="Invalid TOTP MFA code.")
+        mfa_verified = True
+
+    token, sess = create_session(db, user, mfa_verified=mfa_verified, ip=ip)
+    write_audit(
+        db,
+        actor_id=user.id,
+        actor_role="admin",
+        action="ADMIN_LOGIN_MFA" if mfa_verified else "ADMIN_LOGIN_PENDING_MFA",
+        target_type="session",
+        target_id=sess.id,
+        ip=ip,
+        detail="Admin signed in (short 15m session).",
+    )
+    return {
+        "access_token": token,
+        "token_type": "bearer",
+        "mfa_verified": mfa_verified,
+        "mfa_required": not mfa_verified,
+        "session_ttl_minutes": 15,
+        "user": {
+            "id": user.id,
+            "role": user.role,
+            "full_name": user.full_name,
+            "email": user.email,
+            "admin_level": user.admin_level,
+        },
+    }
+
+
+@router.post("/auth/admin/verify-mfa")
+def admin_verify_mfa(
+    req: TotpVerifyRequest,
+    request: Request,
+    ctx: AuthContext = Depends(get_auth),
+    db: Session = Depends(get_db),
+):
+    if ctx.user.role != "admin":
+        raise HTTPException(status_code=403, detail="Admin access required.")
+    ip = client_ip(request)
+    enforce_rate_limit(db, f"mfa:admin:{ctx.user.id}", max_hits=8, window_seconds=300)
+    if not verify_totp(ctx.user.totp_secret, req.code):
+        raise HTTPException(status_code=401, detail="Invalid 6-digit TOTP MFA code.")
+
+    ctx.session.mfa_verified = True
+    db.commit()
+    write_audit(
+        db,
+        actor_id=ctx.user.id,
+        actor_role="admin",
+        action="ADMIN_MFA_VERIFIED",
+        target_type="session",
+        target_id=ctx.session.id,
+        ip=ip,
+        detail="Admin completed mandatory TOTP MFA verification.",
+    )
+    return {"ok": True, "mfa_verified": True}
+
+
+@router.get("/auth/me")
+def auth_me(ctx: AuthContext = Depends(get_auth)):
+    now = utcnow()
+    reauth_dt = ensure_utc(ctx.session.reauth_at) or now
+    return {
+        "user": {
+            "id": ctx.user.id,
+            "role": ctx.user.role,
+            "full_name": ctx.user.full_name,
+            "email": ctx.user.email,
+            "phone": ctx.user.phone,
+            "language": ctx.user.language,
+            "status": ctx.user.status,
+            "admin_level": ctx.user.admin_level,
+            "totp_enabled": ctx.user.totp_enabled,
+        },
+        "session": {
+            "id": ctx.session.id,
+            "mfa_verified": ctx.session.mfa_verified,
+            "reauth_age_seconds": int((now - reauth_dt).total_seconds()),
+            "expires_at": ensure_utc(ctx.session.expires_at).isoformat(),
+        },
+    }
+
+
+@router.post("/auth/logout")
+def auth_logout(request: Request, ctx: AuthContext = Depends(get_auth), db: Session = Depends(get_db)):
+    ctx.session.revoked_at = utcnow()
+    db.commit()
+    write_audit(
+        db,
+        actor_id=ctx.user.id,
+        actor_role=ctx.user.role,
+        action="LOGOUT",
+        target_type="session",
+        target_id=ctx.session.id,
+        ip=client_ip(request),
+        detail="Session revoked on sign out.",
+    )
+    return {"ok": True}
+
+
+# --- Consent-First Linking Flow (Single-use hashed 48h invites & revocable consents) ---
+
+
+@router.post("/invites")
+def create_invite(
+    req: CreateInviteRequest,
+    request: Request,
+    ctx: AuthContext = Depends(require_care_partner),
+    db: Session = Depends(get_db),
+):
+    ip = client_ip(request)
+    assert_fresh_reauth(ctx)
+
+    group: Optional[CareGroup] = None
+    if req.group_id:
+        group = db.query(CareGroup).filter(CareGroup.id == req.group_id).first()
+        if not group:
+            raise HTTPException(status_code=404, detail="Care group not found.")
+        # Verify caller belongs to group as primary or created it
+        caller_mem = (
+            db.query(CareGroupMember)
+            .filter(
+                CareGroupMember.group_id == group.id,
+                CareGroupMember.user_id == ctx.user.id,
+                CareGroupMember.status == "active",
+            )
+            .first()
+        )
+        if group.created_by != ctx.user.id and (not caller_mem or caller_mem.member_role not in ("primary", "family")):
+            raise HTTPException(status_code=403, detail="Only primary or family Care Partners can create invites for this group.")
+    else:
+        # Resolve target beneficiary if phone provided, else temporary placeholder bound on acceptance
+        ben_id = ctx.user.id
+        ben_phone = normalize_phone(req.beneficiary_phone) if req.beneficiary_phone else None
+        if ben_phone:
+            ben = db.query(Profile).filter(Profile.phone == ben_phone, Profile.role == "beneficiary").first()
+            if ben:
+                ben_id = ben.id
+        group = CareGroup(
+            name=(req.group_name or "Family Care Circle").strip(),
+            beneficiary_id=ben_id,
+            created_by=ctx.user.id,
+        )
+        db.add(group)
+        db.commit()
+        db.refresh(group)
+
+    raw_token = generate_token(32)
+    expires_at = utcnow() + timedelta(hours=48)
+    scope_csv = ",".join(sorted(set(req.scope)))
+    inv = Invite(
+        group_id=group.id,
+        beneficiary_phone=normalize_phone(req.beneficiary_phone) if req.beneficiary_phone else None,
+        member_role=req.member_role,
+        scope=scope_csv,
+        token_hash=hash_token(raw_token),
+        expires_at=expires_at,
+        created_by=ctx.user.id,
+    )
+    db.add(inv)
+    db.commit()
+    db.refresh(inv)
+
+    write_audit(
+        db,
+        actor_id=ctx.user.id,
+        actor_role="care_partner",
+        action="INVITE_CREATED",
+        target_type="invite",
+        target_id=inv.id,
+        ip=ip,
+        detail=f"Created 48h single-use invite for role={req.member_role}, scope={scope_csv}.",
+    )
+    return {
+        "invite_id": inv.id,
+        "group_id": group.id,
+        "token": raw_token,
+        "invite_url": f"{APP_BASE_URL}/beneficiary?invite={raw_token}",
+        "expires_at": expires_at.isoformat(),
+        "member_role": req.member_role,
+        "scope": scope_csv.split(","),
+    }
+
+
+@router.get("/invites/{token}")
+def preview_invite(token: str, db: Session = Depends(get_db)):
+    now = utcnow()
+    inv = db.query(Invite).filter(Invite.token_hash == hash_token(token.strip())).first()
+    if not inv:
+        raise HTTPException(status_code=404, detail="Invite link not found.")
+    if inv.used_at is not None:
+        raise HTTPException(status_code=410, detail="This invite link has already been used.")
+    if (ensure_utc(inv.expires_at) or now) <= now:
+        raise HTTPException(status_code=410, detail="This invite link has expired.")
+
+    creator = db.query(Profile).filter(Profile.id == inv.created_by).first()
+    group = db.query(CareGroup).filter(CareGroup.id == inv.group_id).first()
+    scopes = [s for s in inv.scope.split(",") if s]
+    scope_descriptions = {
+        "doses": "Medicine schedule, doses taken, and tablet stock",
+        "alerts": "Missed-dose and emergency alerts",
+        "checkins": "How you feel check-ins",
+        "doctors": "Doctors and hospital details",
+        "appointments": "Past and upcoming appointment timeline",
+        "profile": "Age, diet, conditions, and accessibility preferences",
+    }
+    return {
+        "invite_id": inv.id,
+        "group_name": group.name if group else "Family Care Circle",
+        "care_partner_name": creator.full_name if creator else "Care Partner",
+        "care_partner_email": creator.email if creator else "",
+        "member_role": inv.member_role,
+        "scope": scopes,
+        "plain_language_summary": [scope_descriptions.get(s, s) for s in scopes],
+        "expires_at": ensure_utc(inv.expires_at).isoformat(),
+    }
+
+
+@router.post("/invites/{token}/respond")
+def respond_invite(
+    token: str,
+    req: RespondInviteRequest,
+    request: Request,
+    ctx: AuthContext = Depends(require_beneficiary),
+    db: Session = Depends(get_db),
+):
+    ip = client_ip(request)
+    now = utcnow()
+    inv = db.query(Invite).filter(Invite.token_hash == hash_token(token.strip())).first()
+    if not inv:
+        raise HTTPException(status_code=404, detail="Invite link not found.")
+    if inv.used_at is not None:
+        raise HTTPException(status_code=410, detail="Invite token has already been used.")
+    if (ensure_utc(inv.expires_at) or now) <= now:
+        raise HTTPException(status_code=410, detail="Invite token has expired.")
+
+    if inv.beneficiary_phone and ctx.user.phone and inv.beneficiary_phone != ctx.user.phone:
+        raise HTTPException(status_code=403, detail="This invite was created for a different phone number.")
+
+    inv.used_at = now
+    if req.decision == "decline":
+        db.commit()
+        write_audit(
+            db,
+            actor_id=ctx.user.id,
+            actor_role="beneficiary",
+            action="INVITE_DECLINED",
+            target_type="invite",
+            target_id=inv.id,
+            ip=ip,
+            detail="Beneficiary declined linking invite. No consent or membership created.",
+        )
+        return {"ok": True, "decision": "declined", "message": "Request declined. Nothing was shared."}
+
+    group = db.query(CareGroup).filter(CareGroup.id == inv.group_id).first()
+    if not group:
+        raise HTTPException(status_code=404, detail="Care group not found.")
+
+    # Bind group to this beneficiary if it was created as a placeholder
+    if group.beneficiary_id == inv.created_by:
+        group.beneficiary_id = ctx.user.id
+
+    # Create or reactivate CareGroupMember for the inviting Care Partner
+    member = (
+        db.query(CareGroupMember)
+        .filter(CareGroupMember.group_id == group.id, CareGroupMember.user_id == inv.created_by)
+        .first()
+    )
+    if member:
+        member.member_role = inv.member_role
+        member.status = "active"
+    else:
+        member = CareGroupMember(
+            group_id=group.id,
+            user_id=inv.created_by,
+            member_role=inv.member_role,
+            status="active",
+        )
+        db.add(member)
+
+    consent = Consent(
+        beneficiary_id=ctx.user.id,
+        grantee_id=inv.created_by,
+        group_id=group.id,
+        scope=inv.scope,
+        granted_at=now,
+        revoked_at=None,
+    )
+    db.add(consent)
+    db.commit()
+    db.refresh(consent)
+
+    write_audit(
+        db,
+        actor_id=ctx.user.id,
+        actor_role="beneficiary",
+        action="CONSENT_GRANTED",
+        target_type="consent",
+        target_id=consent.id,
+        ip=ip,
+        detail=f"Beneficiary agreed to link Care Partner {inv.created_by} ({inv.member_role}) with scope {inv.scope}.",
+    )
+    return {
+        "ok": True,
+        "decision": "agreed",
+        "consent_id": consent.id,
+        "group_id": group.id,
+        "scope": inv.scope.split(","),
+    }
+
+
+@router.get("/consents")
+def list_beneficiary_consents(
+    ctx: AuthContext = Depends(require_beneficiary),
+    db: Session = Depends(get_db),
+):
+    rows = (
+        db.query(Consent)
+        .filter(Consent.beneficiary_id == ctx.user.id)
+        .order_by(Consent.granted_at.desc())
+        .all()
+    )
+    result = []
+    for c in rows:
+        grantee = db.query(Profile).filter(Profile.id == c.grantee_id).first()
+        member = (
+            db.query(CareGroupMember)
+            .filter(CareGroupMember.group_id == c.group_id, CareGroupMember.user_id == c.grantee_id)
+            .first()
+            if c.group_id
+            else None
+        )
+        result.append(
+            {
+                "id": c.id,
+                "grantee_id": c.grantee_id,
+                "grantee_name": grantee.full_name if grantee else "Care Partner",
+                "grantee_email": grantee.email if grantee else "",
+                "member_role": member.member_role if member else "family",
+                "scope": [s for s in (c.scope or "").split(",") if s],
+                "granted_at": ensure_utc(c.granted_at).isoformat(),
+                "revoked_at": ensure_utc(c.revoked_at).isoformat() if c.revoked_at else None,
+                "active": c.revoked_at is None,
+            }
+        )
+    return {"consents": result}
+
+
+@router.post("/consents/{consent_id}/revoke")
+def revoke_consent(
+    consent_id: str,
+    request: Request,
+    ctx: AuthContext = Depends(require_beneficiary),
+    db: Session = Depends(get_db),
+):
+    c = (
+        db.query(Consent)
+        .filter(Consent.id == consent_id, Consent.beneficiary_id == ctx.user.id)
+        .first()
+    )
+    if not c:
+        raise HTTPException(status_code=404, detail="Consent record not found.")
+
+    now = utcnow()
+    c.revoked_at = now
+    if c.group_id:
+        db.query(CareGroupMember).filter(
+            CareGroupMember.group_id == c.group_id,
+            CareGroupMember.user_id == c.grantee_id,
+        ).update({"status": "revoked"})
+    db.commit()
+
+    write_audit(
+        db,
+        actor_id=ctx.user.id,
+        actor_role="beneficiary",
+        action="CONSENT_REVOKED",
+        target_type="consent",
+        target_id=c.id,
+        ip=client_ip(request),
+        detail=f"Beneficiary revoked access for Care Partner {c.grantee_id}. Access blocked immediately.",
+    )
+    return {"ok": True, "revoked_at": now.isoformat()}
