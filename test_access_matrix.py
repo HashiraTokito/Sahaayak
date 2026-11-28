@@ -32,7 +32,7 @@ os.environ["CRON_SECRET"] = "test-cron-secret-999"
 
 from fastapi.testclient import TestClient  # noqa: E402
 from app import app  # noqa: E402
-from db import Invite, Medicine, Profile, RequestLog, SessionLocal, UserSession, utcnow  # noqa: E402
+from db import Invite, Medicine, Profile, RequestLog, SessionLocal, UserSession, engine, utcnow  # noqa: E402
 from security import (  # noqa: E402
     generate_token,
     generate_totp_code,
@@ -236,8 +236,12 @@ if __name__ == "__main__":
     try:
         run_tests()
     finally:
+        engine.dispose()
         if TEST_DB.exists():
-            TEST_DB.unlink()
+            try:
+                TEST_DB.unlink()
+            except OSError:
+                pass
         uploads = Path("./storage_uploads")
         if uploads.exists():
             import shutil
