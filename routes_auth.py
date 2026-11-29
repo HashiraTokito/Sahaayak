@@ -23,6 +23,7 @@ from db import (
     Invite,
     Medicine,
     Profile,
+    TrustedDevice,
     UserSession,
     get_db,
     utcnow,
@@ -134,6 +135,16 @@ class BeneficiaryOtpRequest(BaseModel):
 class BeneficiaryOtpVerify(BaseModel):
     phone: str = Field(..., min_length=8, max_length=24)
     otp: str = Field(..., min_length=6, max_length=6)
+
+
+class BeneficiaryDeviceLogin(BaseModel):
+    phone: str = Field(..., min_length=8, max_length=24)
+    device_token: str = Field(..., min_length=16, max_length=200)
+
+
+class CarePartnerDeviceLogin(BaseModel):
+    email: EmailStr
+    device_token: str = Field(..., min_length=16, max_length=200)
 
 
 class CarePartnerSignup(BaseModel):
@@ -388,6 +399,25 @@ def request_beneficiary_otp(req: BeneficiaryOtpRequest, request: Request, db: Se
     return resp
 
 
+def _issue_trusted_device(db: Session, user: Profile, target: str) -> str:
+    """Issue a 90-day remembered-device token for Beneficiary or Care Partner (never Admin)."""
+    raw_tok = generate_token(32)
+    now = utcnow()
+    db.add(
+        TrustedDevice(
+            user_id=user.id,
+            role=user.role,
+            target=target,
+            device_token_hash=hash_token(raw_tok),
+            device_label="Remembered Device",
+            expires_at=now + timedelta(days=90),
+            last_used_at=now,
+        )
+    )
+    db.commit()
+    return raw_tok
+
+
 @router.post("/auth/beneficiary/verify-otp")
 def verify_beneficiary_otp(req: BeneficiaryOtpVerify, request: Request, db: Session = Depends(get_db)):
     phone = normalize_phone(req.phone)
@@ -447,6 +477,63 @@ def verify_beneficiary_otp(req: BeneficiaryOtpVerify, request: Request, db: Sess
         target_id=sess.id,
         ip=ip,
         detail="Signed in via phone OTP.",
+    )
+    bp = db.query(BeneficiaryProfile).filter(BeneficiaryProfile.user_id == user.id).first()
+    device_tok = _issue_trusted_device(db, user, phone)
+    return {
+        "access_token": token,
+        "token_type": "bearer",
+        "device_token": device_tok,
+        "onboarding_completed": bool(bp.onboarding_completed) if bp else False,
+        "user": {
+            "id": user.id,
+            "role": user.role,
+            "full_name": user.full_name,
+            "phone": user.phone,
+            "email": user.email,
+            "language": user.language,
+        },
+    }
+
+
+@router.post("/auth/beneficiary/device-login")
+def beneficiary_device_login(req: BeneficiaryDeviceLogin, request: Request, db: Session = Depends(get_db)):
+    """Direct sign-in for a remembered Beneficiary device — no OTP needed again."""
+    phone = normalize_phone(req.phone)
+    ip = client_ip(request)
+    enforce_rate_limit(db, f"devlogin:ben:{ip}:{phone}", max_hits=20, window_seconds=300)
+
+    now = utcnow()
+    td = (
+        db.query(TrustedDevice)
+        .filter(
+            TrustedDevice.role == "beneficiary",
+            TrustedDevice.target == phone,
+            TrustedDevice.device_token_hash == hash_token(req.device_token.strip()),
+            TrustedDevice.revoked_at.is_(None),
+        )
+        .first()
+    )
+    if not td or (ensure_utc(td.expires_at) or now) <= now:
+        raise HTTPException(status_code=401, detail="Remembered device expired or not recognized. Please sign in with OTP.")
+
+    user = db.query(Profile).filter(Profile.id == td.user_id, Profile.role == "beneficiary").first()
+    if not user or user.status == "suspended":
+        raise HTTPException(status_code=403, detail="Beneficiary account unavailable.")
+
+    td.last_used_at = now
+    db.commit()
+
+    token, sess = create_session(db, user, mfa_verified=True, ip=ip)
+    write_audit(
+        db,
+        actor_id=user.id,
+        actor_role="beneficiary",
+        action="BENEFICIARY_DEVICE_LOGIN",
+        target_type="session",
+        target_id=sess.id,
+        ip=ip,
+        detail="Signed in directly via remembered device (no OTP required).",
     )
     bp = db.query(BeneficiaryProfile).filter(BeneficiaryProfile.user_id == user.id).first()
     return {
@@ -593,6 +680,62 @@ def login_care_partner(req: CarePartnerLogin, request: Request, db: Session = De
         target_id=sess.id,
         ip=ip,
         detail="Care Partner signed in.",
+    )
+    device_tok = _issue_trusted_device(db, user, email)
+    return {
+        "access_token": token,
+        "token_type": "bearer",
+        "device_token": device_tok,
+        "user": {
+            "id": user.id,
+            "role": user.role,
+            "full_name": user.full_name,
+            "email": user.email,
+            "phone": user.phone,
+            "language": user.language,
+            "totp_enabled": user.totp_enabled,
+        },
+    }
+
+
+@router.post("/auth/care-partner/device-login")
+def care_partner_device_login(req: CarePartnerDeviceLogin, request: Request, db: Session = Depends(get_db)):
+    """Direct sign-in for a remembered Care Partner device."""
+    email = req.email.lower().strip()
+    ip = client_ip(request)
+    enforce_rate_limit(db, f"devlogin:cp:{ip}:{email}", max_hits=20, window_seconds=300)
+
+    now = utcnow()
+    td = (
+        db.query(TrustedDevice)
+        .filter(
+            TrustedDevice.role == "care_partner",
+            TrustedDevice.target == email,
+            TrustedDevice.device_token_hash == hash_token(req.device_token.strip()),
+            TrustedDevice.revoked_at.is_(None),
+        )
+        .first()
+    )
+    if not td or (ensure_utc(td.expires_at) or now) <= now:
+        raise HTTPException(status_code=401, detail="Remembered device expired or not recognized. Please sign in normally.")
+
+    user = db.query(Profile).filter(Profile.id == td.user_id, Profile.role == "care_partner").first()
+    if not user or user.status == "suspended" or not user.email_verified:
+        raise HTTPException(status_code=403, detail="Care Partner account unavailable.")
+
+    td.last_used_at = now
+    db.commit()
+
+    token, sess = create_session(db, user, mfa_verified=True, ip=ip)
+    write_audit(
+        db,
+        actor_id=user.id,
+        actor_role="care_partner",
+        action="CARE_PARTNER_DEVICE_LOGIN",
+        target_type="session",
+        target_id=sess.id,
+        ip=ip,
+        detail="Care Partner signed in directly via remembered device.",
     )
     return {
         "access_token": token,

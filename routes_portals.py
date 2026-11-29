@@ -9,7 +9,9 @@ Server-side authorization enforced on every route:
 """
 from __future__ import annotations
 
+import io
 import json
+import re
 from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, Response, UploadFile
@@ -79,9 +81,13 @@ class BeneficiaryProfileUpdate(BaseModel):
     diet: Optional[str] = Field(default=None, max_length=1000)
     is_disabled: Optional[bool] = None
     disability_category: Optional[
-        Literal["None", "Speech-impaired", "Deaf", "Low vision", "Memory problems"]
+        Literal["None", "Blind", "Speech-impaired", "Deaf", "Low vision", "Memory problems"]
     ] = None
     disability_details: Optional[str] = Field(default=None, max_length=600)
+    relation_honorific: Optional[str] = Field(default=None, max_length=60)
+    current_bp: Optional[str] = Field(default=None, max_length=40)
+    current_sugar: Optional[str] = Field(default=None, max_length=40)
+    missing_reports: Optional[list[dict]] = None
     onboarding_completed: Optional[bool] = None
     vision_theme: Optional[Literal["warm", "high-contrast", "deuteranopia", "tritanopia"]] = None
     font_scale: Optional[Literal["standard", "large", "xl"]] = None
@@ -142,6 +148,7 @@ class RestockPayload(BaseModel):
 class BeneficiaryMedicineCreate(BaseModel):
     name: str = Field(..., min_length=1, max_length=120)
     generic: str = Field(default="", max_length=120)
+    issue_group: str = Field(default="General", max_length=120)
     slot: Literal["Morning", "Afternoon", "Evening", "Night", "Weekly"] = "Morning"
     schedule_time: str = Field(..., min_length=1, max_length=32)
     instruction: str = Field(default="", max_length=200)
@@ -163,6 +170,7 @@ def _serialize_medicine(m: Medicine) -> dict:
         "code": m.code,
         "name": m.name,
         "generic": m.generic,
+        "issue_group": getattr(m, "issue_group", None) or "General",
         "slot": m.slot,
         "icon": m.icon,
         "time": m.schedule_time,
@@ -214,6 +222,28 @@ def _serialize_appointment(a: Appointment, doctor_map: dict[str, Doctor]) -> dic
 # ============================================================================
 
 
+@router.get("/tts")
+def multilingual_tts(
+    text: str = Query(..., min_length=1, max_length=300),
+    lang: Literal["en", "te", "hi"] = Query(default="en"),
+):
+    """Server-side native Telugu/Hindi/English TTS audio fallback so voice works even without Windows OS voice packs."""
+    import httpx
+
+    try:
+        r = httpx.get(
+            "https://translate.google.com/translate_tts",
+            params={"ie": "UTF-8", "q": text[:240], "tl": lang, "client": "tw-ob"},
+            headers={"User-Agent": "Mozilla/5.0"},
+            timeout=8.0,
+        )
+        if r.status_code == 200 and r.content:
+            return Response(content=r.content, media_type="audio/mpeg", headers={"Cache-Control": "public, max-age=3600"})
+    except Exception:
+        pass
+    raise HTTPException(status_code=503, detail="Cloud TTS unavailable; using browser speech synthesis.")
+
+
 @router.get("/beneficiary/me")
 def beneficiary_me(ctx: AuthContext = Depends(require_beneficiary), db: Session = Depends(get_db)):
     user = ctx.user
@@ -232,6 +262,10 @@ def beneficiary_me(ctx: AuthContext = Depends(require_beneficiary), db: Session 
         health_flags = json.loads(bp.health_flags_json or "[]")
     except Exception:
         health_flags = []
+    try:
+        missing_reports = json.loads(bp.missing_reports_json or "[]")
+    except Exception:
+        missing_reports = []
 
     meds = db.query(Medicine).filter(Medicine.beneficiary_id == user.id).all()
     doses = (
@@ -291,6 +325,10 @@ def beneficiary_me(ctx: AuthContext = Depends(require_beneficiary), db: Session 
             "is_disabled": bool(bp.is_disabled),
             "disability_category": bp.disability_category,
             "disability_details": bp.disability_details,
+            "relation_honorific": bp.relation_honorific or "",
+            "current_bp": bp.current_bp or "",
+            "current_sugar": bp.current_sugar or "",
+            "missing_reports": missing_reports,
             "onboarding_completed": bool(bp.onboarding_completed),
             "vision_theme": bp.vision_theme,
             "font_scale": bp.font_scale,
@@ -383,6 +421,45 @@ def update_beneficiary_profile(
         bp.disability_category = req.disability_category
     if req.disability_details is not None:
         bp.disability_details = req.disability_details.strip()
+    if req.relation_honorific is not None:
+        bp.relation_honorific = req.relation_honorific.strip()
+    if req.current_bp is not None:
+        bp.current_bp = req.current_bp.strip()
+    if req.current_sugar is not None:
+        bp.current_sugar = req.current_sugar.strip()
+    if req.missing_reports is not None:
+        clean_missing = []
+        for item in req.missing_reports[:20]:
+            if isinstance(item, dict) and item.get("issue"):
+                clean_missing.append(
+                    {
+                        "issue": str(item.get("issue", "")).strip()[:120],
+                        "reason": str(item.get("reason", "Not uploaded yet")).strip()[:200],
+                    }
+                )
+        bp.missing_reports_json = json.dumps(clean_missing)
+        # Create a Care Partner reminder alert for any missing report not yet alerted
+        existing_titles = {
+            a.title
+            for a in db.query(Alert)
+            .filter(Alert.beneficiary_id == user.id, Alert.kind == "missing_doc")
+            .all()
+        }
+        for item in clean_missing:
+            alert_title = f"Missing Report Reminder: {item['issue']}"
+            if alert_title not in existing_titles:
+                db.add(
+                    Alert(
+                        beneficiary_id=user.id,
+                        severity="warning",
+                        kind="missing_doc",
+                        title=alert_title,
+                        detail=f"{user.full_name} did not add their {item['issue']} report yet. Reason: {item['reason']}. Please help arrange or upload it.",
+                        target="Care Partner",
+                        channel="sms",
+                        delivery_status="sent",
+                    )
+                )
     if req.onboarding_completed is not None:
         bp.onboarding_completed = req.onboarding_completed
     if req.vision_theme is not None:
@@ -418,6 +495,7 @@ def add_beneficiary_medicine(
         beneficiary_id=ctx.user.id,
         name=req.name.strip(),
         generic=req.generic.strip(),
+        issue_group=(req.issue_group or "General").strip() or "General",
         slot=req.slot,
         icon=slot_icons.get(req.slot, "💊"),
         schedule_time=req.schedule_time.strip(),
@@ -717,11 +795,118 @@ def log_beneficiary_checkin(
     return {"ok": True, "checkin_id": ch.id, "emergency_triggered": ch.emergency_triggered}
 
 
+def _extract_document_text(data: bytes, mime: str, filename: str) -> str:
+    """Extract readable text from PDF/image/filename for AI document ownership verification."""
+    chunks: list[str] = [filename or ""]
+    if mime == "application/pdf":
+        try:
+            from pypdf import PdfReader  # type: ignore[import-not-found]
+
+            reader = PdfReader(io.BytesIO(data))
+            for page in reader.pages[:4]:
+                txt = page.extract_text() or ""
+                if txt:
+                    chunks.append(txt)
+        except Exception:
+            pass
+    # Fallback: scan printable ASCII / UTF-8 strings (works for uncompressed PDF text & metadata)
+    try:
+        raw_str = data[:120000].decode("latin-1", errors="ignore")
+        # Extract text inside PDF parentheses (...) or readable word runs
+        pdf_parens = re.findall(r"\(([A-Za-z0-9\s\.,:/\-]{3,120})\)", raw_str)
+        if pdf_parens:
+            chunks.append(" ".join(pdf_parens[:200]))
+        words = re.findall(r"[A-Za-z0-9\.\-/]{3,40}", raw_str)
+        if words:
+            chunks.append(" ".join(words[:300]))
+    except Exception:
+        pass
+    return " ".join(chunks)
+
+
+def _verify_document_ownership(
+    data: bytes,
+    mime: str,
+    filename: str,
+    title: str,
+    user: Profile,
+    bp: Optional[BeneficiaryProfile],
+) -> dict:
+    """
+    AI Document Ownership Check:
+    Compares extracted text & filename against Beneficiary's Name, Age, Height (cm), and Weight (kg).
+    Returns status ('verified' | 'partial_match' | 'mismatch_warning' | 'scan_needs_review') + summary.
+    """
+    corpus = f"{title} {_extract_document_text(data, mime, filename)}".lower()
+    matched: list[str] = []
+    mismatched: list[str] = []
+
+    # 1. Check Name tokens (first/last name >= 3 chars)
+    name_tokens = [tok for tok in re.split(r"[^a-z]+", (user.full_name or "").lower()) if len(tok) >= 3]
+    if name_tokens:
+        if any(tok in corpus for tok in name_tokens):
+            matched.append(f"Name ({user.full_name})")
+
+    # 2. Check Age if present in file text
+    if bp and bp.age:
+        age_matches = re.findall(r"(?:age|yrs|years|yr)\s*[:\-]?\s*(\d{1,3})", corpus)
+        age_matches += re.findall(r"(\d{1,3})\s*(?:yrs|years|y/o)", corpus)
+        found_ages = [int(a) for a in age_matches if 1 <= int(a) <= 120]
+        if found_ages:
+            if any(abs(a - bp.age) <= 1 for a in found_ages):
+                matched.append(f"Age ({bp.age})")
+            else:
+                mismatched.append(f"Age (file mentions {found_ages[0]}, profile is {bp.age})")
+
+    # 3. Check Height (cm)
+    if bp and bp.height_cm:
+        ht_matches = re.findall(r"(?:height|ht)\s*[:\-]?\s*(\d{2,3})\s*(?:cm)?", corpus)
+        ht_matches += re.findall(r"(\d{3})\s*cm", corpus)
+        found_ht = [int(h) for h in ht_matches if 40 <= int(h) <= 250]
+        if found_ht:
+            if any(abs(h - bp.height_cm) <= 3 for h in found_ht):
+                matched.append(f"Height ({bp.height_cm} cm)")
+            else:
+                mismatched.append(f"Height (file mentions {found_ht[0]} cm, profile is {bp.height_cm} cm)")
+
+    # 4. Check Weight (kg)
+    if bp and bp.weight_kg:
+        wt_matches = re.findall(r"(?:weight|wt)\s*[:\-]?\s*(\d{2,3}(?:\.\d)?)\s*(?:kg)?", corpus)
+        wt_matches += re.findall(r"(\d{2,3}(?:\.\d)?)\s*kg", corpus)
+        found_wt = [float(w) for w in wt_matches if 15 <= float(w) <= 250]
+        if found_wt:
+            if any(abs(w - bp.weight_kg) <= 3.0 for w in found_wt):
+                matched.append(f"Weight ({bp.weight_kg} kg)")
+            else:
+                mismatched.append(f"Weight (file mentions {found_wt[0]} kg, profile is {bp.weight_kg} kg)")
+
+    if mismatched:
+        status = "mismatch_warning"
+        summary = f"⚠️ AI Ownership Warning: Mismatch detected in {', '.join(mismatched)}. Please double-check that this file belongs to {user.full_name}."
+    elif len(matched) >= 2:
+        status = "verified"
+        summary = f"✓ AI Verified Owner: Matched {', '.join(matched)} for {user.full_name}."
+    elif len(matched) == 1:
+        status = "partial_match"
+        summary = f"✓ AI Partial Match: Matched {matched[0]} for {user.full_name}."
+    else:
+        status = "scan_needs_review"
+        summary = f"ℹ️ AI Scan Saved: Image/scanned file stored safely. Could not read embedded Name/Age/Height/Weight text — please verify this report belongs to {user.full_name}."
+
+    return {
+        "status": status,
+        "matched_fields": matched,
+        "mismatched_fields": mismatched,
+        "summary": summary,
+    }
+
+
 @router.post("/beneficiary/documents")
 async def upload_beneficiary_document(
     request: Request,
     title: str = Form(..., min_length=2, max_length=160),
     doc_type: str = Form(default="prescription", max_length=40),
+    health_issue: str = Form(default="", max_length=120),
     file: UploadFile = File(...),
     ctx: AuthContext = Depends(require_beneficiary),
     db: Session = Depends(get_db),
@@ -732,11 +917,17 @@ async def upload_beneficiary_document(
     storage_path = f"{ctx.user.id}/{doc_id}_{safe_name}"
     await store_private_file(storage_path, mime, data)
 
+    bp = db.query(BeneficiaryProfile).filter(BeneficiaryProfile.user_id == ctx.user.id).first()
+    ai_check = _verify_document_ownership(data, mime, file.filename or safe_name, title, ctx.user, bp)
+
     doc = Document(
         id=doc_id,
         owner_id=ctx.user.id,
         title=title.strip(),
         doc_type=doc_type.strip() or "prescription",
+        health_issue=health_issue.strip(),
+        verification_status=ai_check["status"],
+        verification_summary=ai_check["summary"],
         mime_type=mime,
         size_bytes=len(data),
         storage_path=storage_path,
@@ -751,12 +942,16 @@ async def upload_beneficiary_document(
         target_type="document",
         target_id=doc.id,
         ip=client_ip(request),
-        detail=f"Uploaded private medical document '{doc.title}' ({mime}, {len(data)} bytes).",
+        detail=f"Uploaded private medical document '{doc.title}' ({mime}, {len(data)} bytes, ai={ai_check['status']}).",
     )
     return {
         "id": doc.id,
         "title": doc.title,
         "doc_type": doc.doc_type,
+        "health_issue": doc.health_issue,
+        "verification_status": doc.verification_status,
+        "verification_summary": doc.verification_summary,
+        "ai_verification": ai_check,
         "mime_type": doc.mime_type,
         "size_bytes": doc.size_bytes,
         "uploaded_at": ensure_utc(doc.uploaded_at).isoformat(),
@@ -782,6 +977,9 @@ def list_beneficiary_documents(
                 "id": d.id,
                 "title": d.title,
                 "doc_type": d.doc_type,
+                "health_issue": getattr(d, "health_issue", "") or "",
+                "verification_status": getattr(d, "verification_status", "unverified") or "unverified",
+                "verification_summary": getattr(d, "verification_summary", "") or "",
                 "mime_type": d.mime_type,
                 "size_bytes": d.size_bytes,
                 "uploaded_at": ensure_utc(d.uploaded_at).isoformat(),
@@ -1010,14 +1208,23 @@ def care_partner_beneficiary_overview(
         "language": ben.language,
     }
     if "profile" in scopes and bp:
+        try:
+            cp_missing = json.loads(bp.missing_reports_json or "[]")
+        except Exception:
+            cp_missing = []
         profile_data.update(
             {
                 "age": bp.age,
+                "height_cm": bp.height_cm,
+                "weight_kg": bp.weight_kg,
                 "city": bp.city,
                 "personal_info": bp.personal_info,
                 "conditions": bp.conditions,
+                "current_bp": bp.current_bp or "",
+                "current_sugar": bp.current_sugar or "",
                 "diet": bp.diet,
                 "disability_category": bp.disability_category,
+                "missing_reports": cp_missing,
             }
         )
 

@@ -1,0 +1,1517 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="warm" data-font="standard">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sahaayak — Gentle Daily Care for Parents, Peace of Mind for Family</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800&family=Noto+Sans+Devanagari:wght@400;600;700;800&family=Noto+Sans+Telugu:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* =========================================================================
+       SAHAAYAK WELCOME EXPERIENCE — Warm, Elder-First, Top-1% Craftsmanship
+       Themes: Warm Daylight (default), High-Contrast Dark, Color-Blind Safe
+       ========================================================================= */
+    :root,
+    [data-theme="warm"] {
+      --bg: #FAF6F0;
+      --surface: #FFFFFF;
+      --surface-soft: #F6EFE6;
+      --border: #E8DDD0;
+      --text: #1B243B;
+      --text-muted: #52607A;
+      --hero-bg: linear-gradient(135deg, #D94E28 0%, #EC6A2B 52%, #F48C30 100%);
+      --hero-ink: #FFFFFF;
+      --hero-ink-soft: rgba(255, 255, 255, 0.90);
+      --accent: #D94E28;
+      --accent-hover: #B83C1B;
+      --accent-soft: #FFF0E8;
+      --accent-badge-text: #B83C1B;
+      --pill-dark: #141B2D;
+      --pill-dark-hover: #25314D;
+      --ok: #177854;
+      --ok-soft: #E5F6EE;
+      --shadow-card: 0 22px 48px rgba(27, 36, 59, 0.13), 0 4px 12px rgba(27, 36, 59, 0.05);
+      --shadow-soft: 0 12px 32px rgba(27, 36, 59, 0.07);
+      --ring: #1B243B;
+    }
+
+    [data-theme="high-contrast"] {
+      --bg: #080E1A;
+      --surface: #121B2E;
+      --surface-soft: #1B2842;
+      --border: #3B4F78;
+      --text: #F8FAFC;
+      --text-muted: #CBD5E1;
+      --hero-bg: linear-gradient(135deg, #0D172A 0%, #192948 55%, #3B2806 100%);
+      --hero-ink: #FFFFFF;
+      --hero-ink-soft: rgba(248, 250, 252, 0.90);
+      --accent: #FBBF24;
+      --accent-hover: #F59E0B;
+      --accent-soft: rgba(251, 191, 36, 0.16);
+      --accent-badge-text: #FBBF24;
+      --pill-dark: #FBBF24;
+      --pill-dark-hover: #F59E0B;
+      --ok: #34D399;
+      --ok-soft: rgba(52, 211, 153, 0.16);
+      --shadow-card: 0 22px 48px rgba(0, 0, 0, 0.55);
+      --shadow-soft: 0 12px 32px rgba(0, 0, 0, 0.45);
+      --ring: #FBBF24;
+    }
+
+    [data-theme="deuteranopia"] {
+      --bg: #F4F8FC;
+      --surface: #FFFFFF;
+      --surface-soft: #E8F1F9;
+      --border: #C6D7E8;
+      --text: #0F2238;
+      --text-muted: #425B76;
+      --hero-bg: linear-gradient(135deg, #004E89 0%, #0072B2 55%, #1A8FD1 100%);
+      --hero-ink: #FFFFFF;
+      --hero-ink-soft: rgba(255, 255, 255, 0.92);
+      --accent: #0072B2;
+      --accent-hover: #00588A;
+      --accent-soft: #E1F2FC;
+      --accent-badge-text: #00588A;
+      --pill-dark: #0B1D33;
+      --pill-dark-hover: #18365A;
+      --ok: #0072B2;
+      --ok-soft: #E1F2FC;
+      --shadow-card: 0 22px 48px rgba(0, 78, 137, 0.16);
+      --shadow-soft: 0 12px 32px rgba(0, 78, 137, 0.08);
+      --ring: #0F2238;
+    }
+
+    /* Elder-friendly text scaling */
+    html { font-size: 16px; scroll-behavior: smooth; }
+    html[data-font="large"] { font-size: 18px; }
+    html[data-font="xl"] { font-size: 20px; }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: 'Plus Jakarta Sans', 'Noto Sans Telugu', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: inherit; text-decoration: none; }
+
+    button, a {
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    :focus-visible {
+      outline: 3px solid var(--ring);
+      outline-offset: 3px;
+    }
+
+    /* =========================================================================
+       HERO STAGE (Swiggy-inspired vibrant canvas, elevated for Elder Care)
+       ========================================================================= */
+    .hero-stage {
+      position: relative;
+      background: var(--hero-bg);
+      color: var(--hero-ink);
+      padding-bottom: 136px;
+      overflow: hidden;
+    }
+
+    /* Subtle warm ambient glows */
+    .hero-stage::before {
+      content: "";
+      position: absolute;
+      width: 680px;
+      height: 680px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 236, 179, 0.24) 0%, rgba(255, 255, 255, 0) 70%);
+      top: -220px;
+      left: 50%;
+      transform: translateX(-50%);
+      pointer-events: none;
+    }
+
+    .hero-stage::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.09) 1px, transparent 1px);
+      background-size: 28px 28px;
+      mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.35), transparent 85%);
+      pointer-events: none;
+    }
+
+    /* Navigation Bar */
+    .nav-wrap {
+      position: relative;
+      z-index: 20;
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 20px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 800;
+      font-size: 1.45rem;
+      letter-spacing: -0.02em;
+      color: #FFFFFF;
+    }
+
+    .brand-mark {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      background: #FFFFFF;
+      color: #D94E28;
+      display: grid;
+      place-items: center;
+      font-size: 1.55rem;
+      font-weight: 800;
+      box-shadow: 0 10px 24px rgba(20, 27, 45, 0.18);
+      flex-shrink: 0;
+    }
+
+    [data-theme="high-contrast"] .brand-mark {
+      background: #FBBF24;
+      color: #080E1A;
+    }
+
+    [data-theme="deuteranopia"] .brand-mark {
+      color: #0072B2;
+    }
+
+    .brand-tag {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      opacity: 0.88;
+      margin-top: -2px;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    .nav-links a {
+      color: rgba(255, 255, 255, 0.92);
+      transition: opacity 0.15s, transform 0.15s;
+      padding: 6px 2px;
+    }
+
+    .nav-links a:hover {
+      color: #FFFFFF;
+      opacity: 1;
+      transform: translateY(-1px);
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .nav-glass-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 15px;
+      min-height: 44px;
+      border-radius: 13px;
+      border: 1.5px solid rgba(255, 255, 255, 0.42);
+      background: rgba(255, 255, 255, 0.13);
+      backdrop-filter: blur(8px);
+      color: #FFFFFF;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: background 0.18s, transform 0.18s;
+    }
+
+    .nav-glass-btn:hover {
+      background: rgba(255, 255, 255, 0.24);
+      transform: translateY(-1px);
+    }
+
+    .nav-signin-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 24px;
+      min-height: 46px;
+      border-radius: 14px;
+      background: var(--pill-dark);
+      color: #FFFFFF;
+      font-weight: 800;
+      font-size: 0.95rem;
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 12px 26px rgba(20, 27, 45, 0.28);
+      transition: transform 0.18s, background 0.18s, box-shadow 0.18s;
+    }
+
+    [data-theme="high-contrast"] .nav-signin-btn {
+      color: #080E1A;
+    }
+
+    .nav-signin-btn:hover {
+      background: var(--pill-dark-hover);
+      transform: translateY(-2px);
+      box-shadow: 0 16px 32px rgba(20, 27, 45, 0.34);
+    }
+
+    /* Floating Side Visual Accents (echoing Swiggy's left/right framed art) */
+    .hero-float {
+      position: absolute;
+      z-index: 5;
+      background: rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(14px);
+      border: 1.5px solid rgba(255, 255, 255, 0.32);
+      border-radius: 22px;
+      padding: 16px 18px;
+      color: #FFFFFF;
+      box-shadow: 0 20px 44px rgba(20, 27, 45, 0.18);
+      max-width: 240px;
+      animation: floatGentle 6s ease-in-out infinite;
+    }
+
+    .hero-float-left {
+      left: max(18px, calc(50% - 640px));
+      top: 158px;
+    }
+
+    .hero-float-right {
+      right: max(18px, calc(50% - 640px));
+      top: 148px;
+      animation-delay: -3s;
+    }
+
+    @keyframes floatGentle {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-8px); }
+    }
+
+    .float-pill-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.22);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .float-title {
+      font-weight: 800;
+      font-size: 0.96rem;
+      margin: 0 0 4px;
+      line-height: 1.3;
+    }
+
+    .float-sub {
+      font-size: 0.8rem;
+      opacity: 0.9;
+      margin: 0;
+    }
+
+    .wave-bars {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      height: 22px;
+      margin-top: 10px;
+    }
+
+    .wave-bars span {
+      width: 4px;
+      border-radius: 999px;
+      background: #FFFFFF;
+      animation: wavePulse 1.2s ease-in-out infinite;
+    }
+
+    .wave-bars span:nth-child(1) { height: 8px; animation-delay: 0s; }
+    .wave-bars span:nth-child(2) { height: 18px; animation-delay: 0.15s; }
+    .wave-bars span:nth-child(3) { height: 12px; animation-delay: 0.3s; }
+    .wave-bars span:nth-child(4) { height: 22px; animation-delay: 0.45s; }
+    .wave-bars span:nth-child(5) { height: 14px; animation-delay: 0.6s; }
+    .wave-bars span:nth-child(6) { height: 9px; animation-delay: 0.75s; }
+
+    @keyframes wavePulse {
+      0%, 100% { transform: scaleY(0.55); opacity: 0.7; }
+      50% { transform: scaleY(1); opacity: 1; }
+    }
+
+    @media (max-width: 1180px) {
+      .hero-float { display: none; }
+    }
+
+    /* Center Hero Copy */
+    .hero-center {
+      position: relative;
+      z-index: 10;
+      max-width: 820px;
+      margin: 26px auto 0;
+      padding: 0 24px;
+      text-align: center;
+    }
+
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.34);
+      backdrop-filter: blur(8px);
+      padding: 7px 16px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      margin-bottom: 18px;
+    }
+
+    .hero-headline {
+      font-family: 'Fraunces', 'Plus Jakarta Sans', 'Noto Sans Telugu', 'Noto Sans Devanagari', serif;
+      font-size: clamp(2.15rem, 4.7vw, 3.45rem);
+      font-weight: 800;
+      line-height: 1.12;
+      letter-spacing: -0.025em;
+      margin: 0 0 16px;
+      text-shadow: 0 4px 20px rgba(20, 27, 45, 0.14);
+    }
+
+    .hero-desc {
+      font-size: clamp(1rem, 1.8vw, 1.18rem);
+      color: var(--hero-ink-soft);
+      max-width: 660px;
+      margin: 0 auto 28px;
+      font-weight: 500;
+    }
+
+    /* Twin Interactive Action Pills (directly inspired by Swiggy's twin white pills!) */
+    .hero-action-bar {
+      display: grid;
+      grid-template-columns: minmax(220px, 0.92fr) minmax(280px, 1.38fr);
+      gap: 14px;
+      max-width: 780px;
+      margin: 0 auto;
+    }
+
+    @media (max-width: 740px) {
+      .hero-action-bar { grid-template-columns: 1fr; }
+    }
+
+    .white-pill {
+      background: #FFFFFF;
+      color: #1B243B;
+      border-radius: 18px;
+      padding: 8px 14px;
+      min-height: 62px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 16px 36px rgba(20, 27, 45, 0.18);
+      border: 2px solid transparent;
+      transition: transform 0.18s, box-shadow 0.18s;
+    }
+
+    .white-pill:focus-within {
+      border-color: #141B2D;
+    }
+
+    .lang-picker-pill {
+      padding: 8px 10px;
+    }
+
+    .lang-pill-group {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      width: 100%;
+    }
+
+    .lang-chip {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: #52607A;
+      font-family: inherit;
+      font-weight: 800;
+      font-size: 0.88rem;
+      padding: 10px 8px;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.16s;
+      min-height: 44px;
+    }
+
+    .lang-chip.active {
+      background: #FFF0E8;
+      color: #C8441E;
+    }
+
+    [data-theme="deuteranopia"] .lang-chip.active {
+      background: #E1F2FC;
+      color: #00588A;
+    }
+
+    .ask-pill {
+      padding: 6px 8px 6px 18px;
+    }
+
+    .ask-pill input {
+      flex: 1;
+      border: none;
+      outline: none;
+      background: transparent;
+      font-family: inherit;
+      font-size: 0.98rem;
+      font-weight: 600;
+      color: #1B243B;
+      min-width: 0;
+    }
+
+    .ask-pill input::placeholder {
+      color: #6B7892;
+    }
+
+    .ask-go-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: none;
+      border-radius: 13px;
+      padding: 11px 18px;
+      min-height: 46px;
+      background: var(--accent);
+      color: #FFFFFF;
+      font-family: inherit;
+      font-weight: 800;
+      font-size: 0.92rem;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.16s, transform 0.16s;
+    }
+
+    [data-theme="high-contrast"] .ask-go-btn {
+      color: #080E1A;
+    }
+
+    .ask-go-btn:hover {
+      background: var(--accent-hover);
+      transform: translateY(-1px);
+    }
+
+    /* Quick Elder Voice Demo Strip under the pills */
+    .quick-prompts {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .prompt-chip {
+      border: 1px solid rgba(255, 255, 255, 0.34);
+      background: rgba(255, 255, 255, 0.14);
+      color: #FFFFFF;
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.16s, transform 0.16s;
+      min-height: 38px;
+    }
+
+    .prompt-chip:hover {
+      background: rgba(255, 255, 255, 0.26);
+      transform: translateY(-1px);
+    }
+
+    .live-reply-card {
+      max-width: 680px;
+      margin: 14px auto 0;
+      background: rgba(20, 27, 45, 0.88);
+      backdrop-filter: blur(12px);
+      border: 1.5px solid rgba(255, 255, 255, 0.26);
+      border-radius: 18px;
+      padding: 14px 18px;
+      color: #FFFFFF;
+      text-align: left;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      animation: fadeUp 0.28s ease-out;
+    }
+
+    .live-reply-card.show { display: flex; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* =========================================================================
+       3 OVERLAPPING SIGNATURE SERVICE CARDS (Swiggy-inspired, Sahaayak-crafted)
+       ========================================================================= */
+    .cards-stage {
+      position: relative;
+      z-index: 15;
+      max-width: 1180px;
+      margin: -98px auto 0;
+      padding: 0 24px;
+    }
+
+    .service-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 22px;
+    }
+
+    @media (max-width: 960px) {
+      .service-grid { grid-template-columns: 1fr; max-width: 540px; margin: 0 auto; }
+    }
+
+    .service-card {
+      position: relative;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 28px;
+      padding: 28px 26px 24px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 292px;
+      overflow: hidden;
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s, border-color 0.24s;
+    }
+
+    .service-card:hover {
+      transform: translateY(-7px);
+      border-color: var(--accent);
+      box-shadow: 0 28px 56px rgba(27, 36, 59, 0.16);
+    }
+
+    .card-kicker {
+      font-size: 1.48rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      margin: 0 0 4px;
+      line-height: 1.18;
+    }
+
+    .card-sub {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      margin: 0 0 12px;
+    }
+
+    .card-badge {
+      display: inline-block;
+      background: var(--accent-soft);
+      color: var(--accent-badge-text);
+      font-weight: 800;
+      font-size: 0.78rem;
+      letter-spacing: 0.02em;
+      padding: 6px 12px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    .card-copy {
+      font-size: 0.94rem;
+      color: var(--text-muted);
+      margin: 0;
+      max-width: 68%;
+      line-height: 1.48;
+    }
+
+    .card-bottom {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      margin-top: 18px;
+      gap: 12px;
+    }
+
+    .card-arrow {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #FFFFFF;
+      display: grid;
+      place-items: center;
+      font-size: 1.4rem;
+      font-weight: 800;
+      flex-shrink: 0;
+      box-shadow: 0 10px 22px rgba(217, 78, 40, 0.28);
+      transition: transform 0.2s, background 0.2s;
+    }
+
+    [data-theme="high-contrast"] .card-arrow {
+      color: #080E1A;
+    }
+
+    .service-card:hover .card-arrow {
+      transform: translateX(4px) scale(1.06);
+      background: var(--accent-hover);
+    }
+
+    .card-art {
+      width: 122px;
+      height: 112px;
+      flex-shrink: 0;
+      margin-right: -8px;
+      margin-bottom: -8px;
+      transition: transform 0.28s ease;
+    }
+
+    .service-card:hover .card-art {
+      transform: scale(1.06) rotate(-2deg);
+    }
+
+    /* =========================================================================
+       ELDER COMFORT BAR (Interactive Accessibility Playground)
+       ========================================================================= */
+    .section {
+      max-width: 1180px;
+      margin: 56px auto 0;
+      padding: 0 24px;
+    }
+
+    .comfort-strip {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 26px;
+      padding: 24px 28px;
+      box-shadow: var(--shadow-soft);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+    }
+
+    .comfort-info h2 {
+      margin: 0 0 4px;
+      font-size: 1.25rem;
+      font-weight: 800;
+    }
+
+    .comfort-info p {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 0.94rem;
+    }
+
+    .comfort-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .comfort-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 11px 16px;
+      min-height: 46px;
+      border-radius: 14px;
+      border: 1.5px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text);
+      font-family: inherit;
+      font-weight: 800;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: all 0.16s;
+    }
+
+    .comfort-btn:hover {
+      border-color: var(--accent);
+    }
+
+    .comfort-btn.active {
+      background: var(--accent);
+      color: #FFFFFF;
+      border-color: var(--accent);
+    }
+
+    [data-theme="high-contrast"] .comfort-btn.active {
+      color: #080E1A;
+    }
+
+    /* =========================================================================
+       HOW IT WORKS — 3 SIMPLE STEPS
+       ========================================================================= */
+    .sec-head {
+      text-align: center;
+      max-width: 680px;
+      margin: 0 auto 30px;
+    }
+
+    .sec-tag {
+      display: inline-block;
+      background: var(--accent-soft);
+      color: var(--accent-badge-text);
+      font-weight: 800;
+      font-size: 0.78rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 6px 14px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    .sec-title {
+      font-family: 'Fraunces', 'Plus Jakarta Sans', serif;
+      font-size: clamp(1.7rem, 3.2vw, 2.35rem);
+      font-weight: 800;
+      margin: 0 0 8px;
+      line-height: 1.18;
+      letter-spacing: -0.02em;
+    }
+
+    .sec-sub {
+      color: var(--text-muted);
+      margin: 0;
+      font-size: 1rem;
+    }
+
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+
+    @media (max-width: 860px) {
+      .steps-grid { grid-template-columns: 1fr; }
+    }
+
+    .step-card {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 24px;
+      padding: 26px 24px;
+      box-shadow: var(--shadow-soft);
+    }
+
+    .step-num {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      background: var(--accent-soft);
+      color: var(--accent-badge-text);
+      font-weight: 800;
+      font-size: 1.15rem;
+      display: grid;
+      place-items: center;
+      margin-bottom: 14px;
+    }
+
+    .step-card h3 {
+      margin: 0 0 8px;
+      font-size: 1.16rem;
+      font-weight: 800;
+    }
+
+    .step-card p {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 0.94rem;
+    }
+
+    /* =========================================================================
+       TRUST & FINAL CTA BANNER
+       ========================================================================= */
+    .cta-banner {
+      background: var(--hero-bg);
+      color: #FFFFFF;
+      border-radius: 30px;
+      padding: 42px 34px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      box-shadow: var(--shadow-card);
+      margin-bottom: 48px;
+    }
+
+    .cta-banner h2 {
+      font-family: 'Fraunces', 'Plus Jakarta Sans', serif;
+      margin: 0 0 8px;
+      font-size: clamp(1.6rem, 3vw, 2.2rem);
+      line-height: 1.18;
+    }
+
+    .cta-banner p {
+      margin: 0;
+      color: rgba(255, 255, 255, 0.9);
+      max-width: 560px;
+      font-size: 1rem;
+    }
+
+    .cta-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .btn-white-solid {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 15px 26px;
+      min-height: 54px;
+      border-radius: 16px;
+      background: #FFFFFF;
+      color: #1B243B;
+      font-weight: 800;
+      font-size: 1rem;
+      box-shadow: 0 12px 26px rgba(20, 27, 45, 0.18);
+      transition: transform 0.18s;
+    }
+
+    .btn-white-solid:hover { transform: translateY(-2px); }
+
+    .btn-dark-solid {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 15px 26px;
+      min-height: 54px;
+      border-radius: 16px;
+      background: var(--pill-dark);
+      color: #FFFFFF;
+      font-weight: 800;
+      font-size: 1rem;
+      transition: transform 0.18s;
+    }
+
+    [data-theme="high-contrast"] .btn-dark-solid { color: #080E1A; }
+    .btn-dark-solid:hover { transform: translateY(-2px); }
+
+    .site-footer {
+      max-width: 1180px;
+      margin: 0 auto 36px;
+      padding: 20px 24px 0;
+      border-top: 1.5px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      color: var(--text-muted);
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+    }
+
+    .footer-links a:hover { color: var(--accent); }
+
+    @media (max-width: 820px) {
+      .nav-links { display: none; }
+      .hero-stage { padding-bottom: 124px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- =======================================================================
+       VIBRANT HERO STAGE
+       ======================================================================= -->
+  <section class="hero-stage">
+    <header class="nav-wrap">
+      <a href="/" class="brand" aria-label="Sahaayak Home">
+        <div class="brand-mark" aria-hidden="true">स</div>
+        <div>
+          Sahaayak
+          <span class="brand-tag" data-i18n="brandTag">Voice-First Elder Care · India</span>
+        </div>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary Navigation">
+        <a href="#portals" data-i18n="navPortals">Explore Portals</a>
+        <a href="#comfort" data-i18n="navComfort">Elder Comfort</a>
+        <a href="#how-it-works" data-i18n="navHow">How It Works</a>
+      </nav>
+
+      <div class="nav-actions">
+        <button class="nav-glass-btn" id="btnReadAloud" onclick="toggleReadAloud()" aria-label="Listen to welcome page">
+          🔊 <span data-i18n="listenBtn">Listen</span>
+        </button>
+        <button class="nav-glass-btn" onclick="cycleFontSize()" aria-label="Increase text size">
+          A+ <span id="fontLabel">Text</span>
+        </button>
+        <button class="nav-glass-btn" onclick="cycleTheme()" aria-label="Change color contrast theme">
+          👁️ <span id="themeLabel">Warm</span>
+        </button>
+        <a href="/signin" class="nav-signin-btn" data-i18n="signInBtn">Sign In</a>
+      </div>
+    </header>
+
+    <!-- Left Floating Visual Accent -->
+    <aside class="hero-float hero-float-left" aria-hidden="true">
+      <div class="float-pill-tag">☀️ 8:00 AM · Morning Care</div>
+      <p class="float-title">BP Tablet Confirmed ✓</p>
+      <p class="float-sub">Lakshmi Amma tapped “Taken” · Ravi notified gently.</p>
+    </aside>
+
+    <!-- Right Floating Visual Accent -->
+    <aside class="hero-float hero-float-right" aria-hidden="true">
+      <div class="float-pill-tag">🎙️ Voice Companion</div>
+      <p class="float-title">“When is my sugar tablet?”</p>
+      <p class="float-sub">Verified from Dr. Rao’s record — zero guesswork.</p>
+      <div class="wave-bars">
+        <span></span><span></span><span></span><span></span><span></span><span></span>
+      </div>
+    </aside>
+
+    <!-- Center Headline & Interactive Elder Action Bar -->
+    <div class="hero-center">
+      <div class="hero-eyebrow" data-i18n="eyebrow">
+        ✦ Built for Parents · Loved by Families · English · తెలుగు · हिंदी
+      </div>
+      <h1 class="hero-headline" data-i18n="headline">
+        Gentle daily care for parents.<br />Peace of mind for family.
+      </h1>
+      <p class="hero-desc" data-i18n="subhead">
+        Voice-first medicine reminders, verified doctor records, and consent-first family updates — simple enough for grandparents, secure enough for doctors.
+      </p>
+
+      <!-- Twin Rounded White Pills -->
+      <div class="hero-action-bar">
+        <div class="white-pill lang-picker-pill" role="group" aria-label="Choose your language">
+          <div class="lang-pill-group">
+            <button class="lang-chip active" data-lang="en" onclick="setLang('en')">English</button>
+            <button class="lang-chip" data-lang="te" onclick="setLang('te')">తెలుగు</button>
+            <button class="lang-chip" data-lang="hi" onclick="setLang('hi')">हिंदी</button>
+          </div>
+        </div>
+
+        <form class="white-pill ask-pill" onsubmit="event.preventDefault(); tryQuickAsk();">
+          <input
+            id="quickAskInput"
+            type="text"
+            placeholder="Try asking: When is my BP tablet?"
+            aria-label="Try asking Sahaayak a sample health question"
+          />
+          <button type="submit" class="ask-go-btn" data-i18n="tryAskBtn">Ask Sahaayak →</button>
+        </form>
+      </div>
+
+      <!-- One-Tap Sample Elder Questions -->
+      <div class="quick-prompts" aria-label="Quick sample questions">
+        <button class="prompt-chip" onclick="runDemoPrompt('bp')" data-i18n="chipBp">💊 Morning BP tablet?</button>
+        <button class="prompt-chip" onclick="runDemoPrompt('visit')" data-i18n="chipVisit">🏥 Next doctor visit?</button>
+        <button class="prompt-chip" onclick="runDemoPrompt('diet')" data-i18n="chipDiet">🥗 What should I eat?</button>
+      </div>
+
+      <!-- Instant Spoken & Visual Demo Reply -->
+      <div id="liveReplyCard" class="live-reply-card" role="status" aria-live="polite">
+        <div>
+          <div style="font-size:0.75rem; font-weight:800; color:#FBBF24; text-transform:uppercase; letter-spacing:0.04em; margin-bottom:3px;">
+            ✓ Verified Record Preview
+          </div>
+          <div id="liveReplyText" style="font-size:0.96rem; font-weight:600; line-height:1.45;"></div>
+        </div>
+        <button class="nav-glass-btn" style="flex-shrink:0;" onclick="speakText(document.getElementById('liveReplyText').textContent)">
+          🔊 Replay
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- =======================================================================
+       3 OVERLAPPING SIGNATURE PORTAL CARDS
+       ======================================================================= -->
+  <section id="portals" class="cards-stage" aria-label="Choose your Sahaayak experience">
+    <div class="service-grid">
+      <!-- Card 1: Beneficiary -->
+      <a href="/signin?role=beneficiary" class="service-card">
+        <div>
+          <h2 class="card-kicker" data-i18n="c1Title">FOR ELDERS</h2>
+          <p class="card-sub" data-i18n="c1Sub">BENEFICIARY PORTAL</p>
+          <span class="card-badge" data-i18n="c1Badge">NO PASSWORD · MOBILE OTP</span>
+          <p class="card-copy" data-i18n="c1Desc">
+            Big friendly buttons, voice reminders in your language, and full control over who sees your health info.
+          </p>
+        </div>
+        <div class="card-bottom">
+          <span class="card-arrow" aria-hidden="true">→</span>
+          <!-- Bespoke Warm Elder Care SVG Illustration -->
+          <svg class="card-art" viewBox="0 0 130 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <circle cx="72" cy="64" r="46" fill="#FFF0E8"/>
+            <rect x="44" y="34" width="54" height="68" rx="16" fill="#FFFFFF" stroke="#E8DDD0" stroke-width="2.5"/>
+            <rect x="54" y="46" width="34" height="10" rx="5" fill="#D94E28"/>
+            <rect x="54" y="62" width="26" height="7" rx="3.5" fill="#F2C6B6"/>
+            <circle cx="71" cy="83" r="10" fill="#177854"/>
+            <path d="M66.5 83.2L69.6 86.3L76 79.8" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="34" cy="48" r="14" fill="#F48C30"/>
+            <path d="M29 48H39M34 43V53" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round"/>
+          </svg>
+        </div>
+      </a>
+
+      <!-- Card 2: Care Partner -->
+      <a href="/signin?role=care_partner" class="service-card">
+        <div>
+          <h2 class="card-kicker" data-i18n="c2Title">FOR FAMILIES</h2>
+          <p class="card-sub" data-i18n="c2Sub">CARE PARTNER PORTAL</p>
+          <span class="card-badge" data-i18n="c2Badge">CONSENT-FIRST · LIVE ALERTS</span>
+          <p class="card-copy" data-i18n="c2Desc">
+            Stay reassured from any city with dose check-ins, medicine stock alerts, and doctor visit schedules.
+          </p>
+        </div>
+        <div class="card-bottom">
+          <span class="card-arrow" aria-hidden="true">→</span>
+          <!-- Bespoke Connected Family Heart & Shield SVG -->
+          <svg class="card-art" viewBox="0 0 130 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <circle cx="72" cy="64" r="46" fill="#E5F6EE"/>
+            <path d="M72 26L102 39V63C102 82 88.8 97.4 72 104C55.2 97.4 42 82 42 63V39L72 26Z" fill="#FFFFFF" stroke="#B7E4D0" stroke-width="2.5"/>
+            <path d="M72 78C72 78 56 68.5 56 57.5C56 52.8 59.6 49 64.2 49C67.3 49 70.1 50.8 72 53.3C73.9 50.8 76.7 49 79.8 49C84.4 49 88 52.8 88 57.5C88 68.5 72 78 72 78Z" fill="#D94E28"/>
+            <circle cx="34" cy="78" r="13" fill="#177854"/>
+            <path d="M29 78L32.5 81.5L39.5 74.5" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+      </a>
+
+      <!-- Card 3: Verified Health Vault & Sign Up -->
+      <a href="/signin?role=beneficiary&tab=signup" class="service-card">
+        <div>
+          <h2 class="card-kicker" data-i18n="c3Title">START FREE</h2>
+          <p class="card-sub" data-i18n="c3Sub">CREATE SECURE ACCOUNT</p>
+          <span class="card-badge" data-i18n="c3Badge">ZERO HALLUCINATION · PRIVATE</span>
+          <p class="card-copy" data-i18n="c3Desc">
+            Set up your private encrypted care profile in 60 seconds with a friendly step-by-step guided tour inside.
+          </p>
+        </div>
+        <div class="card-bottom">
+          <span class="card-arrow" aria-hidden="true">→</span>
+          <!-- Bespoke Verified Vault & Stethoscope SVG -->
+          <svg class="card-art" viewBox="0 0 130 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <circle cx="72" cy="64" r="46" fill="#EFF6FF"/>
+            <rect x="42" y="32" width="60" height="72" rx="16" fill="#FFFFFF" stroke="#C8DDF8" stroke-width="2.5"/>
+            <rect x="54" y="46" width="36" height="8" rx="4" fill="#1B243B"/>
+            <rect x="54" y="61" width="28" height="7" rx="3.5" fill="#94A3B8"/>
+            <rect x="54" y="75" width="34" height="7" rx="3.5" fill="#CBD5E1"/>
+            <circle cx="96" cy="88" r="15" fill="#F48C30"/>
+            <path d="M96 81V95M89 88H103" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round"/>
+          </svg>
+        </div>
+      </a>
+    </div>
+  </section>
+
+  <!-- =======================================================================
+       INTERACTIVE ELDER COMFORT BAR
+       ======================================================================= -->
+  <section id="comfort" class="section" aria-label="Elder Comfort Settings">
+    <div class="comfort-strip">
+      <div class="comfort-info">
+        <h2 data-i18n="comfortTitle">✨ Designed for Comfort at Every Age</h2>
+        <p data-i18n="comfortSub">Try adjusting text size, screen contrast, or voice reading — your preference is remembered automatically.</p>
+      </div>
+      <div class="comfort-controls">
+        <button class="comfort-btn active" data-fontbtn="standard" onclick="setFontSize('standard')">A Standard</button>
+        <button class="comfort-btn" data-fontbtn="large" onclick="setFontSize('large')">A+ Large</button>
+        <button class="comfort-btn" data-fontbtn="xl" onclick="setFontSize('xl')">A++ Extra Large</button>
+        <button class="comfort-btn" onclick="cycleTheme()">👁️ Switch Contrast</button>
+        <button class="comfort-btn" onclick="toggleReadAloud()">🔊 Read Aloud</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- =======================================================================
+       HOW IT WORKS — 3 GENTLE STEPS
+       ======================================================================= -->
+  <section id="how-it-works" class="section">
+    <div class="sec-head">
+      <span class="sec-tag" data-i18n="howTag">Simple 3-Step Care</span>
+      <h2 class="sec-title" data-i18n="howTitle">No complicated menus. Just warm, clear guidance.</h2>
+      <p class="sec-sub" data-i18n="howSub">Every screen in Sahaayak is built with big tap targets, clear language, and respectful privacy.</p>
+    </div>
+
+    <div class="steps-grid">
+      <article class="step-card">
+        <div class="step-num">1</div>
+        <h3 data-i18n="s1Title">Sign In With Just a Phone Number</h3>
+        <p data-i18n="s1Desc">Elders never have to remember passwords. Enter your mobile number, type the 6-digit OTP, and you are right inside.</p>
+      </article>
+      <article class="step-card">
+        <div class="step-num">2</div>
+        <h3 data-i18n="s2Title">Tap or Speak Your Daily Medicines</h3>
+        <p data-i18n="s2Desc">Confirm morning or evening doses with one big button, or ask Sahaayak in English, Telugu, or Hindi for verified doctor instructions.</p>
+      </article>
+      <article class="step-card">
+        <div class="step-num">3</div>
+        <h3 data-i18n="s3Title">Share Only What You Choose</h3>
+        <p data-i18n="s3Desc">Family Care Partners can help track stock and appointments only after you tap “I Agree” — and you can revoke access anytime in one click.</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- =======================================================================
+       WARM FINAL CTA BANNER
+       ======================================================================= -->
+  <section class="section">
+    <div class="cta-banner">
+      <div>
+        <h2 data-i18n="ctaTitle">Ready to make daily care effortless?</h2>
+        <p data-i18n="ctaSub">Create a free Beneficiary or Care Partner account in under a minute, backed by bank-grade security and consent-first privacy.</p>
+      </div>
+      <div class="cta-btns">
+        <a href="/signin?role=beneficiary&tab=signup" class="btn-white-solid" data-i18n="ctaCreate">Create Free Account →</a>
+        <a href="/signin" class="btn-dark-solid" data-i18n="ctaSignIn">Sign In</a>
+      </div>
+    </div>
+  </section>
+
+  <footer class="site-footer">
+    <div>© 2026 Sahaayak Labs · Voice-First Elder Care Companion</div>
+    <div class="footer-links">
+      <a href="/signin">🔐 Sign In</a>
+      <a href="/beneficiary">🙏 Beneficiary Portal</a>
+      <a href="/care-partner">🤝 Care Partner Portal</a>
+      <a href="/admin">🛡️ Admin Portal</a>
+    </div>
+  </footer>
+
+  <script>
+    const I18N = {
+      en: {
+        brandTag: "Voice-First Elder Care · India",
+        navPortals: "Explore Portals",
+        navComfort: "Elder Comfort",
+        navHow: "How It Works",
+        listenBtn: "Listen",
+        signInBtn: "Sign In",
+        eyebrow: "✦ Built for Parents · Loved by Families · English · తెలుగు · हिंदी",
+        headline: "Gentle daily care for parents.<br />Peace of mind for family.",
+        subhead: "Voice-first medicine reminders, verified doctor records, and consent-first family updates — simple enough for grandparents, secure enough for doctors.",
+        placeholder: "Try asking: When is my BP tablet?",
+        tryAskBtn: "Ask Sahaayak →",
+        chipBp: "💊 Morning BP tablet?",
+        chipVisit: "🏥 Next doctor visit?",
+        chipDiet: "🥗 What should I eat?",
+        c1Title: "FOR ELDERS",
+        c1Sub: "BENEFICIARY PORTAL",
+        c1Badge: "NO PASSWORD · MOBILE OTP",
+        c1Desc: "Big friendly buttons, voice reminders in your language, and full control over who sees your health info.",
+        c2Title: "FOR FAMILIES",
+        c2Sub: "CARE PARTNER PORTAL",
+        c2Badge: "CONSENT-FIRST · LIVE ALERTS",
+        c2Desc: "Stay reassured from any city with dose check-ins, medicine stock alerts, and doctor visit schedules.",
+        c3Title: "START FREE",
+        c3Sub: "CREATE SECURE ACCOUNT",
+        c3Badge: "ZERO HALLUCINATION · PRIVATE",
+        c3Desc: "Set up your private encrypted care profile in 60 seconds with a friendly step-by-step guided tour inside.",
+        comfortTitle: "✨ Designed for Comfort at Every Age",
+        comfortSub: "Try adjusting text size, screen contrast, or voice reading — your preference is remembered automatically.",
+        howTag: "Simple 3-Step Care",
+        howTitle: "No complicated menus. Just warm, clear guidance.",
+        howSub: "Every screen in Sahaayak is built with big tap targets, clear language, and respectful privacy.",
+        s1Title: "Sign In With Just a Phone Number",
+        s1Desc: "Elders never have to remember passwords. Enter your mobile number, type the 6-digit OTP, and you are right inside.",
+        s2Title: "Tap or Speak Your Daily Medicines",
+        s2Desc: "Confirm morning or evening doses with one big button, or ask Sahaayak in English, Telugu, or Hindi for verified doctor instructions.",
+        s3Title: "Share Only What You Choose",
+        s3Desc: "Family Care Partners can help track stock and appointments only after you tap “I Agree” — and you can revoke access anytime in one click.",
+        ctaTitle: "Ready to make daily care effortless?",
+        ctaSub: "Create a free Beneficiary or Care Partner account in under a minute, backed by bank-grade security and consent-first privacy.",
+        ctaCreate: "Create Free Account →",
+        ctaSignIn: "Sign In",
+        welcomeVoice: "Namaste! Welcome to Sahaayak. Gentle daily medicine reminders and verified health care for parents, with peace of mind for family. Tap For Elders to sign in with your mobile number, or For Families to connect as a Care Partner.",
+        demos: {
+          bp: "BP tablet (Amlodipine 5 mg): Take one tablet every morning at 8 AM after breakfast. Prescribed by Dr. Rao.",
+          visit: "Next doctor visit: 5 December at 10 AM, Care Hospital, Banjara Hills with Dr. Rao. Please bring your old reports.",
+          diet: "Diet advice: Low salt for BP, less rice and no sweets for sugar. Prefer jowar roti, vegetables, dal, and curd."
+        }
+      },
+      te: {
+        brandTag: "వాయిస్ ఆధారిత పెద్దల సంరక్షణ · ఇండియా",
+        navPortals: "పోర్టల్స్",
+        navComfort: "పెద్దల సౌకర్యం",
+        navHow: "ఎలా పనిచేస్తుంది",
+        listenBtn: "వినండి",
+        signInBtn: "సైన్ ఇన్",
+        eyebrow: "✦ తల్లిదండ్రుల కోసం · కుటుంబాల నమ్మకం · English · తెలుగు · हिंदी",
+        headline: "తల్లిదండ్రులకు ప్రేమపూర్వక సంరక్షణ.<br />కుటుంబానికి మనశ్శాంతి.",
+        subhead: "తెలుగులో మందుల రిమైండర్లు, డాక్టర్ రికార్డులు మరియు కుటుంబ సమాచారం — పెద్దలకు చాలా సులభం, పూర్తిగా సురక్షితం.",
+        placeholder: "అడగండి: నా BP టాబ్లెట్ ఎప్పుడు?",
+        tryAskBtn: "అడగండి →",
+        chipBp: "💊 ఉదయం BP టాబ్లెట్?",
+        chipVisit: "🏥 తర్వాతి డాక్టర్ విజిట్?",
+        chipDiet: "🥗 ఏమి తినాలి?",
+        c1Title: "పెద్దల కోసం",
+        c1Sub: "బెనిఫిషియరీ పోర్టల్",
+        c1Badge: "పాస్‌వర్డ్ అవసరం లేదు · OTP",
+        c1Desc: "పెద్ద బటన్లు, మీ భాషలో వాయిస్ రిమైండర్లు మరియు మీ ఆరోగ్య సమాచారంపై పూర్తి నియంత్రణ.",
+        c2Title: "కుటుంబం కోసం",
+        c2Sub: "కేర్ పార్ట్నర్ పోర్టల్",
+        c2Badge: "అనుమతితోనే · లైవ్ అలర్ట్స్",
+        c2Desc: "ఏ నగరంలో ఉన్నా మందుల సమయం, స్టాక్ అలర్ట్స్ మరియు డాక్టర్ అపాయింట్‌మెంట్లు సులభంగా చూడండి.",
+        c3Title: "ఉచితంగా ప్రారంభించండి",
+        c3Sub: "కొత్త ఖాతా తెరవండి",
+        c3Badge: "పూర్తి భద్రత · ప్రైవేట్",
+        c3Desc: "కేవలం 60 సెకన్లలో మీ సురక్షిత ఖాతాను సృష్టించండి. లోపల సులభమైన గైడెడ్ టూర్ ఉంది.",
+        comfortTitle: "✨ ప్రతి వయసు వారికి సౌకర్యవంతంగా",
+        comfortSub: "అక్షరాల సైజు, కాంట్రాస్ట్ లేదా వాయిస్ రీడింగ్ మార్చి చూడండి — మీ ఎంపిక సేవ్ అవుతుంది.",
+        howTag: "సులభమైన 3 దశలు",
+        howTitle: "క్లిష్టమైన మెనూలు లేవు. స్పష్టమైన మార్గదర్శనం మాత్రమే.",
+        howSub: "పెద్ద బటన్లు, స్పష్టమైన భాష మరియు పూర్తి గోప్యతతో సహాయక్ రూపొందించబడింది.",
+        s1Title: "ఫోన్ నంబర్‌తో సులభంగా లాగిన్",
+        s1Desc: "పాస్‌వర్డ్ గుర్తుంచుకోవాల్సిన అవసరం లేదు. మొబైల్ నంబర్ మరియు 6 అంకెల OTP తో లోపలికి వెళ్లండి.",
+        s2Title: "ఒక్క ట్యాప్ లేదా మాటతో మందుల నిర్ధారణ",
+        s2Desc: "పెద్ద బటన్ నొక్కి మందు వేసుకున్నట్లు చెప్పండి లేదా తెలుగులో మీ ఆరోగ్య వివరాలు అడగండి.",
+        s3Title: "మీ అనుమతితోనే కుటుంబ భాగస్వామ్యం",
+        s3Desc: "మీరు అంగీకరించిన తర్వాతే కుటుంబ సభ్యులు చూడగలరు — ఎప్పుడైనా ఒక్క క్లిక్‌తో ఆపేయవచ్చు.",
+        ctaTitle: "రోజువారీ సంరక్షణను సులభం చేయడానికి సిద్ధమా?",
+        ctaSub: "ఒక్క నిమిషంలో ఉచితంగా ఖాతా ప్రారంభించండి.",
+        ctaCreate: "ఉచిత ఖాతా తెరవండి →",
+        ctaSignIn: "సైన్ ఇన్",
+        welcomeVoice: "నమస్కారం! సహాయక్‌కు స్వాగతం. తల్లిదండ్రులకు సులభమైన మందుల రిమైండర్లు మరియు కుటుంబానికి మనశ్శాంతి.",
+        demos: {
+          bp: "BP టాబ్లెట్ (Amlodipine 5 mg): ప్రతి ఉదయం 8 గంటలకు టిఫిన్ తర్వాత ఒకటి వేసుకోవాలి. డాక్టర్ రావు సూచించారు.",
+          visit: "తర్వాతి డాక్టర్ విజిట్: డిసెంబర్ 5, ఉదయం 10 గంటలకు, కేర్ హాస్పిటల్, బంజారా హిల్స్.",
+          diet: "ఆహారం: BP కోసం ఉప్పు తక్కువగా, షుగర్ కోసం అన్నం మరియు తీపి తక్కువగా తీసుకోండి. జొన్న రొట్టె, కూరగాయలు మంచివి."
+        }
+      },
+      hi: {
+        brandTag: "वॉइस-फर्स्ट बुजुर्ग देखभाल · भारत",
+        navPortals: "पोर्टल देखें",
+        navComfort: "सुविधा सेटिंग्स",
+        navHow: "कैसे काम करता है",
+        listenBtn: "सुनें",
+        signInBtn: "साइन इन",
+        eyebrow: "✦ माता-पिता के लिए · परिवार का भरोसा · English · తెలుగు · हिंदी",
+        headline: "माता-पिता की स्नेहपूर्ण देखभाल।<br />परिवार के लिए निश्चिंतता।",
+        subhead: "आवाज़ से दवा के रिमाइंडर, प्रमाणित डॉक्टर रिकॉर्ड और सहमति-आधारित परिवार अपडेट — बुजुर्गों के लिए बेहद आसान, पूरी तरह सुरक्षित।",
+        placeholder: "पूछकर देखें: मेरी BP की गोली कब है?",
+        tryAskBtn: "पूछें →",
+        chipBp: "💊 सुबह की BP गोली?",
+        chipVisit: "🏥 अगली डॉक्टर विज़िट?",
+        chipDiet: "🥗 क्या खाना चाहिए?",
+        c1Title: "बुजुर्गों के लिए",
+        c1Sub: "बेनिफिशियरी पोर्टल",
+        c1Badge: "बिना पासवर्ड · मोबाइल OTP",
+        c1Desc: "बड़े आसान बटन, आपकी भाषा में आवाज़ रिमाइंडर और आपके स्वास्थ्य डेटा पर पूरा नियंत्रण।",
+        c2Title: "परिवार के लिए",
+        c2Sub: "केयर पार्टनर पोर्टल",
+        c2Badge: "सहमति के साथ · लाइव अलर्ट",
+        c2Desc: "किसी भी शहर से दवा की जानकारी, स्टॉक अलर्ट और डॉक्टर अपॉइंटमेंट पर नज़र रखें।",
+        c3Title: "मुफ़्त शुरू करें",
+        c3Sub: "सुरक्षित खाता बनाएं",
+        c3Badge: "सटीक रिकॉर्ड · निजी वॉल्ट",
+        c3Desc: "60 सेकंड में अपना सुरक्षित खाता बनाएं। अंदर आसान गाइडेड टूर भी उपलब्ध है।",
+        comfortTitle: "✨ हर उम्र के लिए आरामदायक डिज़ाइन",
+        comfortSub: "अक्षरों का आकार, कॉन्ट्रास्ट या आवाज़ में पढ़ना आज़माएं — आपकी पसंद अपने आप सेव रहती है।",
+        howTag: "आसान 3 कदम",
+        howTitle: "कोई कठिन मेन्यू नहीं। सिर्फ़ साफ़ और सरल मार्गदर्शन।",
+        howSub: "सहायक की हर स्क्रीन बड़े बटन, सरल भाषा और पूरी निजता के साथ बनाई गई है।",
+        s1Title: "सिर्फ़ मोबाइल नंबर से साइन इन",
+        s1Desc: "पासवर्ड याद रखने की ज़रूरत नहीं। मोबाइल नंबर और 6 अंकों के OTP से तुरंत अंदर जाएं।",
+        s2Title: "एक टैप या आवाज़ से दवा की पुष्टि",
+        s2Desc: "बड़े बटन से दवा लेने की पुष्टि करें या हिंदी, तेलुगु या अंग्रेज़ी में अपनी जानकारी पूछें।",
+        s3Title: "सिर्फ़ आपकी अनुमति से साझा करें",
+        s3Desc: "परिवार के सदस्य तभी देख सकते हैं जब आप सहमत हों — और आप कभी भी एक क्लिक में रोक सकते हैं।",
+        ctaTitle: "रोज़मर्रा की देखभाल को आसान बनाने के लिए तैयार हैं?",
+        ctaSub: "एक मिनट से भी कम समय में अपना मुफ़्त खाता बनाएं।",
+        ctaCreate: "मुफ़्त खाता बनाएं →",
+        ctaSignIn: "साइन इन",
+        welcomeVoice: "नमस्ते! सहायक में आपका स्वागत है। माता-पिता की रोज़ाना देखभाल और परिवार के लिए निश्चिंतता।",
+        demos: {
+          bp: "BP की गोली (Amlodipine 5 mg): रोज़ सुबह 8 बजे नाश्ते के बाद एक गोली लें। डॉ. राव द्वारा निर्धारित।",
+          visit: "अगली डॉक्टर विज़िट: 5 दिसंबर सुबह 10 बजे, केयर हॉस्पिटल, बंजारा हिल्स। कृपया पुरानी रिपोर्ट साथ लाएं।",
+          diet: "खान-पान: BP के लिए नमक कम, शुगर के लिए चावल और मिठाई कम रखें। ज्वार रोटी, सब्ज़ी, दाल और दही अच्छे हैं।"
+        }
+      }
+    };
+
+    const THEMES = ["warm", "high-contrast", "deuteranopia"];
+    const THEME_NAMES = { warm: "Warm", "high-contrast": "High Contrast", deuteranopia: "Color-Blind Safe" };
+    const FONTS = ["standard", "large", "xl"];
+    const FONT_NAMES = { standard: "Text", large: "Large", xl: "XL" };
+
+    let currentLang = localStorage.getItem("sahaayak_lang") || "en";
+    if (!I18N[currentLang]) currentLang = "en";
+    let currentTheme = localStorage.getItem("sahaayak_theme") || "warm";
+    if (!THEMES.includes(currentTheme)) currentTheme = "warm";
+    let currentFont = localStorage.getItem("sahaayak_font") || "standard";
+    if (!FONTS.includes(currentFont)) currentFont = "standard";
+
+    function applyTheme(t) {
+      currentTheme = t;
+      document.documentElement.setAttribute("data-theme", t);
+      localStorage.setItem("sahaayak_theme", t);
+      const lbl = document.getElementById("themeLabel");
+      if (lbl) lbl.textContent = THEME_NAMES[t] || "Warm";
+    }
+
+    function cycleTheme() {
+      const next = THEMES[(THEMES.indexOf(currentTheme) + 1) % THEMES.length];
+      applyTheme(next);
+    }
+
+    function setFontSize(size) {
+      currentFont = size;
+      document.documentElement.setAttribute("data-font", size);
+      localStorage.setItem("sahaayak_font", size);
+      const lbl = document.getElementById("fontLabel");
+      if (lbl) lbl.textContent = FONT_NAMES[size] || "Text";
+      document.querySelectorAll("[data-fontbtn]").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.fontbtn === size);
+      });
+    }
+
+    function cycleFontSize() {
+      const next = FONTS[(FONTS.indexOf(currentFont) + 1) % FONTS.length];
+      setFontSize(next);
+    }
+
+    function setLang(lang) {
+      if (!I18N[lang]) return;
+      currentLang = lang;
+      localStorage.setItem("sahaayak_lang", lang);
+      document.documentElement.lang = lang;
+      const dict = I18N[lang];
+      document.querySelectorAll("[data-i18n]").forEach((el) => {
+        const key = el.dataset.i18n;
+        if (dict[key]) {
+          if (key === "headline") el.innerHTML = dict[key];
+          else el.textContent = dict[key];
+        }
+      });
+      const inp = document.getElementById("quickAskInput");
+      if (inp) inp.placeholder = dict.placeholder;
+      document.querySelectorAll(".lang-chip").forEach((b) => {
+        b.classList.toggle("active", b.dataset.lang === lang);
+      });
+    }
+
+    let currentAudio = null;
+    function speakText(text) {
+      if (!text) return;
+      if (currentAudio) { try { currentAudio.pause(); } catch (_) {} currentAudio = null; }
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+      const voices = ("speechSynthesis" in window) ? (window.speechSynthesis.getVoices() || []) : [];
+      const key = currentLang === "te" ? "te" : (currentLang === "hi" ? "hi" : "en");
+      const matched = voices.find(v => (v.lang || "").toLowerCase().includes(key));
+      if (!matched && currentLang !== "en") {
+        currentAudio = new Audio(`/api/tts?lang=${encodeURIComponent(currentLang)}&text=${encodeURIComponent(text.slice(0, 220))}`);
+        currentAudio.play().catch(() => {});
+        return;
+      }
+      if (!("speechSynthesis" in window)) return;
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = currentLang === "te" ? "te-IN" : currentLang === "hi" ? "hi-IN" : "en-IN";
+      if (matched) u.voice = matched;
+      u.rate = 0.92;
+      window.speechSynthesis.speak(u);
+    }
+
+    let isReading = false;
+    function toggleReadAloud() {
+      if (currentAudio && !currentAudio.paused) {
+        currentAudio.pause();
+        currentAudio = null;
+        isReading = false;
+        return;
+      }
+      if ("speechSynthesis" in window && (isReading || window.speechSynthesis.speaking)) {
+        window.speechSynthesis.cancel();
+        isReading = false;
+        return;
+      }
+      isReading = true;
+      speakText(I18N[currentLang].welcomeVoice);
+      setTimeout(() => { isReading = false; }, 6000);
+    }
+
+    function showReply(text) {
+      const card = document.getElementById("liveReplyCard");
+      const out = document.getElementById("liveReplyText");
+      out.textContent = text;
+      card.classList.add("show");
+      speakText(text);
+    }
+
+    function runDemoPrompt(kind) {
+      const dict = I18N[currentLang];
+      const text = dict.demos[kind] || dict.demos.bp;
+      showReply(text);
+    }
+
+    async function tryQuickAsk() {
+      const q = (document.getElementById("quickAskInput").value || "").trim();
+      if (!q) {
+        runDemoPrompt("bp");
+        return;
+      }
+      try {
+        const res = await fetch("/api/ask", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ q, lang: currentLang })
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.answer) {
+            showReply(data.answer);
+            return;
+          }
+        }
+      } catch (_) {}
+      // Graceful local fallback
+      const low = q.toLowerCase();
+      if (low.includes("visit") || low.includes("doctor") || low.includes("hospital")) runDemoPrompt("visit");
+      else if (low.includes("eat") || low.includes("diet") || low.includes("food")) runDemoPrompt("diet");
+      else runDemoPrompt("bp");
+    }
+
+    // Initialize saved elder preferences
+    applyTheme(currentTheme);
+    setFontSize(currentFont);
+    setLang(currentLang);
+  </script>
+</body>
+</html>

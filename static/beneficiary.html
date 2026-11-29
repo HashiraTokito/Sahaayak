@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="warm">
+<html lang="en" data-theme="warm" data-disability="none">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Sahaayak — Beneficiary Portal</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700&family=Noto+Sans+Telugu:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,800&family=Noto+Sans+Devanagari:wght@400;600;700;800&family=Noto+Sans+Telugu:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/static/portal.css" />
   <style>
     .elder-big { font-size: 1.22rem; }
@@ -21,7 +21,7 @@
     /* Pulsing Voice Orb */
     .orb-wrap { display: flex; flex-direction: column; align-items: center; margin: 12px 0 16px; }
     .voice-orb {
-      width: 128px; height: 128px; border-radius: 50%; border: none;
+      width: 132px; height: 132px; border-radius: 50%; border: none;
       background: radial-gradient(circle at 30% 30%, var(--accent), var(--accent-hover));
       color: #fff; font-family: inherit; font-weight: 800; font-size: 0.96rem;
       cursor: pointer; position: relative; display: flex; flex-direction: column;
@@ -42,17 +42,13 @@
     }
     .heard-pill.visible { display: block; }
 
-    /* Onboarding 4-Step Wizard */
-    .ob-shell { max-width: 820px; margin: 18px auto; }
-    .ob-stepper { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 18px; }
-    @media (max-width: 640px) { .ob-stepper { grid-template-columns: repeat(2, 1fr); } }
-    .ob-step { padding: 10px 8px; border-radius: 12px; border: 1.5px solid var(--border); background: var(--surface); font-size: 0.8rem; font-weight: 800; text-align: center; color: var(--text-muted); }
+    /* Onboarding 5-Step Wizard */
+    .ob-shell { max-width: 860px; margin: 18px auto; }
+    .ob-stepper { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 18px; }
+    @media (max-width: 720px) { .ob-stepper { grid-template-columns: repeat(2, 1fr); } }
+    .ob-step { padding: 10px 8px; border-radius: 12px; border: 1.5px solid var(--border); background: var(--surface); font-size: 0.78rem; font-weight: 800; text-align: center; color: var(--text-muted); }
     .ob-step.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
     .ob-step.done { border-color: var(--ok); background: var(--ok-soft); color: var(--ok); }
-
-    .welcome-banner { background: var(--hero-grad); color: #fff; border-radius: 22px; padding: 34px 28px; text-align: center; margin-bottom: 18px; }
-    .welcome-banner h1 { margin: 8px 0 10px; font-size: 2rem; font-weight: 800; }
-    .welcome-banner p { margin: 0 auto 20px; max-width: 580px; color: rgba(255,255,255,0.88); font-size: 1.02rem; }
 
     .bot-bubble { display: flex; gap: 12px; align-items: flex-start; background: var(--surface-alt); border: 1.5px solid var(--border); border-radius: 18px; padding: 16px 18px; margin-bottom: 16px; }
     .bot-avatar { width: 46px; height: 46px; border-radius: 50%; flex-shrink: 0; background: var(--accent); color: #fff; display: grid; place-items: center; font-size: 1.45rem; }
@@ -62,20 +58,111 @@
     .choice-chip.selected { background: var(--accent); color: #fff; border-color: var(--accent); }
     [data-theme="high-contrast"] .choice-chip.selected { color: #0B1220; }
     .yesno-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0; }
-    .yesno-btn { padding: 18px; border-radius: 14px; border: 2px solid var(--border); background: var(--surface); color: var(--text); font-size: 1.12rem; font-weight: 800; cursor: pointer; }
+    .yesno-btn { padding: 18px; border-radius: 14px; border: 2px solid var(--border); background: var(--surface); color: var(--text); font-size: 1.12rem; font-weight: 800; cursor: pointer; font-family: inherit; }
     .yesno-btn.selected { background: var(--accent); color: #fff; border-color: var(--accent); }
     [data-theme="high-contrast"] .yesno-btn.selected { color: #0B1220; }
+
+    /* Issue Report Cards & Grouped Medicines */
+    .issue-doc-card {
+      border: 1.5px solid var(--border); background: var(--surface-alt);
+      border-radius: 16px; padding: 16px; margin-bottom: 14px;
+    }
+    .med-group-box {
+      border: 1.5px solid var(--border); border-radius: 18px; padding: 16px;
+      background: var(--surface-alt); margin-bottom: 14px;
+    }
+    .med-group-title {
+      display: flex; align-items: center; justify-content: space-between;
+      font-weight: 800; font-size: 1.05rem; margin: 0 0 12px; color: var(--accent);
+    }
+
+    /* Adaptive Disability Modes */
+    html[data-disability="blind"] body { font-size: 1.15rem; }
+    html[data-disability="blind"] .voice-orb {
+      width: 210px; height: 210px; font-size: 1.25rem;
+      box-shadow: 0 0 0 12px rgba(251, 191, 36, 0.25), 0 18px 40px rgba(0, 0, 0, 0.5);
+    }
+    html[data-disability="blind"] .elder-btn-grid .btn { padding: 24px 18px; font-size: 1.32rem; }
+    html[data-disability="low-vision"] body { font-size: 1.2rem; }
+    html[data-disability="low-vision"] .btn { font-size: 1.08rem; padding: 14px 18px; }
+    html[data-disability="speech"] .elder-btn-grid .btn {
+      padding: 24px 18px; font-size: 1.3rem; border-width: 3px;
+    }
+    html[data-disability="deaf"] .deaf-blink-banner {
+      display: block !important;
+      animation: deafStrongBlink 0.9s ease-in-out infinite;
+    }
+    .deaf-blink-banner {
+      display: none;
+      padding: 16px 20px; border-radius: 16px; margin-bottom: 14px;
+      border: 4px solid #F59E0B; background: #FEF3C7; color: #78350F;
+      font-weight: 800; font-size: 1.15rem; text-align: center;
+    }
+    @keyframes deafStrongBlink {
+      0%, 100% { background: #FEF3C7; border-color: #F59E0B; box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.6); }
+      50% { background: #F59E0B; color: #FFFFFF; border-color: #B45309; box-shadow: 0 0 28px 6px rgba(245, 158, 11, 0.75); }
+    }
+    .deaf-flash-active {
+      animation: deafStrongBlink 0.55s ease-in-out 5 !important;
+    }
+
+    /* Warm Respectful Welcome Loading Overlay */
+    .welcome-loader {
+      position: fixed; inset: 0; z-index: 999;
+      background: var(--hero-grad);
+      color: #FFFFFF;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; padding: 32px;
+      animation: fadeInLoader 0.3s ease;
+    }
+    .welcome-loader.hidden { display: none; }
+    @keyframes fadeInLoader { from { opacity: 0; } to { opacity: 1; } }
+    .loader-emblem {
+      width: 92px; height: 92px; border-radius: 26px; background: #FFFFFF; color: #C85A32;
+      display: grid; place-items: center; font-size: 2.8rem; font-weight: 800;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25); margin-bottom: 22px;
+      animation: loaderPulse 1.4s ease-in-out infinite;
+    }
+    @keyframes loaderPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.07); } }
+    .loader-title {
+      font-family: 'Fraunces', 'Plus Jakarta Sans', 'Noto Sans Telugu', 'Noto Sans Devanagari', serif;
+      font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 800; margin: 0 0 10px; line-height: 1.18;
+    }
+    .loader-relation {
+      font-size: 1.15rem; font-weight: 700; background: rgba(255, 255, 255, 0.18);
+      padding: 8px 18px; border-radius: 999px; margin-bottom: 18px;
+    }
+    .loader-bar-wrap {
+      width: min(340px, 80vw); height: 8px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.25); overflow: hidden; margin-top: 12px;
+    }
+    .loader-bar-fill {
+      height: 100%; width: 0%; background: #FFFFFF; border-radius: 999px;
+      animation: loaderFill 2.5s ease-out forwards;
+    }
+    @keyframes loaderFill { from { width: 0%; } to { width: 100%; } }
   </style>
 </head>
 <body>
+  <!-- WARM RESPECTFUL WELCOME LOADING SCREEN -->
+  <div id="welcomeLoader" class="welcome-loader hidden" role="status" aria-live="polite">
+    <div class="loader-emblem">🙏</div>
+    <h1 id="loaderRespectTitle" class="loader-title">Welcome!</h1>
+    <div id="loaderRelationPill" class="loader-relation hidden"></div>
+    <p id="loaderSubText" style="max-width:480px; opacity:0.92; font-size:1.05rem; margin:0 0 8px;">
+      Preparing your personalized Sahaayak care space...
+    </p>
+    <div class="loader-bar-wrap"><div class="loader-bar-fill"></div></div>
+  </div>
+
   <header class="topbar">
     <a href="/" class="brand">
       <div class="brand-logo" aria-hidden="true">स</div>
       <div>Sahaayak <span class="brand-sub" id="hdrSub">Beneficiary Portal</span></div>
     </a>
-    <!-- Hidden automatically once logged in so the portal feels clean & dedicated -->
     <nav id="topPortalNav" class="portal-nav" aria-label="Portals">
-      <a href="/">🔐 Sign In</a>
+      <a href="/">🏠 Home</a>
+      <a href="/signin">🔐 Sign In</a>
       <a href="/beneficiary" class="active">🙏 Beneficiary</a>
       <a href="/care-partner">🤝 Care Partner</a>
       <a href="/admin">🛡️ Admin</a>
@@ -93,48 +180,59 @@
   </header>
 
   <main class="wrap">
-    <!-- Consent-First Invite Banner -->
-    <div id="inviteCard" class="card hidden" style="border: 2.5px solid var(--accent);">
-      <div class="card-head"><h2 class="card-title">🤝 Care Partner Linking Request</h2><span class="badge b-warn">Consent Required</span></div>
-      <div id="inviteBody" class="elder-big">Loading invite...</div>
-      <div id="inviteActions" class="elder-btn-grid" style="margin-top: 16px;">
-        <button class="btn btn-ok btn-lg" onclick="respondInvite('agree')">✓ I agree</button>
-        <button class="btn btn-danger btn-lg" onclick="respondInvite('decline')">✕ Decline</button>
+    <!-- Invite Acceptance Banner (if opened via ?invite=...) -->
+    <div id="inviteCard" class="card hidden" style="border-color: var(--accent);">
+      <div class="card-head">
+        <h2 class="card-title">🤝 Care Partner Connection Request</h2>
+        <span class="badge b-warn">Consent Required</span>
+      </div>
+      <div id="inviteBody">Loading invite...</div>
+      <div id="inviteActions" style="display:flex; gap:10px; margin-top:14px; flex-wrap:wrap;">
+        <button class="btn btn-ok" onclick="respondInvite('agree')">✓ I Agree — Allow Access</button>
+        <button class="btn btn-danger" onclick="respondInvite('decline')">✕ Decline</button>
       </div>
     </div>
 
     <!-- =================================================================
-         1. CREATE ACCOUNT / SIGN IN (Name + Phone + Optional Email + OTP)
+         1. BENEFICIARY AUTH (REMEMBERED DEVICE DIRECT LOGIN + PHONE OTP)
          ================================================================= -->
     <section id="authSection" class="auth-split">
       <div class="auth-hero">
         <div>
-          <span class="hero-badge">🙏 Beneficiary Portal · Simple &amp; Password-Free</span>
-          <h1 class="hero-title">Namaste. Create Your Personal Care Account.</h1>
-          <p class="hero-desc">Sign up in seconds with your Name and Mobile Number (Email is optional). Right after verifying OTP, Sahaayak welcomes you by name, helps upload your medical reports, asks quick health questions, and lets you add your own medicines &amp; timings.</p>
+          <span class="hero-badge">🙏 Beneficiary Portal · Voice-First Elder Care</span>
+          <h1 class="hero-title">Simple, Dignified Daily Care — No Passwords to Remember.</h1>
+          <p class="hero-desc">
+            Sign up once with your mobile OTP. After that, Sahaayak remembers your device and opens your portal directly — no repeated OTPs needed!
+          </p>
           <div class="hero-features">
-            <div class="hero-feat"><div class="hero-feat-ico">🎙️</div><div><strong>Speak in English, తెలుగు, or हिंदी</strong><div style="opacity:0.84;">Say "ayyindi", "ho gaya", "yes", or ask about your own medicines &amp; diet.</div></div></div>
-            <div class="hero-feat"><div class="hero-feat-ico">💊</div><div><strong>Your Own Medicines &amp; Timings</strong><div style="opacity:0.84;">Add only the exact medicines, doses, and schedules prescribed for you.</div></div></div>
-            <div class="hero-feat"><div class="hero-feat-ico">🔐</div><div><strong>Consent-First Privacy</strong><div style="opacity:0.84;">Share reports only with Care Partners you approve and revoke anytime.</div></div></div>
+            <div class="hero-feat"><div class="hero-feat-ico">⚡</div><div><strong>One-Time OTP · Remembered Device</strong><div style="opacity:0.84;">Verify once on this device and enter directly next time.</div></div></div>
+            <div class="hero-feat"><div class="hero-feat-ico">🎙️</div><div><strong>Real-Time Voice in English, తెలుగు &amp; हिंदी</strong><div style="opacity:0.84;">Speak Yes/No in your language or tap big accessible buttons that read back clearly.</div></div></div>
+            <div class="hero-feat"><div class="hero-feat-ico">♿</div><div><strong>Adapts to Your Disability Needs</strong><div style="opacity:0.84;">Full Voice Mode for Blind users, Strong Blink Alerts for Deaf users, Big Button Mode for Speech-impaired users.</div></div></div>
           </div>
         </div>
-        <div class="hero-foot"><span>English · తెలుగు · हिंदी</span><span>No Password Needed</span></div>
+        <div class="hero-foot"><span>🔒 Consent-First Privacy</span><span>✨ AI Document Check</span></div>
       </div>
 
       <div class="auth-panel">
+        <div id="rememberedDeviceBox" class="banner banner-ok hidden" style="margin-bottom:14px;">
+          <div style="font-weight:800; margin-bottom:8px;" id="rememberedDeviceText">Remembered Device Ready!</div>
+          <button class="btn btn-ok btn-lg" onclick="loginWithRememberedDevice()">⚡ Open My Portal Directly (No OTP) →</button>
+        </div>
+
         <div class="sub-tabs">
           <button class="sub-tab active" data-authmode="signup" onclick="setAuthMode('signup')">Create Account</button>
           <button class="sub-tab" data-authmode="login" onclick="setAuthMode('login')">Sign In</button>
         </div>
+
         <h2 id="authTitle" style="margin:0 0 6px; font-size:1.45rem; font-weight:800;">Create Beneficiary Account</h2>
-        <p id="authSub" class="muted" style="margin:0 0 14px;">Enter your Name and Phone Number. Email is completely optional.</p>
+        <p id="authSub" class="muted" style="margin:0 0 14px;">Enter your Name and Mobile Number. Email is optional.</p>
         <div id="authError" class="banner banner-danger hidden"></div>
         <div id="devOtpBanner" class="banner banner-info hidden"></div>
 
         <div id="stepPhone">
           <div id="wrapName" class="field">
             <label for="nameInput">Full Name *</label>
-            <input id="nameInput" type="text" placeholder="e.g. Anjali Sharma" style="font-size:1.06rem;" />
+            <input id="nameInput" type="text" placeholder="e.g. Lakshmi Devi" />
           </div>
           <div class="field">
             <label for="phoneInput">Mobile Number *</label>
@@ -151,7 +249,7 @@
         </div>
 
         <div id="stepOtp" class="hidden">
-          <p style="font-weight:700; text-align:center; margin-bottom:4px;">Enter 6-Digit OTP</p>
+          <p style="font-weight:700; text-align:center; margin-bottom:4px;">Enter 6-Digit OTP (One-Time Setup)</p>
           <div class="otp-boxes" id="otpBoxes">
             <input class="otp-digit" maxlength="1" inputmode="numeric" autocomplete="one-time-code" />
             <input class="otp-digit" maxlength="1" inputmode="numeric" />
@@ -160,151 +258,171 @@
             <input class="otp-digit" maxlength="1" inputmode="numeric" />
             <input class="otp-digit" maxlength="1" inputmode="numeric" />
           </div>
-          <button class="btn btn-ok btn-lg" onclick="verifyOtp()">✓ Verify OTP &amp; Continue</button>
+          <button class="btn btn-ok btn-lg" onclick="verifyOtp()">✓ Verify OTP &amp; Remember This Device</button>
           <button class="btn btn-sm" style="margin-top:10px; width:100%;" onclick="resetPhoneStep()">← Change Details</button>
         </div>
       </div>
     </section>
 
     <!-- =================================================================
-         2. 4-STEP ONBOARDING: WELCOME -> REPORTS -> BOT Q&A -> YOUR MEDICINES
+         2. 5-STEP PERSONALIZED ONBOARDING
+            1. About You -> 2. Disability -> 3. Health & Vitals -> 4. Reports -> 5. Medicines
          ================================================================= -->
     <section id="onboardingSection" class="ob-shell hidden">
       <div class="ob-stepper">
-        <div id="obStep1" class="ob-step active">1. Welcome</div>
-        <div id="obStep2" class="ob-step">2. Medical Reports</div>
-        <div id="obStep3" class="ob-step">3. Health Bot Q&amp;A</div>
-        <div id="obStep4" class="ob-step">4. Your Medicines</div>
+        <div id="obStep1" class="ob-step active">1. About You</div>
+        <div id="obStep2" class="ob-step">2. Accessibility</div>
+        <div id="obStep3" class="ob-step">3. Health &amp; Vitals</div>
+        <div id="obStep4" class="ob-step">4. Reports &amp; AI</div>
+        <div id="obStep5" class="ob-step">5. Medicines</div>
       </div>
 
-      <!-- STEP 1: PERSONALIZED WELCOME -->
-      <div id="ob-welcome">
-        <div class="welcome-banner">
-          <span class="hero-badge">✦ Account Created Successfully</span>
-          <h1 id="welcomeNameTitle">Namaste! Welcome to Sahaayak 🙏</h1>
-          <p id="welcomeSubText">Let's set up your personal care space in 3 easy steps: upload medical reports, answer 4 quick Care Bot questions, and add your own medicines &amp; timings.</p>
-          <div style="display:flex; flex-wrap:wrap; gap:10px; justify-content:center;">
-            <button class="btn btn-ok" style="padding:15px 26px; font-size:1.05rem;" onclick="goObStep('reports')">📄 Add My Medical Reports →</button>
-            <button class="btn" style="padding:15px 22px; background:rgba(255,255,255,0.16); color:#fff; border-color:rgba(255,255,255,0.35);" onclick="goObStep('bot')">🤖 Jump to Bot Questions</button>
+      <!-- STEP 1: NAME, AGE, LANGUAGE, HEIGHT, WEIGHT, RELATION -->
+      <div id="ob-profile">
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title" id="ob1Title">🙏 Welcome! Let’s Get to Know You</h2>
+            <button class="btn btn-sm" onclick="speakObStep(1)">🔊 Read Aloud</button>
+          </div>
+          <div class="bot-bubble">
+            <div class="bot-avatar">🤖</div>
+            <div>
+              <p class="bot-q" id="ob1Q">Please share your Name, Age, Language, Height, and Weight.</p>
+              <div class="muted" id="ob1Sub">We use this to personalize greetings and verify that uploaded medical reports belong to you.</div>
+            </div>
+          </div>
+          <div class="grid-3">
+            <div class="field"><label for="obName" id="lblObName">Full Name *</label><input id="obName" type="text" placeholder="e.g. Lakshmi Devi" /></div>
+            <div class="field"><label for="obAge" id="lblObAge">Age (years) *</label><input id="obAge" type="number" min="1" max="120" placeholder="e.g. 72" oninput="updateBmiPreview()" /></div>
+            <div class="field">
+              <label for="obLang" id="lblObLang">Preferred Language *</label>
+              <select id="obLang" onchange="setLang(this.value, true)">
+                <option value="en">English</option>
+                <option value="te">తెలుగు (Telugu)</option>
+                <option value="hi">हिंदी (Hindi)</option>
+              </select>
+            </div>
+            <div class="field"><label for="obHeight" id="lblObHeight">Height (cm) *</label><input id="obHeight" type="number" min="40" max="260" placeholder="e.g. 160" oninput="updateBmiPreview()" /></div>
+            <div class="field"><label for="obWeight" id="lblObWeight">Weight (kg) *</label><input id="obWeight" type="number" min="10" max="300" step="0.5" placeholder="e.g. 64" oninput="updateBmiPreview()" /></div>
+            <div class="field">
+              <label for="obRelation" id="lblObRelation">How should we address you? (Relation / Respect)</label>
+              <input id="obRelation" type="text" placeholder="e.g. Amma, Nanna, Dadaji, Mother" />
+            </div>
+          </div>
+          <div id="bmiPreview" class="banner banner-info hidden"></div>
+          <div style="display:flex; justify-content:flex-end; margin-top:16px; padding-top:14px; border-top:1.5px solid var(--border);">
+            <button class="btn btn-primary" onclick="saveObProfileAndNext()" id="ob1NextBtn">Next: Accessibility &amp; Disability →</button>
           </div>
         </div>
       </div>
 
-      <!-- STEP 2: ADD MEDICAL REPORTS -->
+      <!-- STEP 2: PHYSICAL DISABILITY & ADAPTIVE STYLE -->
+      <div id="ob-disability" class="hidden">
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title" id="ob2Title">♿ Physical Disability &amp; Adaptive Interface</h2>
+            <button class="btn btn-sm" onclick="speakObStep(2)">🔊 Read Aloud</button>
+          </div>
+          <div class="bot-bubble">
+            <div class="bot-avatar">🤖</div>
+            <div>
+              <p class="bot-q" id="ob2Q">Are you physically disabled, or do you have any difficulty with vision, hearing, speech, memory, or mobility?</p>
+              <div class="muted" id="ob2Sub">Sahaayak automatically transforms the website to suit your needs — and real-time voice works in every mode!</div>
+            </div>
+          </div>
+          <div class="yesno-grid">
+            <button id="disNoBtn" class="yesno-btn selected" onclick="setDisabled(false)">✕ No (Normal + Voice Mode)</button>
+            <button id="disYesBtn" class="yesno-btn" onclick="setDisabled(true)">✓ Yes (Adapt Website For Me)</button>
+          </div>
+          <div id="disFollowup" class="hidden" style="margin-top:14px; padding:16px; border-radius:14px; background:var(--surface-alt); border:1.5px solid var(--border);">
+            <strong style="display:block; margin-bottom:6px;">Select your accessibility needs (website style adapts automatically):</strong>
+            <div id="disIssueChips" class="chip-grid"></div>
+            <div class="banner banner-info" style="font-size:0.86rem; margin-bottom:10px;">
+              <strong>How Sahaayak adapts:</strong>
+              👁️ <b>Blind</b> → Full Voice-Guided Mode ·
+              🔔 <b>Deaf</b> → Strong Visual Blink Alerts ·
+              ✋ <b>Mute / Speech-impaired</b> → Extra-Large Tap Buttons ·
+              🔎 <b>Low vision</b> → High Contrast + XL Text
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label for="botDisDetails">Describe any specific disability or need (optional)</label>
+              <textarea id="botDisDetails" rows="2" placeholder="e.g. Blind, Deaf, Mute, Hand tremor..."></textarea>
+            </div>
+          </div>
+          <div style="display:flex; justify-content:space-between; gap:10px; margin-top:18px; padding-top:14px; border-top:1.5px solid var(--border);">
+            <button class="btn" onclick="goObStep('profile')">← Back</button>
+            <button class="btn btn-primary" onclick="saveObDisabilityAndNext()">Next: Health Issues &amp; Vitals →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 3: HEALTH ISSUES & OPTIONAL CURRENT BP / SUGAR LEVELS -->
+      <div id="ob-health" class="hidden">
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title" id="ob3Title">🩺 Your Health Issues &amp; Current Levels</h2>
+            <button class="btn btn-sm" onclick="speakObStep(3)">🔊 Read Aloud</button>
+          </div>
+          <div class="bot-bubble">
+            <div class="bot-avatar">🤖</div>
+            <div>
+              <p class="bot-q" id="ob3Q">What health issues do you currently have?</p>
+              <div class="muted" id="ob3Sub">Select all that apply so we can request the matching medical reports and group your medicines by health issue.</div>
+            </div>
+          </div>
+          <div id="healthChips" class="chip-grid"></div>
+          <div class="grid-3">
+            <div class="field"><label for="botOtherCond">Other Health Issues (optional)</label><input id="botOtherCond" type="text" placeholder="e.g. Migraine, Vitamin D" /></div>
+            <div class="field"><label for="obCurrentBp">Current BP Level (optional)</label><input id="obCurrentBp" type="text" placeholder="e.g. 128/82 mmHg" /></div>
+            <div class="field"><label for="obCurrentSugar">Current Sugar Level (optional)</label><input id="obCurrentSugar" type="text" placeholder="e.g. 115 mg/dL fasting" /></div>
+          </div>
+          <div class="grid-2">
+            <div class="field"><label for="botAllergyOther">Food / Medicine Allergies (optional)</label><input id="botAllergyOther" type="text" placeholder="e.g. Peanuts, Milk, Penicillin" /></div>
+            <div class="field"><label for="botDiet">Daily Diet Preference (optional)</label><input id="botDiet" type="text" placeholder="e.g. Low salt, less rice, vegetarian" /></div>
+          </div>
+          <div style="display:flex; justify-content:space-between; gap:10px; margin-top:18px; padding-top:14px; border-top:1.5px solid var(--border);">
+            <button class="btn" onclick="goObStep('disability')">← Back</button>
+            <button class="btn btn-primary" onclick="saveObHealthAndNext()">Next: Upload Health Reports →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 4: DOCUMENTS PER HEALTH ISSUE + AI VERIFICATION + MISSING REASON -->
       <div id="ob-reports" class="hidden">
         <div class="card">
           <div class="card-head">
-            <h2 class="card-title">📄 Add Your Medical Reports</h2>
-            <span class="badge b-info">Private Vault · PDF / JPG / PNG · Max 5 MB</span>
+            <h2 class="card-title">📄 Reports for Your Health Issues (AI Verified)</h2>
+            <span class="badge b-info">Checks Name · Age · Height · Weight</span>
           </div>
-          <div class="grid-3">
-            <div class="field"><label for="obDocTitle">Report Name *</label><input id="obDocTitle" type="text" placeholder="e.g. Prescription / Blood Test" /></div>
-            <div class="field">
-              <label for="obDocType">Report Type</label>
-              <select id="obDocType">
-                <option value="prescription">Prescription</option>
-                <option value="lab_report">Lab Report</option>
-                <option value="discharge_summary">Discharge Summary</option>
-                <option value="insurance">Health ID / Insurance</option>
-              </select>
-            </div>
-            <div class="field"><label for="obDocFile">Choose File (PDF, JPG, PNG)</label><input id="obDocFile" type="file" accept=".pdf,.jpg,.jpeg,.png" /></div>
-          </div>
-          <button class="btn btn-primary" onclick="uploadOnboardingDoc()">⬆️ Upload Medical Report</button>
-          <div id="obDocsList" style="margin-top:16px;"></div>
+          <p class="muted" style="margin-top:0;">
+            Upload reports for each health issue below. Our AI checks if the file matches your <strong>Name, Age, Height, and Weight</strong>.
+            If a report is not available right now, select a reason — we will gently remind your <strong>Care Partner</strong> to help!
+          </p>
+          <div id="issueReportChecklist"></div>
+          <div id="obDocsList" style="margin-top:14px;"></div>
           <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-top:20px; padding-top:14px; border-top:1.5px solid var(--border);">
-            <button class="btn" onclick="goObStep('welcome')">← Back</button>
-            <button class="btn btn-ok" onclick="goObStep('bot')">🤖 Next: Health Bot Questions →</button>
+            <button class="btn" onclick="goObStep('health')">← Back</button>
+            <button class="btn btn-ok" onclick="saveMissingReasonsAndNext()">Next: Add Medicines by Health Issue →</button>
           </div>
         </div>
       </div>
 
-      <!-- STEP 3: MULTILINGUAL CARE BOT HEALTH Q&A -->
-      <div id="ob-bot" class="hidden">
-        <div class="card">
-          <div class="card-head">
-            <h2 class="card-title">🤖 Sahaayak Care Bot — Health Questions</h2>
-            <div style="display:flex; gap:8px; align-items:center;">
-              <span id="botProgressPill" class="badge b-info">Question 1 of 4</span>
-              <button class="btn btn-sm" onclick="speakBotQuestion()">🔊 Read Aloud</button>
-            </div>
-          </div>
-
-          <!-- Q1: Physical Disability -->
-          <div id="bot-q1">
-            <div class="bot-bubble">
-              <div class="bot-avatar">🤖</div>
-              <div>
-                <p id="botQ1Text" class="bot-q"></p>
-                <div class="muted" id="botQ1Sub"></div>
-              </div>
-            </div>
-            <div class="yesno-grid">
-              <button id="disNoBtn" class="yesno-btn selected" onclick="setDisabled(false)">✕ No</button>
-              <button id="disYesBtn" class="yesno-btn" onclick="setDisabled(true)">✓ Yes</button>
-            </div>
-            <div id="disFollowup" class="hidden" style="margin-top:14px; padding:14px; border-radius:14px; background:var(--surface-alt); border:1.5px solid var(--border);">
-              <strong style="display:block; margin-bottom:6px;">What are the issues? (Select all that apply)</strong>
-              <div id="disIssueChips" class="chip-grid"></div>
-              <div class="field" style="margin-bottom:0;">
-                <label for="botDisDetails">Describe any specific issues (optional)</label>
-                <textarea id="botDisDetails" rows="2" placeholder="e.g. Low vision, hard of hearing, knee pain..."></textarea>
-              </div>
-            </div>
-          </div>
-
-          <!-- Q2: Health Conditions -->
-          <div id="bot-q2" class="hidden">
-            <div class="bot-bubble">
-              <div class="bot-avatar">🤖</div>
-              <div><p id="botQ2Text" class="bot-q"></p><div class="muted" id="botQ2Sub"></div></div>
-            </div>
-            <div id="healthChips" class="chip-grid"></div>
-            <div class="field"><label for="botOtherCond">Any other health problems? (optional)</label><input id="botOtherCond" type="text" placeholder="e.g. Migraine, Vitamin D deficiency..." /></div>
-          </div>
-
-          <!-- Q3: Age, Height & Weight -->
-          <div id="bot-q3" class="hidden">
-            <div class="bot-bubble">
-              <div class="bot-avatar">🤖</div>
-              <div><p id="botQ3Text" class="bot-q"></p><div class="muted" id="botQ3Sub"></div></div>
-            </div>
-            <div class="grid-3">
-              <div class="field"><label for="botAge">Age (years)</label><input id="botAge" type="number" min="1" max="120" placeholder="e.g. 68" oninput="updateBmiPreview()" /></div>
-              <div class="field"><label for="botHeight">Height (cm)</label><input id="botHeight" type="number" min="40" max="260" placeholder="e.g. 160" oninput="updateBmiPreview()" /></div>
-              <div class="field"><label for="botWeight">Weight (kg)</label><input id="botWeight" type="number" min="10" max="300" step="0.5" placeholder="e.g. 64" oninput="updateBmiPreview()" /></div>
-            </div>
-            <div id="bmiPreview" class="banner banner-info hidden"></div>
-          </div>
-
-          <!-- Q4: Allergic Food & Diet -->
-          <div id="bot-q4" class="hidden">
-            <div class="bot-bubble">
-              <div class="bot-avatar">🤖</div>
-              <div><p id="botQ4Text" class="bot-q"></p><div class="muted" id="botQ4Sub"></div></div>
-            </div>
-            <div id="allergyChips" class="chip-grid"></div>
-            <div class="field"><label for="botAllergyOther">Other allergic foods or medicine allergies (optional)</label><input id="botAllergyOther" type="text" placeholder="e.g. Brinjal, prawns, penicillin..." /></div>
-            <div class="field"><label for="botDiet">Daily Diet / Food Preference (optional)</label><textarea id="botDiet" rows="2" placeholder="e.g. Low salt, less rice, vegetarian, no sweets..."></textarea></div>
-          </div>
-
-          <div style="display:flex; justify-content:space-between; gap:10px; margin-top:18px; padding-top:14px; border-top:1.5px solid var(--border);">
-            <button class="btn" onclick="botPrev()">← Back</button>
-            <button id="botNextBtn" class="btn btn-primary" onclick="botNext()">Next Question →</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- STEP 4: ADD YOUR OWN MEDICINES & TIMINGS -->
+      <!-- STEP 5: MEDICINES GROUPED BY HEALTH ISSUE -->
       <div id="ob-meds" class="hidden">
         <div class="card">
           <div class="card-head">
-            <h2 class="card-title">💊 Add Your Own Medicines &amp; Timings</h2>
-            <span class="badge b-ok">You Choose Every Medicine</span>
+            <h2 class="card-title">💊 Add Your Medicines (Grouped by Health Issue)</h2>
+            <span class="badge b-ok">Doctor-Ready Groups</span>
           </div>
-          <p class="muted" style="margin-top:0;">Sahaayak never guesses your medicines. Add the exact medicines, timings, and tablet counts you take (you can add or edit them anytime later too).</p>
+          <p class="muted" style="margin-top:0;">
+            Group each medicine under its health issue (e.g. BP, Sugar, Thyroid) so whenever you visit a specialist doctor, all related tablets are neatly organized together!
+          </p>
           <div class="grid-3">
-            <div class="field"><label for="obMedName">Medicine Name *</label><input id="obMedName" placeholder="e.g. BP Tablet (Amlodipine)" /></div>
+            <div class="field">
+              <label for="obMedIssue">Health Issue Group *</label>
+              <select id="obMedIssue"></select>
+            </div>
+            <div class="field"><label for="obMedName">Medicine Name *</label><input id="obMedName" placeholder="e.g. Amlodipine 5 mg" /></div>
             <div class="field">
               <label for="obMedSlot">Time of Day</label>
               <select id="obMedSlot">
@@ -318,24 +436,29 @@
             <div class="field"><label for="obMedTime">Exact Timing *</label><input id="obMedTime" placeholder="e.g. 8:00 AM" value="8:00 AM" /></div>
             <div class="field"><label for="obMedInst">Instruction</label><input id="obMedInst" placeholder="e.g. 1 tablet after breakfast" /></div>
             <div class="field"><label for="obMedStock">Tablets in Hand</label><input id="obMedStock" type="number" min="1" max="200" value="15" /></div>
-            <div class="field"><label for="obMedLow">Low-Stock Alert At</label><input id="obMedLow" type="number" min="1" max="50" value="5" /></div>
           </div>
-          <button class="btn btn-primary" onclick="addMedicineFromForm('ob')">+ Add Medicine to My Schedule</button>
+          <input id="obMedLow" type="hidden" value="5" />
+          <button class="btn btn-primary" onclick="addMedicineFromForm('ob')">+ Add Medicine to Group</button>
 
           <div id="obMedList" style="margin-top:16px;"></div>
 
           <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-top:20px; padding-top:14px; border-top:1.5px solid var(--border);">
-            <button class="btn" onclick="goObStep('bot')">← Back</button>
-            <button class="btn btn-ok" style="font-size:1.02rem; padding:12px 24px;" onclick="finishOnboarding()">✓ Finish &amp; Open My Dashboard</button>
+            <button class="btn" onclick="goObStep('reports')">← Back</button>
+            <button class="btn btn-ok" style="font-size:1.05rem; padding:13px 26px;" onclick="finishOnboarding()">✓ Finish &amp; Enter My Portal</button>
           </div>
         </div>
       </div>
     </section>
 
     <!-- =================================================================
-         3. AUTHENTICATED BENEFICIARY DASHBOARD (WITH VOICE ORB + OWN MEDS)
+         3. AUTHENTICATED BENEFICIARY DASHBOARD (ADAPTIVE + VOICE + GROUPS)
          ================================================================= -->
     <section id="portalSection" class="hidden">
+      <!-- Visual Blink Banner for Deaf Mode -->
+      <div id="deafBlinkBanner" class="deaf-blink-banner" role="alert">
+        🔔 VISUAL ALERT MODE ACTIVE (Deaf / Hard of Hearing): All reminders &amp; confirmations flash clearly here!
+      </div>
+
       <div class="tabs-bar">
         <button class="tab-btn active" data-tab="care" onclick="showTab('care')">💊 Daily Care</button>
         <button class="tab-btn" data-tab="docs" onclick="showTab('docs')">📄 My Documents</button>
@@ -350,47 +473,50 @@
             <h1 id="benGreeting" style="margin:0; font-size:1.75rem;">Namaste 🙏</h1>
             <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
               <button class="btn btn-sm" onclick="speakCurrentPrompt()">🔊 Read Aloud</button>
-              <span id="benDisabilityPill" class="badge b-info">None</span>
+              <span id="benDisabilityPill" class="badge b-info">Normal + Voice</span>
             </div>
           </div>
 
-          <div id="voiceWarnBanner" class="banner banner-warn hidden"></div>
+          <div id="adaptiveModeBanner" class="banner banner-info hidden" style="margin-bottom:12px;"></div>
 
-          <p id="benPrompt" class="elder-big" style="font-weight:700; padding:14px; border-radius:12px; background:var(--surface-alt); text-align:center;">
-            Tap the microphone and say "ayyindi", "ho gaya", or "yes" — or press a button below.
+          <p id="benPrompt" class="elder-big" style="font-weight:700; padding:16px; border-radius:14px; background:var(--surface-alt); text-align:center;">
+            Did you take your medicine? Press Yes / No below, or tap the mic and say "Yes" / "No" in your language!
           </p>
 
-          <!-- CENTRAL VOICE ORB (Speak in English / Telugu / Hindi) -->
+          <!-- CENTRAL VOICE ORB (Speak Yes/No or Ask in English / Telugu / Hindi) -->
           <div class="orb-wrap">
-            <button id="voiceOrb" class="voice-orb" onclick="startVoiceListening()">
-              <span style="font-size:2rem; line-height:1;">🎙️</span>
+            <button id="voiceOrb" class="voice-orb" onclick="startVoiceListening()" aria-label="Tap and speak to Sahaayak">
+              <span style="font-size:2.1rem; line-height:1;">🎙️</span>
               <span id="orbLabel">Tap &amp; Speak</span>
             </button>
             <div id="orbHint" class="muted" style="margin-top:8px; text-align:center; font-weight:700;">
-              Say "ayyindi" / "అయ్యింది" / "ho gaya" / "हो गया" / "yes" or ask about your records
+              Say "Yes / Taken" · "అవును / అయ్యింది" · "हाँ / हो गया" — or "No" · "లేదు" · "नहीं"
             </div>
             <div id="heardPill" class="heard-pill">I heard: ...</div>
           </div>
 
           <div id="noMedsNotice" class="banner banner-info hidden">
-            You haven't added any medicines yet. Use <strong>+ Add Medicine</strong> below to add your own medicines and timings!
+            You haven't added any medicines yet. Use <strong>+ Add Medicine</strong> below to add your medicines grouped by health issue!
           </div>
 
           <div id="medActionArea">
             <div class="field">
-              <label for="medSelect" id="lblCurrentMed">Current Medicine</label>
-              <select id="medSelect" style="font-size:1.12rem; padding:12px;"></select>
+              <label for="medSelect" id="lblCurrentMed">Did you take this medicine?</label>
+              <select id="medSelect" style="font-size:1.12rem; padding:12px;" onchange="announceSelectedMed()"></select>
             </div>
             <div class="elder-btn-grid">
-              <button class="btn btn-ok btn-lg" onclick="logDose('taken')">✓ <span id="tTook">I took it</span></button>
-              <button class="btn btn-lg" onclick="logDose('not_yet')">✕ <span id="tNot">I did not</span></button>
+              <button class="btn btn-ok btn-lg" onclick="logDose('taken')">✓ <span id="tTook">Yes, I took it</span></button>
+              <button class="btn btn-lg" onclick="logDose('not_yet')">✕ <span id="tNot">No, I did not</span></button>
+            </div>
+            <div style="text-align:center; margin-top:8px;">
+              <button class="btn btn-primary" onclick="startVoiceListening()" id="btnSpeakYesNo">🎙️ Speak "Yes" or "No" in Your Language</button>
             </div>
           </div>
 
-          <details id="kbdVoiceDrawer" style="margin-top:10px; padding:10px 12px; border-radius:12px; background:var(--surface-alt); border:1px solid var(--border);">
+          <details id="kbdVoiceDrawer" style="margin-top:12px; padding:10px 12px; border-radius:12px; background:var(--surface-alt); border:1px solid var(--border);">
             <summary style="cursor:pointer; font-weight:700; font-size:0.84rem; color:var(--text-muted);">⌨️ Type Voice Command (No Microphone Fallback)</summary>
             <div style="display:flex; gap:8px; margin-top:8px;">
-              <input id="kbdVoiceInput" type="text" placeholder='Type "ayyindi", "ho gaya", "not yet", or "my medicines"' onkeydown="if(event.key==='Enter') submitTypedVoice()" />
+              <input id="kbdVoiceInput" type="text" placeholder='Type "yes", "అయ్యింది", "हो गया", "no", "లేదు", "नहीं"' onkeydown="if(event.key==='Enter') submitTypedVoice()" />
               <button class="btn btn-primary btn-sm" onclick="submitTypedVoice()">Send</button>
             </div>
           </details>
@@ -422,14 +548,15 @@
           </div>
         </div>
 
-        <!-- MY MEDICINES & ADD NEW MEDICINE -->
+        <!-- MY MEDICINES GROUPED BY HEALTH ISSUE -->
         <div class="card">
           <div class="card-head">
-            <h2 class="card-title" id="tMedsTitle">💊 My Medicines &amp; Timings</h2>
+            <h2 class="card-title" id="tMedsTitle">💊 My Medicines (Grouped by Health Issue)</h2>
             <button class="btn btn-primary btn-sm" onclick="toggleAddMedBox()">+ Add Medicine</button>
           </div>
           <div id="dashAddMedBox" class="list-item hidden" style="margin-bottom:14px;">
             <div class="grid-3">
+              <div class="field"><label>Health Issue Group *</label><select id="dMedIssue"></select></div>
               <div class="field"><label>Medicine Name *</label><input id="dMedName" placeholder="e.g. Thyroid 50mcg" /></div>
               <div class="field">
                 <label>Time of Day</label>
@@ -444,19 +571,23 @@
               <div class="field"><label>Timing *</label><input id="dMedTime" placeholder="e.g. 7:30 AM" value="8:00 AM" /></div>
               <div class="field"><label>Instruction</label><input id="dMedInst" placeholder="e.g. Empty stomach" /></div>
               <div class="field"><label>Tablets in Hand</label><input id="dMedStock" type="number" min="1" max="200" value="15" /></div>
-              <div class="field"><label>Low-Stock Alert At</label><input id="dMedLow" type="number" min="1" max="50" value="5" /></div>
             </div>
+            <input id="dMedLow" type="hidden" value="5" />
             <button class="btn btn-ok btn-sm" onclick="addMedicineFromForm('d')">✓ Save Medicine</button>
           </div>
-          <div id="benMedList" class="grid-3"></div>
+          <div id="benMedList"></div>
         </div>
       </div>
 
       <div id="tab-docs" class="hidden">
         <div class="card">
-          <div class="card-head"><h2 class="card-title">📄 Upload Private Medical Document</h2><span class="badge b-info">PDF / JPG / PNG · Max 5 MB</span></div>
+          <div class="card-head">
+            <h2 class="card-title">📄 Upload Private Medical Document (AI Owner Check)</h2>
+            <span class="badge b-info">Verifies Name · Age · Height · Weight</span>
+          </div>
           <div class="grid-3">
-            <div class="field"><label for="docTitle">Document Title</label><input id="docTitle" type="text" placeholder="e.g. Blood Report" /></div>
+            <div class="field"><label for="docTitle">Document Title</label><input id="docTitle" type="text" placeholder="e.g. BP Blood Report" /></div>
+            <div class="field"><label for="docIssue">Health Issue</label><select id="docIssue"></select></div>
             <div class="field">
               <label for="docType">Document Type</label>
               <select id="docType">
@@ -466,9 +597,10 @@
                 <option value="insurance">Health ID / Insurance</option>
               </select>
             </div>
-            <div class="field"><label for="docFile">Select File</label><input id="docFile" type="file" accept=".pdf,.jpg,.jpeg,.png" /></div>
           </div>
-          <button class="btn btn-primary" onclick="uploadDoc()">⬆️ Upload Document Privately</button>
+          <div class="field"><label for="docFile">Select File (PDF, JPG, PNG)</label><input id="docFile" type="file" accept=".pdf,.jpg,.jpeg,.png" /></div>
+          <button class="btn btn-primary" onclick="uploadDoc()">⬆️ Upload &amp; Run AI Verification</button>
+          <div id="docAiBanner" class="banner hidden" style="margin-top:12px;"></div>
         </div>
         <div class="card">
           <div class="card-head"><h2 class="card-title">🔒 My Private Documents &amp; Sharing Controls</h2></div>
@@ -495,27 +627,31 @@
           <div class="card-head">
             <h2 class="card-title">👤 My Beneficiary Health Profile</h2>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
-              <button class="btn btn-sm" onclick="reopenBotOnboarding()">🤖 Re-run Health Bot Q&amp;A</button>
+              <button class="btn btn-sm" onclick="reopenBotOnboarding()">🤖 Re-run Onboarding Wizard</button>
               <button class="btn btn-primary btn-sm" onclick="saveProfile()">✓ Save Profile</button>
             </div>
           </div>
           <div class="grid-3">
             <div class="field"><label for="pName">Full Name</label><input id="pName" type="text" /></div>
-            <div class="field"><label for="pEmail">Email (Optional)</label><input id="pEmail" type="email" /></div>
+            <div class="field"><label for="pRelation">Relation / Respect Title</label><input id="pRelation" type="text" placeholder="e.g. Amma, Dadaji" /></div>
             <div class="field"><label for="pCity">City</label><input id="pCity" type="text" /></div>
             <div class="field"><label for="pAge">Age (years)</label><input id="pAge" type="number" min="1" max="120" /></div>
             <div class="field"><label for="pHeight">Height (cm)</label><input id="pHeight" type="number" min="40" max="260" /></div>
             <div class="field"><label for="pWeight">Weight (kg)</label><input id="pWeight" type="number" min="10" max="300" step="0.5" /></div>
+            <div class="field"><label for="pBp">Current BP Level</label><input id="pBp" type="text" placeholder="e.g. 128/82 mmHg" /></div>
+            <div class="field"><label for="pSugar">Current Sugar Level</label><input id="pSugar" type="text" placeholder="e.g. 115 mg/dL" /></div>
+            <div class="field"><label for="pEmail">Email (Optional)</label><input id="pEmail" type="email" /></div>
           </div>
           <div class="grid-2">
             <div class="field">
-              <label for="pDisability">Disability / Accessibility Mode</label>
+              <label for="pDisability">Disability / Adaptive Website Mode</label>
               <select id="pDisability">
-                <option value="None">None</option>
-                <option value="Speech-impaired">Speech-impaired</option>
-                <option value="Deaf">Deaf</option>
-                <option value="Low vision">Low vision</option>
-                <option value="Memory problems">Memory problems</option>
+                <option value="None">None (Normal + Voice)</option>
+                <option value="Blind">Blind (Full Voice-Guided Mode)</option>
+                <option value="Deaf">Deaf (Strong Visual Blink Alerts)</option>
+                <option value="Speech-impaired">Mute / Speech-impaired (Big Tap Buttons)</option>
+                <option value="Low vision">Low vision (High Contrast + XL Text)</option>
+                <option value="Memory problems">Memory problems (Calm Slow Voice)</option>
               </select>
             </div>
             <div class="field"><label for="pDisDetails">Disability Details</label><input id="pDisDetails" type="text" /></div>
@@ -533,16 +669,23 @@
   <script src="/static/tour.js"></script>
   <script>
     const TOKEN_KEY = "sahaayak_beneficiary_token";
+    const DEV_TOK_KEY = "sahaayak_ben_device_token";
+    const DEV_PHONE_KEY = "sahaayak_ben_phone";
+    const DEV_NAME_KEY = "sahaayak_ben_name";
+    const MANUAL_LOGOUT_KEY = "sahaayak_ben_manual_logout";
+
     let token = localStorage.getItem(TOKEN_KEY) || "";
-    let lang = "en";
+    let lang = localStorage.getItem("sahaayak_lang") || "en";
+    if (!["en", "te", "hi"].includes(lang)) lang = "en";
     let authMode = "signup";
     let meData = null;
     const inviteToken = new URLSearchParams(location.search).get("invite") || "";
 
-    // Speech & Voice State
+    // Speech & Audio State (Native + Server TTS fallback so Telugu/Hindi ALWAYS work!)
     let cachedVoices = [];
     let recognition = null;
     let isListening = false;
+    let currentAudio = null;
 
     function refreshVoices() {
       if ("speechSynthesis" in window) cachedVoices = window.speechSynthesis.getVoices() || [];
@@ -552,39 +695,70 @@
       window.speechSynthesis.onvoiceschanged = refreshVoices;
     }
 
-    // Conversational Bot State
-    let botStep = 1;
+    // Onboarding State
     let botIsDisabled = false;
     let selectedDisIssues = new Set();
     let selectedHealthFlags = new Set();
-    let selectedAllergies = new Set();
+    let missingReasonMap = {}; // issue -> reason
 
-    const DISABILITY_ISSUES = ["Low vision", "Deaf / Hearing difficulty", "Speech-impaired", "Memory problems", "Mobility / Walking difficulty", "Hand tremor / Arthritis"];
-    const HEALTH_OPTIONS = ["BP (Blood Pressure)", "Sugar (Diabetes)", "Thyroid", "Heart Condition", "High Cholesterol", "Asthma / Breathing", "Arthritis / Joint Pain", "Kidney / Liver", "None of these"];
-    const ALLERGY_OPTIONS = ["No food allergies", "Peanuts / Nuts", "Milk / Dairy", "Gluten / Wheat", "Seafood", "Eggs", "Soy", "Citrus / Spicy"];
+    const DISABILITY_ISSUES = [
+      "Blind (Full Voice Mode)",
+      "Low vision",
+      "Deaf / Hearing difficulty",
+      "Mute / Speech-impaired",
+      "Memory problems",
+      "Mobility / Walking difficulty",
+      "Hand tremor / Arthritis"
+    ];
+    const HEALTH_OPTIONS = [
+      "BP (Blood Pressure)",
+      "Sugar (Diabetes)",
+      "Thyroid",
+      "Heart Condition",
+      "High Cholesterol",
+      "Asthma / Breathing",
+      "Arthritis / Joint Pain",
+      "Kidney / Liver",
+      "None of these"
+    ];
+    const MISSING_REASONS = [
+      "Check-up not done yet",
+      "Lost / misplaced the file",
+      "Report is with doctor or family",
+      "Will upload later"
+    ];
 
-    // FULL NATIVE EN / TE / HI TRANSLATIONS (text + voice spoken in selected language!)
+    // FULL NATIVE EN / TE / HI TRANSLATIONS
     const I18N = {
       en: {
         speechLang: "en-IN",
         voiceMatch: ["en-in", "en-gb", "en-us", "en"],
         hdr: "Beneficiary Portal",
+        respectGreet: (n, rel) => rel ? `Welcome, ${n} (${rel}) 🙏` : `Welcome, ${n} 🙏`,
         greet: n => `Namaste, ${n} 🙏`,
-        welcomeTitle: n => `Namaste, ${n}! Welcome to Sahaayak 🙏`,
-        welcomeSub: "Let's set up your personal care space in 3 easy steps: upload medical reports, answer 4 quick Care Bot questions, and add your own medicines & timings.",
-        defaultPrompt: 'Tap the microphone and say "ayyindi", "ho gaya", or "yes" — or press a button below.',
+        defaultPrompt: 'Did you take your medicine? Press "Yes" or "No" below, or tap the mic and speak in your language!',
         tapSpeak: "Tap & Speak",
         listening: "Listening...",
-        orbHint: 'Say "ayyindi" / "ho gaya" / "yes", "not yet", or ask about your medicines & diet',
-        took: "I took it",
-        notYet: "I did not",
-        tookReply: med => `Well done! ${med} has been logged as taken.`,
-        notYetReply: "Okay, take your time. We will remind you gently later.",
+        orbHint: 'Say "Yes / Taken" or "No / Not yet" — or ask about your medicines',
+        took: "Yes, I took it",
+        notYet: "No, I did not",
+        speakYesNo: '🎙️ Speak "Yes" or "No" in Your Language',
+        tookReply: med => `You chose YES! Well done, you have taken ${med}. It is now recorded.`,
+        notYetReply: med => `You chose NO. You have not taken ${med} yet. Don't worry, I will gently remind you again soon.`,
         feelTitle: "💚 How I Feel",
         good: "Good", okay: "Okay", notWell: "Not well", unwell: "Very unwell",
         callDoc: "Call Doctor", callCp: "Call Care Partner",
         askTitle: "★ Ask About My Records",
-        medsTitle: "💊 My Medicines & Timings",
+        medsTitle: "💊 My Medicines (Grouped by Health Issue)",
+        ob1Title: "🙏 Welcome! Let’s Get to Know You",
+        ob1Q: "Please share your Name, Age, Language, Height, and Weight.",
+        ob1Sub: "We use this to personalize greetings and verify that uploaded medical reports belong to you.",
+        ob2Title: "♿ Physical Disability & Adaptive Interface",
+        ob2Q: "Are you physically disabled, or do you have any difficulty with vision, hearing, speech, memory, or mobility?",
+        ob2Sub: "Sahaayak automatically transforms the website to suit your needs — and real-time voice works in every mode!",
+        ob3Title: "🩺 Your Health Issues & Current Levels",
+        ob3Q: "What health issues do you currently have?",
+        ob3Sub: "Select all that apply so we can request matching medical reports and group your medicines by health issue.",
         feelReplies: {
           Good: "So glad you are feeling good today!",
           Okay: "Thank you for sharing. Take rest and drink enough water.",
@@ -592,15 +766,7 @@
           "Very unwell": "Emergency alert sent to your Doctor and Care Partner right now!",
         },
         langSwitched: "Language switched to English.",
-        micError: "I could not hear your microphone. Please allow mic permission or use the buttons below.",
-        botQ1: n => `Namaste ${n}! Are you physically disabled, or do you have any difficulty with vision, hearing, speech, memory, or mobility?`,
-        botQ1Sub: "This helps Sahaayak adapt screen contrast, buttons, and voice speed for you.",
-        botQ2: "Do you have BP (Blood Pressure), Sugar (Diabetes), or any other health conditions?",
-        botQ2Sub: "Tap all that apply.",
-        botQ3: "Please share your Age, Height (cm), and Weight (kg).",
-        botQ3Sub: "Helps your family Care Partner and doctor during visits.",
-        botQ4: "Are you allergic to any food? Any special diet we should remember?",
-        botQ4Sub: "Tap any food allergies below or type your own.",
+        micError: "Could not hear your microphone. Please allow mic access or use the Yes and No buttons.",
         chips: [
           { label: "💊 My medicines?", q: "What are my medicines?" },
           { label: "🥗 My diet & allergies?", q: "What is my diet and food allergies?" },
@@ -611,22 +777,31 @@
         speechLang: "te-IN",
         voiceMatch: ["te-in", "te", "telugu"],
         hdr: "లబ్ధిదారుని పోర్టల్ (Beneficiary)",
-        greet: n => `నమస్తే, ${n} 🙏`,
-        welcomeTitle: n => `నమస్తే ${n}! సహాయక్‌కు స్వాగతం 🙏`,
-        welcomeSub: "మీ వ్యక్తిగత ఆరోగ్య వివరాలను 3 సులభమైన దశల్లో సెటప్ చేద్దాం: మెడికల్ రిపోర్టులు, 4 చిన్న ప్రశ్నలు, మరియు మీ మందుల సమయాలు.",
-        defaultPrompt: 'మైక్ నొక్కి "అయ్యింది", "తీసుకున్నా" అని చెప్పండి — లేదా క్రింది బటన్ నొక్కండి.',
+        respectGreet: (n, rel) => rel ? `స్వాగతం, ${n} గారు (${rel}) 🙏` : `స్వాగతం, ${n} గారు 🙏`,
+        greet: n => `నమస్తే, ${n} గారు 🙏`,
+        defaultPrompt: 'మీరు మందు వేసుకున్నారా? క్రింద "అవును" లేదా "లేదు" నొక్కండి, లేదా మైక్ నొక్కి తెలుగులో చెప్పండి!',
         tapSpeak: "నొక్కి మాట్లాడండి",
         listening: "వింటున్నాను...",
-        orbHint: '"అయ్యింది" / "తీసుకున్నా" / "ఇంకా లేదు" అని చెప్పండి లేదా మీ మందుల గురించి అడగండి',
-        took: "తీసుకున్నాను",
-        notYet: "ఇంకా లేదు",
-        tookReply: med => `చాలా మంచిది! ${med} తీసుకున్నట్లు నమోదు చేశాను.`,
-        notYetReply: "సరే, కొంచెం తర్వాత మళ్ళీ గుర్తు చేస్తాను.",
+        orbHint: '"అవును / అయ్యింది" లేదా "లేదు / ఇంకా లేదు" అని తెలుగులో చెప్పండి',
+        took: "అవును, తీసుకున్నాను",
+        notYet: "లేదు, ఇంకా లేదు",
+        speakYesNo: '🎙️ తెలుగులో "అవును" లేదా "లేదు" అని చెప్పండి',
+        tookReply: med => `మీరు అవును అని ఎంచుకున్నారు! చాలా మంచిది, ${med} తీసుకున్నట్లు నమోదు చేశాను.`,
+        notYetReply: med => `మీరు లేదు అని ఎంచుకున్నారు. ${med} ఇంకా తీసుకోలేదు. కొంచెం తర్వాత మళ్ళీ గుర్తు చేస్తాను.`,
         feelTitle: "💚 ఈరోజు ఎలా ఉన్నారు?",
         good: "బాగున్నాను", okay: "పర్వాలేదు", notWell: "బాగోలేదు", unwell: "చాలా ఇబ్బంది",
         callDoc: "డాక్టర్‌కు కాల్", callCp: "కేర్ పార్టనర్‌కు కాల్",
         askTitle: "★ నా రికార్డులు అడగండి",
-        medsTitle: "💊 నా మందులు & సమయాలు",
+        medsTitle: "💊 నా మందులు (ఆరోగ్య సమస్యల వారీగా)",
+        ob1Title: "🙏 స్వాగతం! మీ వివరాలు తెలియజేయండి",
+        ob1Q: "దయచేసి మీ పేరు, వయస్సు, భాష, ఎత్తు మరియు బరువు తెలియజేయండి.",
+        ob1Sub: "మీ రిపోర్టులు మీవేనని AI ద్వారా నిర్ధారించడానికి ఇది సహాయపడుతుంది.",
+        ob2Title: "♿ శారీరక వైకల్యం & సౌకర్యవంతమైన మోడ్",
+        ob2Q: "మీకు శారీరక వైకల్యం లేదా చూపు, వినికిడి, మాట లేదా జ్ఞాపకశక్తి సమస్యలు ఏమైనా ఉన్నాయా?",
+        ob2Sub: "మీ అవసరానికి తగ్గట్లు వెబ్‌సైట్ స్టైల్ మారుతుంది — మరియు వాయిస్ ఎప్పుడూ అందుబాటులో ఉంటుంది!",
+        ob3Title: "🩺 మీ ఆరోగ్య సమస్యలు & ప్రస్తుత వివరాలు",
+        ob3Q: "మీకు ప్రస్తుతం ఏ ఆరోగ్య సమస్యలు ఉన్నాయి?",
+        ob3Sub: "మీ సమస్యలను ఎంచుకోండి, దానికి తగిన రిపోర్టులు మరియు మందుల గ్రూపులు సెట్ చేస్తాము.",
         feelReplies: {
           Good: "మీరు బాగున్నారని వినడం చాలా సంతోషంగా ఉంది!",
           Okay: "తెలియజేసినందుకు ధన్యవాదాలు. విశ్రాంతి తీసుకోండి, నీళ్ళు తాగండి.",
@@ -635,14 +810,6 @@
         },
         langSwitched: "తెలుగు భాష ఎంచుకోబడింది.",
         micError: "మైక్రోఫోన్ వినబడలేదు. దయచేసి మైక్ అనుమతి ఇవ్వండి లేదా బటన్లు వాడండి.",
-        botQ1: n => `నమస్తే ${n}! మీకు శారీరక వైకల్యం లేదా చూపు, వినికిడి, మాట లేదా జ్ఞాపకశక్తి సమస్యలు ఏమైనా ఉన్నాయా?`,
-        botQ1Sub: "దీని ద్వారా మీకు అనుకూలంగా బటన్లు మరియు వాయిస్ సెట్ చేస్తాము.",
-        botQ2: "మీకు బిపి, షుగర్ లేదా ఇతర ఆరోగ్య సమస్యలు ఏమైనా ఉన్నాయా?",
-        botQ2Sub: "మీకు ఉన్న సమస్యలను ఎంచుకోండి.",
-        botQ3: "మీ వయస్సు, ఎత్తు (సెం.మీ) మరియు బరువు (కిలోలు) తెలియజేయండి.",
-        botQ3Sub: "డాక్టర్ విజిట్ సమయంలో ఇది సహాయపడుతుంది.",
-        botQ4: "మీకు ఏ ఆహారం పడదు (అలర్జీ)? ఏదైనా ప్రత్యేక ఆహార నియమాలు ఉన్నాయా?",
-        botQ4Sub: "క్రింది ఆప్షన్లను ఎంచుకోండి లేదా టైప్ చేయండి.",
         chips: [
           { label: "💊 నా మందులు ఏమిటి?", q: "నా మందులు ఏమిటి" },
           { label: "🥗 నా ఆహారం & అలర్జీ?", q: "నా ఆహారం మరియు అలర్జీ" },
@@ -653,22 +820,31 @@
         speechLang: "hi-IN",
         voiceMatch: ["hi-in", "hi", "hindi"],
         hdr: "लाभार्थी पोर्टल (Beneficiary)",
-        greet: n => `नमस्ते, ${n} 🙏`,
-        welcomeTitle: n => `नमस्ते ${n}! सहायक में आपका स्वागत है 🙏`,
-        welcomeSub: "आइए 3 आसान चरणों में आपका स्वास्थ्य प्रोफ़ाइल सेट करें: मेडिकल रिपोर्ट अपलोड करें, 4 आसान सवालों के जवाब दें और अपनी दवाइयाँ जोड़ें।",
-        defaultPrompt: 'माइक दबाकर "हो गया" या "ले ली" बोलें — या नीचे दिया गया बटन दबाएं।',
+        respectGreet: (n, rel) => rel ? `स्वागत है, ${n} जी (${rel}) 🙏` : `स्वागत है, ${n} जी 🙏`,
+        greet: n => `नमस्ते, ${n} जी 🙏`,
+        defaultPrompt: 'क्या आपने दवाई ले ली? नीचे "हाँ" या "नहीं" दबाएं, या माइक दबाकर हिंदी में बोलें!',
         tapSpeak: "दबाकर बोलें",
         listening: "सुन रहा हूँ...",
-        orbHint: '"हो गया" / "ले ली" / "हाँ" / "नहीं" बोलें या अपनी दवाइयों के बारे में पूछें',
-        took: "ले ली है",
-        notYet: "अभी नहीं",
-        tookReply: med => `बहुत अच्छा! ${med} लेने की जानकारी दर्ज हो गई है।`,
-        notYetReply: "ठीक है, थोड़ी देर में फिर से याद दिलाऊंगा।",
+        orbHint: '"हाँ / हो गया / ले ली" या "नहीं / अभी नहीं" हिंदी में बोलें',
+        took: "हाँ, ले ली है",
+        notYet: "नहीं, अभी नहीं",
+        speakYesNo: '🎙️ हिंदी में "हाँ" या "नहीं" बोलें',
+        tookReply: med => `आपने हाँ चुना है! बहुत अच्छा, ${med} लेने की जानकारी दर्ज हो गई है।`,
+        notYetReply: med => `आपने नहीं चुना है। आपने अभी ${med} नहीं ली है। मैं थोड़ी देर में फिर से याद दिलाऊंगा।`,
         feelTitle: "💚 आज तबीयत कैसी है?",
         good: "अच्छी", okay: "ठीक है", notWell: "ठीक नहीं", unwell: "बहुत खराब",
         callDoc: "डॉक्टर को कॉल", callCp: "केयर पार्टनर को कॉल",
         askTitle: "★ मेरे रिकॉर्ड से पूछें",
-        medsTitle: "💊 मेरी दवाइयाँ और समय",
+        medsTitle: "💊 मेरी दवाइयाँ (बीमारी के अनुसार समूह)",
+        ob1Title: "🙏 स्वागत है! आइए आपके बारे में जानें",
+        ob1Q: "कृपया अपना नाम, उम्र, भाषा, लंबाई और वज़न बताएं।",
+        ob1Sub: "इससे हम सम्मानजनक स्वागत करते हैं और AI जांचता है कि रिपोर्ट आपकी ही है।",
+        ob2Title: "♿ शारीरिक अक्षमता और सुविधा मोड",
+        ob2Q: "क्या आपको कोई शारीरिक अक्षमता या देखने, सुनने, बोलने या चलने में कोई परेशानी है?",
+        ob2Sub: "सहायक आपकी सुविधा के अनुसार वेबसाइट को बदल देता है — और आवाज़ हर मोड में उपलब्ध है!",
+        ob3Title: "🩺 आपकी स्वास्थ्य समस्याएं और वर्तमान स्तर",
+        ob3Q: "आपको वर्तमान में कौन-सी स्वास्थ्य समस्याएं हैं?",
+        ob3Sub: "सभी समस्याएं चुनें ताकि हम उनके अनुसार रिपोर्ट और दवाइयों के समूह बना सकें।",
         feelReplies: {
           Good: "यह जानकर बहुत अच्छा लगा कि आपकी तबीयत अच्छी है!",
           Okay: "बताने के लिए धन्यवाद। आराम करें और पर्याप्त पानी पिएं।",
@@ -677,14 +853,6 @@
         },
         langSwitched: "हिंदी भाषा चुन ली गई है।",
         micError: "माइक्रोफ़ोन की आवाज़ नहीं सुनाई दी। कृपया माइक अनुमति दें या नीचे के बटन दबाएं।",
-        botQ1: n => `नमस्ते ${n}! क्या आपको कोई शारीरिक अक्षमता या देखने, सुनने, बोलने या चलने में कोई परेशानी है?`,
-        botQ1Sub: "इससे सहायक आपके लिए स्क्रीन और आवाज़ को आसान बना सकेगा।",
-        botQ2: "क्या आपको बीपी (ब्लड प्रेशर), शुगर (डायबिटीज) या कोई अन्य स्वास्थ्य समस्या है?",
-        botQ2Sub: "जो लागू हों उन्हें चुनें।",
-        botQ3: "कृपया अपनी उम्र, लंबाई (सेमी) और वज़न (किलो) बताएं।",
-        botQ3Sub: "डॉक्टर की विजिट के समय यह जानकारी मदद करती है।",
-        botQ4: "क्या आपको किसी खाने से एलर्जी है? कोई खास आहार नियम?",
-        botQ4Sub: "नीचे विकल्प चुनें या लिखें।",
         chips: [
           { label: "💊 मेरी दवाइयाँ?", q: "मेरी दवाई" },
           { label: "🥗 मेरा खाना और एलर्जी?", q: "मेरा खाना और एलर्जी" },
@@ -693,8 +861,8 @@
       },
     };
 
-    const YES_WORDS = ["ayyindi", "ayindi", "అయ్యింది", "ho gaya", "hogaya", "हो गया", "done", "yes", "haan", "हाँ", "avunu", "అవును", "teesukunna", "తీసుకున్నా", "le li", "ले ली", "took", "taken"];
-    const NO_WORDS = ["inka kaledu", "kaledu", "kaadu", "లేదు", "nahi", "nahin", "नहीं", "no", "not yet", "did not"];
+    const YES_WORDS = ["ayyindi", "ayindi", "అయ్యింది", "avunu", "అవును", "teesukunna", "తీసుకున్నా", "ho gaya", "hogaya", "हो गया", "haan", "हाँ", "han", "le li", "ले ली", "done", "yes", "took", "taken", "yeah", "yep"];
+    const NO_WORDS = ["inka kaledu", "kaledu", "kaadu", "లేదు", "కాదు", "nahi", "nahin", "नहीं", "na", "no", "not yet", "did not", "didn't"];
     const EMERGENCY_WORDS = ["chest pain", "cannot breathe", "can't breathe", "fell down", "fainted", "saans", "chhati", "gundenoppi", "padipoya", "very unwell", "emergency", "help me"];
 
     function matchesAny(text, list) {
@@ -708,47 +876,119 @@
       });
     }
 
-    // CHROME-SAFE MULTILINGUAL TEXT-TO-SPEECH (picks native en-IN / te-IN / hi-IN voice)
+    // RELIABLE MULTILINGUAL TTS (Uses native OS voice if available, else /api/tts server audio so Telugu & Hindi ALWAYS speak!)
     function speakText(text) {
-      if (!text || !("speechSynthesis" in window)) return;
-      if (meData?.profile?.disability_category === "Deaf") return;
+      if (!text) return;
+      triggerDeafVisualFlash(text);
+
+      // Stop any currently playing audio or speech
+      if (currentAudio) { try { currentAudio.pause(); } catch (_) {} currentAudio = null; }
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+
+      const orb = document.getElementById("voiceOrb");
+      const t = I18N[lang] || I18N.en;
       refreshVoices();
 
-      const t = I18N[lang] || I18N.en;
-      const synth = window.speechSynthesis;
-      synth.cancel();
-      try { synth.resume(); } catch (_) {}
-
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = t.speechLang;
-      u.rate = meData?.profile?.disability_category === "Memory problems" ? 0.8 : 0.94;
-      u.volume = 1.0;
-
-      // Pick best matching native voice for chosen language
       let matched = null;
       for (const key of t.voiceMatch) {
         matched = cachedVoices.find(v => (v.lang || "").toLowerCase().includes(key) || (v.name || "").toLowerCase().includes(key));
         if (matched) break;
       }
-      const warn = document.getElementById("voiceWarnBanner");
-      if (matched) {
-        u.voice = matched;
-        if (warn) warn.classList.add("hidden");
-      } else if (lang !== "en" && cachedVoices.length > 0 && warn) {
-        warn.textContent = `ℹ️ Your Windows PC does not have a ${lang === "te" ? "Telugu (te-IN)" : "Hindi (hi-IN)"} OS voice pack installed yet. Install it in Windows Settings → Time & Language → Speech for native ${lang === "te" ? "Telugu" : "Hindi"} pronunciation (Chrome online voices also work automatically when available).`;
-        warn.classList.remove("hidden");
+
+      // If non-English (Telugu/Hindi) has no installed OS voice, use /api/tts server audio!
+      if (!matched && lang !== "en") {
+        const audio = new Audio(`/api/tts?lang=${encodeURIComponent(lang)}&text=${encodeURIComponent(text.slice(0, 220))}`);
+        currentAudio = audio;
+        audio.onplay = () => orb && orb.classList.add("speaking");
+        audio.onended = () => orb && orb.classList.remove("speaking");
+        audio.onerror = () => {
+          orb && orb.classList.remove("speaking");
+          // Fallback to browser synthesis
+          if ("speechSynthesis" in window) {
+            const u = new SpeechSynthesisUtterance(text);
+            u.lang = t.speechLang;
+            window.speechSynthesis.speak(u);
+          }
+        };
+        audio.play().catch(() => {});
+        return;
       }
 
-      const orb = document.getElementById("voiceOrb");
+      if (!("speechSynthesis" in window)) return;
+      const synth = window.speechSynthesis;
+      try { synth.resume(); } catch (_) {}
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = t.speechLang;
+      u.rate = meData?.profile?.disability_category === "Memory problems" ? 0.8 : 0.94;
+      u.volume = 1.0;
+      if (matched) u.voice = matched;
       u.onstart = () => orb && orb.classList.add("speaking");
       u.onend = () => orb && orb.classList.remove("speaking");
       u.onerror = () => orb && orb.classList.remove("speaking");
-
-      setTimeout(() => { try { synth.speak(u); } catch (_) {} }, 60);
+      setTimeout(() => { try { synth.speak(u); } catch (_) {} }, 50);
     }
 
-    function speakCurrentPrompt() {
-      speakText(document.getElementById("benPrompt").textContent);
+    function triggerDeafVisualFlash(msg) {
+      if (document.documentElement.getAttribute("data-disability") !== "deaf") return;
+      const b = document.getElementById("deafBlinkBanner");
+      if (!b) return;
+      b.textContent = `🔔 ALERT: ${msg}`;
+      b.classList.remove("deaf-flash-active");
+      void b.offsetWidth;
+      b.classList.add("deaf-flash-active");
+    }
+
+    function applyAdaptiveDisabilityMode(cat, details) {
+      const d = (details || "").toLowerCase();
+      let mode = "none";
+      let desc = "";
+      if (cat === "Blind" || d.includes("blind")) {
+        mode = "blind";
+        document.documentElement.setAttribute("data-theme", "high-contrast");
+        desc = "🎙️ Blind / Full Voice Mode Active: Every prompt is read aloud automatically. Press SPACEBAR or tap the big Voice Orb anytime to speak.";
+      } else if (cat === "Deaf" || d.includes("deaf") || d.includes("hearing")) {
+        mode = "deaf";
+        desc = "🔔 Deaf Visual Blink Mode Active: All alerts, medicine prompts, and confirmations flash with high-visibility visual signals.";
+      } else if (cat === "Speech-impaired" || d.includes("mute") || d.includes("dumb") || d.includes("speech")) {
+        mode = "speech";
+        desc = "✋ Button-First Mode Active: Extra-large tap buttons are prioritized so you never need to speak, while voice reading stays available.";
+      } else if (cat === "Low vision" || d.includes("low vision")) {
+        mode = "low-vision";
+        document.documentElement.setAttribute("data-theme", "high-contrast");
+        desc = "🔎 Low Vision Mode Active: High-contrast dark theme and extra-large text enabled automatically.";
+      } else if (cat === "Memory problems") {
+        mode = "memory";
+        desc = "🧠 Calm Memory Mode Active: Clear step-by-step prompts with slower, gentle voice speed.";
+      }
+      document.documentElement.setAttribute("data-disability", mode);
+      const banner = document.getElementById("adaptiveModeBanner");
+      if (banner) {
+        if (desc) { banner.textContent = desc; banner.classList.remove("hidden"); }
+        else { banner.classList.add("hidden"); }
+      }
+    }
+
+    // Spacebar shortcut for Blind Voice Mode
+    document.addEventListener("keydown", e => {
+      if (e.code === "Space" && document.documentElement.getAttribute("data-disability") === "blind" && !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) {
+        e.preventDefault();
+        startVoiceListening();
+      }
+    });
+
+    function speakCurrentPrompt() { speakText(document.getElementById("benPrompt").textContent); }
+
+    function announceSelectedMed() {
+      const sel = document.getElementById("medSelect");
+      const medObj = (meData?.medicines || []).find(m => m.id === sel.value);
+      if (!medObj) return;
+      const q = lang === "te"
+        ? `మీరు ${medObj.name} వేసుకున్నారా?`
+        : lang === "hi"
+        ? `क्या आपने ${medObj.name} ले ली है?`
+        : `Did you take ${medObj.name}?`;
+      document.getElementById("benPrompt").textContent = q;
+      speakText(q);
     }
 
     function startVoiceListening() {
@@ -761,7 +1001,6 @@
         return;
       }
       if (isListening && recognition) { recognition.stop(); return; }
-
       try {
         recognition = new SR();
         recognition.lang = I18N[lang].speechLang;
@@ -769,25 +1008,10 @@
         recognition.maxAlternatives = 1;
         const orb = document.getElementById("voiceOrb");
         const lbl = document.getElementById("orbLabel");
-
-        recognition.onstart = () => {
-          isListening = true;
-          orb.classList.add("listening");
-          lbl.textContent = I18N[lang].listening;
-        };
-        recognition.onresult = e => {
-          const transcript = (e.results[0][0].transcript || "").trim();
-          handleVoiceUtterance(transcript);
-        };
-        recognition.onerror = () => {
-          document.getElementById("benPrompt").textContent = I18N[lang].micError;
-          document.getElementById("kbdVoiceDrawer").open = true;
-        };
-        recognition.onend = () => {
-          isListening = false;
-          orb.classList.remove("listening");
-          lbl.textContent = I18N[lang].tapSpeak;
-        };
+        recognition.onstart = () => { isListening = true; orb.classList.add("listening"); lbl.textContent = I18N[lang].listening; };
+        recognition.onresult = e => { handleVoiceUtterance((e.results[0][0].transcript || "").trim()); };
+        recognition.onerror = () => { document.getElementById("benPrompt").textContent = I18N[lang].micError; document.getElementById("kbdVoiceDrawer").open = true; };
+        recognition.onend = () => { isListening = false; orb.classList.remove("listening"); lbl.textContent = I18N[lang].tapSpeak; };
         recognition.start();
       } catch (_) {
         document.getElementById("kbdVoiceDrawer").open = true;
@@ -806,19 +1030,9 @@
       const pill = document.getElementById("heardPill");
       pill.textContent = `I heard: "${transcript}"`;
       pill.classList.add("visible");
-
-      if (matchesAny(transcript, EMERGENCY_WORDS)) {
-        await logFeeling("Very unwell", transcript);
-        return;
-      }
-      if (matchesAny(transcript, YES_WORDS)) {
-        await logDose("taken", transcript);
-        return;
-      }
-      if (matchesAny(transcript, NO_WORDS)) {
-        await logDose("not_yet", transcript);
-        return;
-      }
+      if (matchesAny(transcript, EMERGENCY_WORDS)) { await logFeeling("Very unwell", transcript); return; }
+      if (matchesAny(transcript, YES_WORDS)) { await logDose("taken", transcript); return; }
+      if (matchesAny(transcript, NO_WORDS)) { await logDose("not_yet", transcript); return; }
       await askMyRecords(transcript);
     }
 
@@ -831,7 +1045,9 @@
     function cycleTheme() {
       const order = ["warm", "high-contrast", "deuteranopia"];
       const cur = document.documentElement.getAttribute("data-theme") || "warm";
-      document.documentElement.setAttribute("data-theme", order[(order.indexOf(cur) + 1) % order.length]);
+      const next = order[(order.indexOf(cur) + 1) % order.length];
+      document.documentElement.setAttribute("data-theme", next);
+      localStorage.setItem("sahaayak_theme", next);
     }
 
     function applyTranslations() {
@@ -839,12 +1055,12 @@
       const name = meData?.profile?.full_name || "Friend";
       document.getElementById("hdrSub").textContent = t.hdr;
       document.getElementById("benGreeting").textContent = t.greet(name);
-      document.getElementById("welcomeNameTitle").textContent = t.welcomeTitle(name);
-      document.getElementById("welcomeSubText").textContent = t.welcomeSub;
       document.getElementById("orbLabel").textContent = isListening ? t.listening : t.tapSpeak;
       document.getElementById("orbHint").textContent = t.orbHint;
       document.getElementById("tTook").textContent = t.took;
       document.getElementById("tNot").textContent = t.notYet;
+      const btnSyn = document.getElementById("btnSpeakYesNo");
+      if (btnSyn) btnSyn.textContent = t.speakYesNo;
       document.getElementById("tFeelTitle").textContent = t.feelTitle;
       document.getElementById("fGood").textContent = t.good;
       document.getElementById("fOkay").textContent = t.okay;
@@ -854,16 +1070,17 @@
       document.getElementById("bCallCp").textContent = t.callCp;
       document.getElementById("tAskTitle").textContent = t.askTitle;
       document.getElementById("tMedsTitle").textContent = t.medsTitle;
-
-      // Bot questions translated
-      document.getElementById("botQ1Text").textContent = t.botQ1(name);
-      document.getElementById("botQ1Sub").textContent = t.botQ1Sub;
-      document.getElementById("botQ2Text").textContent = t.botQ2;
-      document.getElementById("botQ2Sub").textContent = t.botQ2Sub;
-      document.getElementById("botQ3Text").textContent = t.botQ3;
-      document.getElementById("botQ3Sub").textContent = t.botQ3Sub;
-      document.getElementById("botQ4Text").textContent = t.botQ4;
-      document.getElementById("botQ4Sub").textContent = t.botQ4Sub;
+      document.getElementById("ob1Title").textContent = t.ob1Title;
+      document.getElementById("ob1Q").textContent = t.ob1Q;
+      document.getElementById("ob1Sub").textContent = t.ob1Sub;
+      document.getElementById("ob2Title").textContent = t.ob2Title;
+      document.getElementById("ob2Q").textContent = t.ob2Q;
+      document.getElementById("ob2Sub").textContent = t.ob2Sub;
+      document.getElementById("ob3Title").textContent = t.ob3Title;
+      document.getElementById("ob3Q").textContent = t.ob3Q;
+      document.getElementById("ob3Sub").textContent = t.ob3Sub;
+      const obLang = document.getElementById("obLang");
+      if (obLang) obLang.value = lang;
 
       document.getElementById("askQuickChips").innerHTML = t.chips
         .map(c => `<button class="btn btn-sm" onclick="askMyRecords('${c.q.replace(/'/g, "\\'")}')">${c.label}</button>`)
@@ -871,7 +1088,9 @@
     }
 
     function setLang(l, userClicked = false) {
+      if (!I18N[l]) return;
       lang = l;
+      localStorage.setItem("sahaayak_lang", l);
       document.querySelectorAll(".lang-btn").forEach(b => b.classList.toggle("active", b.dataset.lang === l));
       applyTranslations();
       if (userClicked) {
@@ -888,9 +1107,9 @@
       document.getElementById("wrapEmail").classList.toggle("hidden", mode !== "signup");
       document.getElementById("authTitle").textContent = mode === "signup" ? "Create Beneficiary Account" : "Beneficiary Sign In";
       document.getElementById("authSub").textContent = mode === "signup"
-        ? "Enter your Name and Phone Number. Email is completely optional."
-        : "Enter your registered Mobile Number to receive a 6-digit OTP.";
-      document.getElementById("sendOtpBtn").textContent = mode === "signup" ? "Create Account & Send OTP →" : "Send 6-Digit OTP →";
+        ? "Enter your Name and Mobile Number. Verify OTP once and we remember your device!"
+        : "Enter your Mobile Number — remembered devices sign in directly without OTP.";
+      document.getElementById("sendOtpBtn").textContent = mode === "signup" ? "Create Account & Send OTP →" : "Continue →";
       document.getElementById("authError").classList.add("hidden");
       document.getElementById("devOtpBanner").classList.add("hidden");
       resetPhoneStep();
@@ -910,26 +1129,40 @@
       if (opts.json !== undefined) { headers["Content-Type"] = "application/json"; opts.body = JSON.stringify(opts.json); }
       const res = await fetch(url, { method: opts.method || "GET", headers, body: opts.body });
       const data = await res.json().catch(() => ({}));
-      if (res.status === 401 && token) { localStorage.removeItem(TOKEN_KEY); token = ""; showAuth(); }
+      if (res.status === 401 && token && !url.includes("/auth/")) { localStorage.removeItem(TOKEN_KEY); token = ""; showAuth(); }
       if (!res.ok) throw new Error(data.detail || `Request failed (${res.status})`);
       return data;
     }
 
     const otpInputs = Array.from(document.querySelectorAll(".otp-digit"));
     otpInputs.forEach((inp, idx) => {
-      inp.addEventListener("input", () => {
-        inp.value = inp.value.replace(/\D/g, "").slice(0, 1);
-        if (inp.value && idx < otpInputs.length - 1) otpInputs[idx + 1].focus();
-      });
-      inp.addEventListener("keydown", e => {
-        if (e.key === "Backspace" && !inp.value && idx > 0) otpInputs[idx - 1].focus();
-        if (e.key === "Enter") verifyOtp();
-      });
+      inp.addEventListener("input", () => { inp.value = inp.value.replace(/\D/g, "").slice(0, 1); if (inp.value && idx < otpInputs.length - 1) otpInputs[idx + 1].focus(); });
+      inp.addEventListener("keydown", e => { if (e.key === "Backspace" && !inp.value && idx > 0) otpInputs[idx - 1].focus(); if (e.key === "Enter") verifyOtp(); });
       inp.addEventListener("paste", e => {
         const digits = (e.clipboardData.getData("text") || "").replace(/\D/g, "").slice(0, 6);
         if (digits.length === 6) { e.preventDefault(); digits.split("").forEach((d, i) => otpInputs[i].value = d); otpInputs[5].focus(); }
       });
     });
+
+    async function loginWithRememberedDevice(phoneOverride = null) {
+      const devTok = localStorage.getItem(DEV_TOK_KEY);
+      const savedPhone = phoneOverride || localStorage.getItem(DEV_PHONE_KEY);
+      if (!devTok || !savedPhone) return false;
+      try {
+        const res = await api("/api/auth/beneficiary/device-login", {
+          method: "POST",
+          json: { phone: savedPhone, device_token: devTok },
+        });
+        token = res.access_token;
+        localStorage.setItem(TOKEN_KEY, token);
+        localStorage.removeItem(MANUAL_LOGOUT_KEY);
+        await bootPortal();
+        return true;
+      } catch (_) {
+        localStorage.removeItem(DEV_TOK_KEY);
+        return false;
+      }
+    }
 
     async function requestOtp() {
       const err = document.getElementById("authError"); err.classList.add("hidden");
@@ -938,6 +1171,17 @@
       const email = document.getElementById("emailInput").value.trim();
       if (authMode === "signup" && !name) { err.textContent = "Please enter your full name."; err.classList.remove("hidden"); return; }
       if (!phone) { err.textContent = "Please enter your mobile number."; err.classList.remove("hidden"); return; }
+
+      // If signing in on a remembered device with the same phone, skip OTP completely!
+      if (authMode === "login" && localStorage.getItem(DEV_TOK_KEY)) {
+        const cleanInput = phone.replace(/\D/g, "").slice(-10);
+        const cleanSaved = (localStorage.getItem(DEV_PHONE_KEY) || "").replace(/\D/g, "").slice(-10);
+        if (cleanInput && cleanInput === cleanSaved) {
+          const ok = await loginWithRememberedDevice(phone);
+          if (ok) return;
+        }
+      }
+
       try {
         const res = await api("/api/auth/beneficiary/request-otp", {
           method: "POST",
@@ -951,7 +1195,7 @@
           b.textContent = `✓ SMS OTP sent to ${res.phone}. Please check your phone.`;
           b.className = "banner banner-ok"; b.classList.remove("hidden"); otpInputs[0].focus();
         } else if (res.dev_otp) {
-          b.textContent = `Dev Mode (add Twilio keys in root .env for real SMS): Test OTP is ${res.dev_otp}`;
+          b.textContent = `Dev Mode: Test OTP is ${res.dev_otp}`;
           b.className = "banner banner-info"; b.classList.remove("hidden");
           res.dev_otp.split("").forEach((d, i) => { if (otpInputs[i]) otpInputs[i].value = d; });
         }
@@ -974,13 +1218,22 @@
         });
         token = res.access_token;
         localStorage.setItem(TOKEN_KEY, token);
+        localStorage.removeItem(MANUAL_LOGOUT_KEY);
+        if (res.device_token) {
+          localStorage.setItem(DEV_TOK_KEY, res.device_token);
+          localStorage.setItem(DEV_PHONE_KEY, res.user?.phone || document.getElementById("phoneInput").value.trim());
+          localStorage.setItem(DEV_NAME_KEY, res.user?.full_name || "Beneficiary");
+        }
         await bootPortal();
       } catch (e) { err.textContent = e.message; err.classList.remove("hidden"); }
     }
 
     async function logout() {
       try { await api("/api/auth/logout", { method: "POST" }); } catch (_) {}
-      localStorage.removeItem(TOKEN_KEY); token = ""; showAuth();
+      localStorage.removeItem(TOKEN_KEY);
+      localStorage.setItem(MANUAL_LOGOUT_KEY, "1");
+      token = "";
+      showAuth();
     }
 
     function showAuth() {
@@ -990,11 +1243,21 @@
       document.getElementById("btnLogout").classList.add("hidden");
       document.getElementById("btnTour").classList.add("hidden");
       document.getElementById("topPortalNav").classList.remove("hidden");
+      const devTok = localStorage.getItem(DEV_TOK_KEY);
+      const devPhone = localStorage.getItem(DEV_PHONE_KEY);
+      const devName = localStorage.getItem(DEV_NAME_KEY);
+      const box = document.getElementById("rememberedDeviceBox");
+      if (devTok && devPhone) {
+        document.getElementById("rememberedDeviceText").textContent = `✓ Remembered Device: ${devName || "Beneficiary"} (${devPhone})`;
+        box.classList.remove("hidden");
+      } else {
+        box.classList.add("hidden");
+      }
       if (window.SahaayakTour) SahaayakTour.stop();
     }
 
     /* =====================================================================
-       4-STEP ONBOARDING: WELCOME -> REPORTS -> BOT Q&A -> YOUR MEDICINES
+       5-STEP ONBOARDING WIZARD
        ===================================================================== */
     function renderChipGroup(elId, options, selectedSet, exclusiveLabel = null) {
       document.getElementById(elId).innerHTML = options.map(opt => {
@@ -1004,8 +1267,8 @@
     }
 
     function toggleChip(elId, val, exclusiveLabel) {
-      const set = elId === "disIssueChips" ? selectedDisIssues : (elId === "healthChips" ? selectedHealthFlags : selectedAllergies);
-      const opts = elId === "disIssueChips" ? DISABILITY_ISSUES : (elId === "healthChips" ? HEALTH_OPTIONS : ALLERGY_OPTIONS);
+      const set = elId === "disIssueChips" ? selectedDisIssues : selectedHealthFlags;
+      const opts = elId === "disIssueChips" ? DISABILITY_ISSUES : HEALTH_OPTIONS;
       if (exclusiveLabel && val === exclusiveLabel) { set.clear(); set.add(val); }
       else { if (exclusiveLabel) set.delete(exclusiveLabel); if (set.has(val)) set.delete(val); else set.add(val); }
       renderChipGroup(elId, opts, set, exclusiveLabel);
@@ -1019,17 +1282,24 @@
     }
 
     function updateBmiPreview() {
-      const h = parseFloat(document.getElementById("botHeight").value);
-      const w = parseFloat(document.getElementById("botWeight").value);
+      const h = parseFloat(document.getElementById("obHeight").value);
+      const w = parseFloat(document.getElementById("obWeight").value);
       const box = document.getElementById("bmiPreview");
       if (h >= 80 && w >= 15) {
         const bmi = (w / ((h / 100) ** 2)).toFixed(1);
-        box.textContent = `Height: ${h} cm · Weight: ${w} kg · BMI: ${bmi} (informational only).`;
+        box.textContent = `Height: ${h} cm · Weight: ${w} kg · BMI: ${bmi}`;
         box.classList.remove("hidden");
       } else { box.classList.add("hidden"); }
     }
 
-    function openOnboarding(startStep = "welcome") {
+    function speakObStep(n) {
+      const t = I18N[lang] || I18N.en;
+      if (n === 1) speakText(t.ob1Q);
+      if (n === 2) speakText(t.ob2Q);
+      if (n === 3) speakText(t.ob3Q);
+    }
+
+    function openOnboarding(startStep = "profile") {
       document.getElementById("authSection").classList.add("hidden");
       document.getElementById("portalSection").classList.add("hidden");
       document.getElementById("onboardingSection").classList.remove("hidden");
@@ -1039,119 +1309,238 @@
 
       const p = meData.profile;
       applyTranslations();
+      document.getElementById("obName").value = p.full_name || "";
+      document.getElementById("obAge").value = p.age || "";
+      document.getElementById("obLang").value = p.language || lang;
+      document.getElementById("obHeight").value = p.height_cm || "";
+      document.getElementById("obWeight").value = p.weight_kg || "";
+      document.getElementById("obRelation").value = p.relation_honorific || "";
+      updateBmiPreview();
+
       botIsDisabled = !!p.is_disabled || (p.disability_category && p.disability_category !== "None");
       setDisabled(botIsDisabled);
       selectedDisIssues = new Set();
-      if (p.disability_category && p.disability_category !== "None") selectedDisIssues.add(p.disability_category);
+      if (p.disability_category === "Blind") selectedDisIssues.add("Blind (Full Voice Mode)");
+      else if (p.disability_category === "Deaf") selectedDisIssues.add("Deaf / Hearing difficulty");
+      else if (p.disability_category === "Speech-impaired") selectedDisIssues.add("Mute / Speech-impaired");
+      else if (p.disability_category && p.disability_category !== "None") selectedDisIssues.add(p.disability_category);
+      document.getElementById("botDisDetails").value = p.disability_details || "";
+
       selectedHealthFlags = new Set(p.health_flags || []);
-      selectedAllergies = new Set();
-      ALLERGY_OPTIONS.forEach(a => { if ((p.food_allergies || "").includes(a)) selectedAllergies.add(a); });
+      document.getElementById("obCurrentBp").value = p.current_bp || "";
+      document.getElementById("obCurrentSugar").value = p.current_sugar || "";
+      document.getElementById("botAllergyOther").value = p.food_allergies || "";
+      document.getElementById("botDiet").value = p.diet || "";
+
+      missingReasonMap = {};
+      (p.missing_reports || []).forEach(r => { if (r.issue) missingReasonMap[r.issue] = r.reason; });
 
       renderChipGroup("disIssueChips", DISABILITY_ISSUES, selectedDisIssues, null);
       renderChipGroup("healthChips", HEALTH_OPTIONS, selectedHealthFlags, "None of these");
-      renderChipGroup("allergyChips", ALLERGY_OPTIONS, selectedAllergies, "No food allergies");
-
-      document.getElementById("botDisDetails").value = p.disability_details || "";
-      document.getElementById("botAge").value = p.age || "";
-      document.getElementById("botHeight").value = p.height_cm || "";
-      document.getElementById("botWeight").value = p.weight_kg || "";
-      document.getElementById("botDiet").value = p.diet || "";
-      updateBmiPreview();
 
       goObStep(startStep);
     }
 
-    function reopenBotOnboarding() { openOnboarding("bot"); }
+    function reopenBotOnboarding() { openOnboarding("profile"); }
 
     function goObStep(step) {
-      ["welcome", "reports", "bot", "meds"].forEach(s => document.getElementById(`ob-${s}`).classList.toggle("hidden", s !== step));
-      const idx = { welcome: 1, reports: 2, bot: 3, meds: 4 }[step];
-      [1, 2, 3, 4].forEach(n => {
+      ["profile", "disability", "health", "reports", "meds"].forEach(s => document.getElementById(`ob-${s}`).classList.toggle("hidden", s !== step));
+      const idx = { profile: 1, disability: 2, health: 3, reports: 4, meds: 5 }[step];
+      [1, 2, 3, 4, 5].forEach(n => {
         const el = document.getElementById(`obStep${n}`);
         el.classList.toggle("active", n === idx);
         el.classList.toggle("done", n < idx);
       });
-      if (step === "reports") loadOnboardingDocs();
-      if (step === "bot") { botStep = 1; showBotQ(1); }
-      if (step === "meds") renderOnboardingMeds();
+      if (step === "reports") { renderIssueReportChecklist(); loadOnboardingDocs(); }
+      if (step === "meds") { populateIssueDropdowns(); renderOnboardingMeds(); }
     }
 
-    function showBotQ(n) {
-      botStep = n;
-      [1, 2, 3, 4].forEach(i => document.getElementById(`bot-q${i}`).classList.toggle("hidden", i !== n));
-      document.getElementById("botProgressPill").textContent = `Question ${n} of 4`;
-      document.getElementById("botNextBtn").textContent = n === 4 ? "Save & Add My Medicines →" : "Next Question →";
+    async function saveObProfileAndNext() {
+      const full_name = document.getElementById("obName").value.trim();
+      const age = parseInt(document.getElementById("obAge").value, 10);
+      const height_cm = parseInt(document.getElementById("obHeight").value, 10);
+      const weight_kg = parseFloat(document.getElementById("obWeight").value);
+      const language = document.getElementById("obLang").value;
+      const relation_honorific = document.getElementById("obRelation").value.trim();
+      if (!full_name) { toast("Please enter your full name."); return; }
+      try {
+        await api("/api/beneficiary/profile", {
+          method: "PUT",
+          json: {
+            full_name,
+            language,
+            age: Number.isFinite(age) ? age : null,
+            height_cm: Number.isFinite(height_cm) ? height_cm : null,
+            weight_kg: Number.isFinite(weight_kg) ? weight_kg : null,
+            relation_honorific,
+          },
+        });
+        await loadMe();
+        goObStep("disability");
+      } catch (e) { toast(e.message); }
     }
 
-    function speakBotQuestion() {
-      const qEl = document.querySelector(`#bot-q${botStep} .bot-q`);
-      if (qEl) speakText(qEl.textContent);
-    }
-
-    function botPrev() {
-      if (botStep > 1) showBotQ(botStep - 1);
-      else goObStep("reports");
-    }
-
-    async function botNext() {
-      if (botStep < 4) { showBotQ(botStep + 1); return; }
+    async function saveObDisabilityAndNext() {
       let disCat = "None";
+      const extraDis = document.getElementById("botDisDetails").value.trim();
       if (botIsDisabled) {
-        if (selectedDisIssues.has("Deaf / Hearing difficulty")) disCat = "Deaf";
-        else if (selectedDisIssues.has("Speech-impaired")) disCat = "Speech-impaired";
+        if (selectedDisIssues.has("Blind (Full Voice Mode)") || extraDis.toLowerCase().includes("blind")) disCat = "Blind";
+        else if (selectedDisIssues.has("Deaf / Hearing difficulty") || extraDis.toLowerCase().includes("deaf")) disCat = "Deaf";
+        else if (selectedDisIssues.has("Mute / Speech-impaired") || extraDis.toLowerCase().includes("mute") || extraDis.toLowerCase().includes("dumb")) disCat = "Speech-impaired";
         else if (selectedDisIssues.has("Low vision")) disCat = "Low vision";
         else if (selectedDisIssues.has("Memory problems")) disCat = "Memory problems";
       }
-      const disDetailsParts = [...selectedDisIssues];
-      const extraDis = document.getElementById("botDisDetails").value.trim();
-      if (extraDis) disDetailsParts.push(extraDis);
-
-      const flags = [...selectedHealthFlags];
-      const otherCond = document.getElementById("botOtherCond").value.trim();
-      const condList = flags.filter(f => f !== "None of these");
-      if (otherCond) condList.push(otherCond);
-
-      const allergyParts = [...selectedAllergies];
-      const otherAllergy = document.getElementById("botAllergyOther").value.trim();
-      if (otherAllergy) allergyParts.push(otherAllergy);
-
-      const ageVal = parseInt(document.getElementById("botAge").value, 10);
-      const heightVal = parseInt(document.getElementById("botHeight").value, 10);
-      const weightVal = parseFloat(document.getElementById("botWeight").value);
-
+      const detailsParts = [...selectedDisIssues];
+      if (extraDis) detailsParts.push(extraDis);
       try {
         await api("/api/beneficiary/profile", {
           method: "PUT",
           json: {
             is_disabled: botIsDisabled,
             disability_category: disCat,
-            disability_details: botIsDisabled ? disDetailsParts.join(", ") : "",
+            disability_details: botIsDisabled ? detailsParts.join(", ") : "",
+          },
+        });
+        await loadMe();
+        goObStep("health");
+      } catch (e) { toast(e.message); }
+    }
+
+    async function saveObHealthAndNext() {
+      const flags = [...selectedHealthFlags];
+      const otherCond = document.getElementById("botOtherCond").value.trim();
+      const condList = flags.filter(f => f !== "None of these");
+      if (otherCond) condList.push(otherCond);
+      try {
+        await api("/api/beneficiary/profile", {
+          method: "PUT",
+          json: {
             health_flags: flags,
             conditions: condList.join(", "),
-            age: Number.isFinite(ageVal) ? ageVal : null,
-            height_cm: Number.isFinite(heightVal) ? heightVal : null,
-            weight_kg: Number.isFinite(weightVal) ? weightVal : null,
-            food_allergies: allergyParts.join(", "),
+            current_bp: document.getElementById("obCurrentBp").value.trim(),
+            current_sugar: document.getElementById("obCurrentSugar").value.trim(),
+            food_allergies: document.getElementById("botAllergyOther").value.trim(),
             diet: document.getElementById("botDiet").value.trim(),
           },
         });
-        toast("✓ Health answers saved! Now add your own medicines & timings.");
+        await loadMe();
+        goObStep("reports");
+      } catch (e) { toast(e.message); }
+    }
+
+    function getActiveHealthIssues() {
+      const p = meData?.profile || {};
+      const fromFlags = (p.health_flags || []).filter(f => f !== "None of these");
+      const fromCond = (p.conditions || "").split(",").map(s => s.trim()).filter(Boolean);
+      const merged = [...new Set([...fromFlags, ...fromCond])];
+      return merged.length ? merged : ["General Health Check-up"];
+    }
+
+    function renderIssueReportChecklist() {
+      const issues = getActiveHealthIssues();
+      const container = document.getElementById("issueReportChecklist");
+      container.innerHTML = issues.map((issue, idx) => {
+        const reasonVal = missingReasonMap[issue] || "";
+        return `
+          <div class="issue-doc-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+              <strong>🩺 ${esc(issue)} — Medical Report</strong>
+              <span class="badge b-neutral">Required for Doctor Review</span>
+            </div>
+            <div class="grid-2">
+              <div>
+                <input id="issueFile_${idx}" type="file" accept=".pdf,.jpg,.jpeg,.png" style="margin-bottom:8px;" />
+                <button class="btn btn-primary btn-sm" onclick="uploadIssueDoc(${idx}, '${issue.replace(/'/g, "\\'")}')">⬆️ Upload &amp; AI Verify</button>
+              </div>
+              <div>
+                <label style="font-size:0.82rem; font-weight:700; display:block; margin-bottom:4px;">Not adding this file right now? Select reason:</label>
+                <select id="issueReason_${idx}" onchange="setMissingReason('${issue.replace(/'/g, "\\'")}', this.value)">
+                  <option value="">-- I will upload this report --</option>
+                  ${MISSING_REASONS.map(r => `<option value="${esc(r)}" ${reasonVal === r ? "selected" : ""}>${esc(r)}</option>`).join("")}
+                </select>
+                <div class="muted" style="font-size:0.76rem; margin-top:4px;">If not uploaded, Care Partner portal receives a gentle reminder.</div>
+              </div>
+            </div>
+            <div id="issueAiOut_${idx}" class="banner hidden" style="margin-top:10px;"></div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function setMissingReason(issue, reason) {
+      if (reason) missingReasonMap[issue] = reason;
+      else delete missingReasonMap[issue];
+    }
+
+    async function uploadIssueDoc(idx, issue) {
+      const file = document.getElementById(`issueFile_${idx}`).files[0];
+      if (!file) { toast("Please choose a PDF, JPG, or PNG file first."); return; }
+      const fd = new FormData();
+      fd.append("title", `${issue} Report`);
+      fd.append("doc_type", "lab_report");
+      fd.append("health_issue", issue);
+      fd.append("file", file);
+      try {
+        const res = await api("/api/beneficiary/documents", { method: "POST", body: fd });
+        delete missingReasonMap[issue];
+        const sel = document.getElementById(`issueReason_${idx}`);
+        if (sel) sel.value = "";
+        const out = document.getElementById(`issueAiOut_${idx}`);
+        const st = res.verification_status;
+        out.className = `banner ${st === "mismatch_warning" ? "banner-warn" : (st === "verified" || st === "partial_match" ? "banner-ok" : "banner-info")}`;
+        out.textContent = res.verification_summary;
+        out.classList.remove("hidden");
+        toast("✓ Report uploaded & checked by AI!");
+        await loadOnboardingDocs();
+      } catch (e) { toast(e.message); }
+    }
+
+    async function saveMissingReasonsAndNext() {
+      const missingArr = Object.entries(missingReasonMap).map(([issue, reason]) => ({ issue, reason }));
+      try {
+        await api("/api/beneficiary/profile", { method: "PUT", json: { missing_reports: missingArr } });
+        if (missingArr.length) toast(`✓ Saved! Reminder sent to Care Partner for ${missingArr.length} pending report(s).`);
         await loadMe();
         goObStep("meds");
       } catch (e) { toast(e.message); }
+    }
+
+    function populateIssueDropdowns() {
+      const issues = [...getActiveHealthIssues(), "General / Vitamins"];
+      const opts = [...new Set(issues)].map(i => `<option value="${esc(i)}">${esc(i)}</option>`).join("");
+      ["obMedIssue", "dMedIssue", "docIssue"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = opts;
+      });
+    }
+
+    function groupMedicinesByIssue(meds) {
+      const groups = {};
+      (meds || []).forEach(m => {
+        const g = m.issue_group || "General";
+        if (!groups[g]) groups[g] = [];
+        groups[g].push(m);
+      });
+      return groups;
     }
 
     function renderOnboardingMeds() {
       const meds = meData?.medicines || [];
       const el = document.getElementById("obMedList");
       if (!meds.length) {
-        el.innerHTML = `<div class="empty-state">No medicines added yet. Add your first medicine above, or click Finish to add them later.</div>`;
+        el.innerHTML = `<div class="empty-state">No medicines added yet. Pick a Health Issue Group above and add your tablets!</div>`;
         return;
       }
-      el.innerHTML = meds.map(m => `
-        <div class="list-item success" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-          <div><strong>${esc(m.icon)} ${esc(m.name)}</strong> · ${esc(m.time)} (${esc(m.slot)}) <div class="muted">${esc(m.instruction)} · ${esc(m.stock)} tablets</div></div>
-          <button class="btn btn-sm btn-danger" onclick="deleteMed('${esc(m.id)}', true)">Remove</button>
+      const groups = groupMedicinesByIssue(meds);
+      el.innerHTML = Object.entries(groups).map(([grp, list]) => `
+        <div class="med-group-box">
+          <div class="med-group-title"><span>🩺 ${esc(grp)}</span><span class="badge b-info">${list.length} medicine(s)</span></div>
+          ${list.map(m => `
+            <div class="list-item success" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+              <div><strong>${esc(m.icon)} ${esc(m.name)}</strong> · ${esc(m.time)} (${esc(m.slot)}) <div class="muted">${esc(m.instruction)} · ${esc(m.stock)} tablets</div></div>
+              <button class="btn btn-sm btn-danger" onclick="deleteMed('${esc(m.id)}', true)">Remove</button>
+            </div>
+          `).join("")}
         </div>
       `).join("");
     }
@@ -1160,13 +1549,41 @@
       try {
         await api("/api/beneficiary/profile", { method: "PUT", json: { onboarding_completed: true } });
         await loadMe();
-        enterDashboard(true);
+        showWarmWelcomeLoader(() => enterDashboard(true));
       } catch (e) { toast(e.message); }
+    }
+
+    function showWarmWelcomeLoader(onDone) {
+      const p = meData?.profile || {};
+      const name = p.full_name || "Friend";
+      const rel = p.relation_honorific || "";
+      const t = I18N[lang] || I18N.en;
+
+      const loader = document.getElementById("welcomeLoader");
+      const titleEl = document.getElementById("loaderRespectTitle");
+      const relEl = document.getElementById("loaderRelationPill");
+      const respectMsg = t.respectGreet(name, "");
+
+      titleEl.textContent = respectMsg;
+      if (rel) {
+        relEl.textContent = `❤️ ${rel}`;
+        relEl.classList.remove("hidden");
+      } else {
+        relEl.classList.add("hidden");
+      }
+      loader.classList.remove("hidden");
+      speakText(respectMsg.replace(/🙏/g, ""));
+
+      setTimeout(() => {
+        loader.classList.add("hidden");
+        if (onDone) onDone();
+      }, 2600);
     }
 
     function toggleAddMedBox() { document.getElementById("dashAddMedBox").classList.toggle("hidden"); }
 
     async function addMedicineFromForm(prefix) {
+      const issue_group = document.getElementById(`${prefix}MedIssue`).value || "General";
       const name = document.getElementById(`${prefix}MedName`).value.trim();
       const slot = document.getElementById(`${prefix}MedSlot`).value;
       const schedule_time = document.getElementById(`${prefix}MedTime`).value.trim();
@@ -1177,12 +1594,12 @@
       try {
         await api("/api/beneficiary/medicines", {
           method: "POST",
-          json: { name, slot, schedule_time, instruction, stock, low_threshold },
+          json: { name, issue_group, slot, schedule_time, instruction, stock, low_threshold },
         });
         document.getElementById(`${prefix}MedName`).value = "";
         document.getElementById(`${prefix}MedInst`).value = "";
         if (prefix === "d") document.getElementById("dashAddMedBox").classList.add("hidden");
-        toast(`✓ Added ${name} (${schedule_time}).`);
+        toast(`✓ Added ${name} under ${issue_group}.`);
         await loadMe();
         if (prefix === "ob") renderOnboardingMeds();
       } catch (e) { toast(e.message); }
@@ -1201,28 +1618,16 @@
       try {
         const { documents } = await api("/api/beneficiary/documents");
         const el = document.getElementById("obDocsList");
-        if (!documents.length) { el.innerHTML = `<div class="empty-state">No medical reports uploaded yet. Upload one above, or tap Next.</div>`; return; }
-        el.innerHTML = documents.map(d => `
-          <div class="list-item success" style="display:flex; justify-content:space-between; align-items:center;">
-            <div><strong>📄 ${esc(d.title)}</strong> <span class="badge b-neutral">${esc(d.doc_type)}</span></div>
-            <span class="badge b-ok">✓ Uploaded (${Math.round(d.size_bytes / 1024)} KB)</span>
+        if (!documents.length) { el.innerHTML = ""; return; }
+        el.innerHTML = `<h3 style="margin:0 0 8px; font-size:0.95rem;">Uploaded Reports (${documents.length})</h3>` + documents.map(d => `
+          <div class="list-item ${d.verification_status === "mismatch_warning" ? "warning" : "success"}">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+              <strong>📄 ${esc(d.title)}</strong>
+              <span class="badge ${d.verification_status === "mismatch_warning" ? "b-warn" : "b-ok"}">${esc(d.verification_status || "saved")}</span>
+            </div>
+            ${d.verification_summary ? `<div class="muted" style="margin-top:4px;">${esc(d.verification_summary)}</div>` : ""}
           </div>
         `).join("");
-      } catch (e) { toast(e.message); }
-    }
-
-    async function uploadOnboardingDoc() {
-      const title = document.getElementById("obDocTitle").value.trim();
-      const docType = document.getElementById("obDocType").value;
-      const file = document.getElementById("obDocFile").files[0];
-      if (!title || !file) { toast("Please enter a report name and select a PDF, JPG, or PNG file."); return; }
-      const fd = new FormData();
-      fd.append("title", title); fd.append("doc_type", docType); fd.append("file", file);
-      try {
-        await api("/api/beneficiary/documents", { method: "POST", body: fd });
-        document.getElementById("obDocTitle").value = ""; document.getElementById("obDocFile").value = "";
-        toast("✓ Medical report saved privately!");
-        await loadOnboardingDocs();
       } catch (e) { toast(e.message); }
     }
 
@@ -1232,13 +1637,10 @@
     function startBeneficiaryTour(force = false) {
       if (!window.SahaayakTour) return;
       SahaayakTour.start("beneficiary", [
-        { selector: "#benGreeting", title: "👋 Welcome to your Beneficiary Dashboard!", text: "Everything here works in English, తెలుగు, or हिंदी — with both voice and big tap buttons.", beforeShow: () => showTab("care") },
-        { selector: "#voiceOrb", title: "🎙️ Tap & Speak in Your Language", text: 'Tap the Voice Orb and say "ayyindi", "అయ్యింది", "ho gaya", "हो गया", or "yes" to confirm your medicine — or ask a question about your health records!', beforeShow: () => showTab("care") },
-        { selector: "#tourBenFeel", title: "💚 How I Feel & Emergency Calls", text: "Share how you feel anytime. Tapping Very unwell or Call Doctor / Call Care Partner immediately sends an emergency alert.", beforeShow: () => showTab("care") },
-        { selector: "#tourBenAsk", title: "★ Ask About My Records", text: "Ask about your medicines, diet, allergies, or doctor visit — answers come strictly from your own saved records in your selected language.", beforeShow: () => showTab("care") },
-        { selector: '[data-tab="docs"]', title: "📄 Private Medical Documents", text: "Upload prescriptions or lab reports and toggle per-document sharing for linked Care Partners.", beforeShow: () => showTab("docs") },
-        { selector: '[data-tab="consents"]', title: "🔐 Consent Manager", text: "Review linked Care Partners and revoke their access immediately anytime.", beforeShow: () => showTab("consents") },
-        { selector: '[data-tab="profile"]', title: "👤 Health Profile & Bot Q&A", text: "Update your age, height, weight, allergies, or re-run the Care Bot Q&A anytime. Replay this tour via ✨ Guided Tour!", beforeShow: () => showTab("profile") },
+        { selector: "#benGreeting", title: "👋 Welcome to Sahaayak!", text: "Works in English, తెలుగు, and हिंदी — with both voice and big tap buttons.", beforeShow: () => showTab("care") },
+        { selector: "#voiceOrb", title: "🎙️ Speak Yes or No in Your Language", text: 'Tap the mic and say "Yes / Taken", "అవును / అయ్యింది", or "हाँ / हो गया" — or press the Yes/No buttons which read back clearly!', beforeShow: () => showTab("care") },
+        { selector: "#benMedList", title: "💊 Medicines Grouped by Health Issue", text: "Every medicine is organized by health issue so doctors can review your schedule effortlessly.", beforeShow: () => showTab("care") },
+        { selector: '[data-tab="docs"]', title: "📄 AI-Verified Medical Documents", text: "Uploads check Name, Age, Height, and Weight to confirm ownership.", beforeShow: () => showTab("docs") },
       ], force);
     }
 
@@ -1250,13 +1652,16 @@
       document.getElementById("btnTour").classList.remove("hidden");
       document.getElementById("topPortalNav").classList.add("hidden");
       document.getElementById("benPrompt").textContent = I18N[lang].defaultPrompt;
+      if (document.documentElement.getAttribute("data-disability") === "blind") {
+        speakText(I18N[lang].defaultPrompt);
+      }
       if (triggerTour && !inviteToken) startBeneficiaryTour(false);
     }
 
     async function bootPortal() {
       await loadMe();
       if (inviteToken) { enterDashboard(false); await loadInvitePreview(); return; }
-      if (!meData.profile.onboarding_completed) openOnboarding("welcome");
+      if (!meData.profile.onboarding_completed) openOnboarding("profile");
       else enterDashboard(true);
     }
 
@@ -1291,35 +1696,48 @@
       meData = await api("/api/beneficiary/me");
       const p = meData.profile;
       setLang(p.language || lang, false);
-      document.getElementById("benDisabilityPill").textContent = p.is_disabled ? (p.disability_details || p.disability_category) : "No disability mode";
+      applyAdaptiveDisabilityMode(p.disability_category, p.disability_details);
+      populateIssueDropdowns();
+      document.getElementById("benDisabilityPill").textContent = p.is_disabled ? (p.disability_category || p.disability_details) : "Normal + Voice";
 
       const meds = meData.medicines || [];
       document.getElementById("noMedsNotice").classList.toggle("hidden", meds.length > 0);
       document.getElementById("medActionArea").classList.toggle("hidden", meds.length === 0);
 
       const sel = document.getElementById("medSelect");
-      sel.innerHTML = meds.map(m => `<option value="${esc(m.id)}">${esc(m.icon)} ${esc(m.name)} (${esc(m.time)}) — ${esc(m.stock)} left</option>`).join("");
+      sel.innerHTML = meds.map(m => `<option value="${esc(m.id)}">[${esc(m.issue_group || "General")}] ${esc(m.icon)} ${esc(m.name)} (${esc(m.time)}) — ${esc(m.stock)} left</option>`).join("");
 
-      document.getElementById("benMedList").innerHTML = meds.map(m => `
-        <div class="list-item ${m.stock <= m.low ? "warning" : "success"}">
-          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:6px;">
-            <strong>${esc(m.icon)} ${esc(m.name)}</strong>
-            <button class="btn btn-sm" style="padding:2px 7px; font-size:0.72rem;" onclick="deleteMed('${esc(m.id)}', false)">✕</button>
-          </div>
-          <div class="muted">${esc(m.time)} (${esc(m.slot)}) · ${esc(m.instruction)}</div>
-          <div style="margin-top:6px; display:flex; justify-content:space-between;">
-            <span class="badge ${m.stock <= m.low ? "b-warn" : "b-ok"}">${esc(m.stock)} left</span>
-            <span class="badge b-neutral">${esc(m.status)}</span>
+      const groups = groupMedicinesByIssue(meds);
+      document.getElementById("benMedList").innerHTML = Object.entries(groups).map(([grp, list]) => `
+        <div class="med-group-box">
+          <div class="med-group-title"><span>🩺 ${esc(grp)}</span><span class="badge b-info">${list.length} medicine(s)</span></div>
+          <div class="grid-3">
+            ${list.map(m => `
+              <div class="list-item ${m.stock <= m.low ? "warning" : "success"}">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:6px;">
+                  <strong>${esc(m.icon)} ${esc(m.name)}</strong>
+                  <button class="btn btn-sm" style="padding:2px 7px; font-size:0.72rem;" onclick="deleteMed('${esc(m.id)}', false)">✕</button>
+                </div>
+                <div class="muted">${esc(m.time)} (${esc(m.slot)}) · ${esc(m.instruction)}</div>
+                <div style="margin-top:6px; display:flex; justify-content:space-between;">
+                  <span class="badge ${m.stock <= m.low ? "b-warn" : "b-ok"}">${esc(m.stock)} left</span>
+                  <span class="badge b-neutral">${esc(m.status)}</span>
+                </div>
+              </div>
+            `).join("")}
           </div>
         </div>
-      `).join("") || `<div class="empty-state">No medicines added yet. Click <strong>+ Add Medicine</strong> above to add your own schedule.</div>`;
+      `).join("") || `<div class="empty-state">No medicines added yet. Click <strong>+ Add Medicine</strong> above to add your grouped schedule.</div>`;
 
       document.getElementById("pName").value = p.full_name || "";
+      document.getElementById("pRelation").value = p.relation_honorific || "";
       document.getElementById("pEmail").value = p.email || "";
       document.getElementById("pCity").value = p.city || "";
       document.getElementById("pAge").value = p.age || "";
       document.getElementById("pHeight").value = p.height_cm || "";
       document.getElementById("pWeight").value = p.weight_kg || "";
+      document.getElementById("pBp").value = p.current_bp || "";
+      document.getElementById("pSugar").value = p.current_sugar || "";
       document.getElementById("pDisability").value = p.disability_category || "None";
       document.getElementById("pDisDetails").value = p.disability_details || "";
       document.getElementById("pConditions").value = p.conditions || "";
@@ -1339,7 +1757,8 @@
           method: "POST",
           json: { medicine_id: medId, event: ev, confidence: ev === "taken" ? "Said yes" : "Heard", transcript },
         });
-        const reply = ev === "taken" ? I18N[lang].tookReply(medName) : I18N[lang].notYetReply;
+        // Repeat / read aloud clearly what the elder chose!
+        const reply = ev === "taken" ? I18N[lang].tookReply(medName) : I18N[lang].notYetReply(medName);
         document.getElementById("benPrompt").textContent = reply;
         speakText(reply);
         toast(reply);
@@ -1390,14 +1809,20 @@
     async function uploadDoc() {
       const title = document.getElementById("docTitle").value.trim();
       const docType = document.getElementById("docType").value;
+      const healthIssue = document.getElementById("docIssue").value || "";
       const file = document.getElementById("docFile").files[0];
       if (!title || !file) { toast("Please enter a title and choose a PDF/JPG/PNG file."); return; }
       const fd = new FormData();
-      fd.append("title", title); fd.append("doc_type", docType); fd.append("file", file);
+      fd.append("title", title); fd.append("doc_type", docType); fd.append("health_issue", healthIssue); fd.append("file", file);
       try {
-        await api("/api/beneficiary/documents", { method: "POST", body: fd });
+        const res = await api("/api/beneficiary/documents", { method: "POST", body: fd });
         document.getElementById("docTitle").value = ""; document.getElementById("docFile").value = "";
-        toast("✓ Document uploaded to private storage.");
+        const banner = document.getElementById("docAiBanner");
+        const st = res.verification_status;
+        banner.className = `banner ${st === "mismatch_warning" ? "banner-warn" : (st === "verified" || st === "partial_match" ? "banner-ok" : "banner-info")}`;
+        banner.textContent = res.verification_summary;
+        banner.classList.remove("hidden");
+        toast("✓ Document uploaded & AI verified.");
         await loadDocs();
       } catch (e) { toast(e.message); }
     }
@@ -1409,11 +1834,14 @@
         const el = document.getElementById("benDocList");
         if (!documents.length) { el.innerHTML = `<div class="empty-state">No medical documents uploaded yet.</div>`; return; }
         el.innerHTML = documents.map(d => `
-          <div class="list-item">
+          <div class="list-item ${d.verification_status === "mismatch_warning" ? "warning" : ""}">
             <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; align-items:center;">
               <div>
-                <strong>📄 ${esc(d.title)}</strong> <span class="badge b-neutral">${esc(d.doc_type)}</span>
+                <strong>📄 ${esc(d.title)}</strong>
+                ${d.health_issue ? `<span class="badge b-info">${esc(d.health_issue)}</span>` : ""}
+                <span class="badge ${d.verification_status === "mismatch_warning" ? "b-warn" : "b-ok"}">${esc(d.verification_status || "saved")}</span>
                 <div class="muted">${esc(d.mime_type)} · ${Math.round(d.size_bytes / 1024)} KB · ${new Date(d.uploaded_at).toLocaleString()}</div>
+                ${d.verification_summary ? `<div style="font-size:0.84rem; margin-top:4px; font-weight:600;">${esc(d.verification_summary)}</div>` : ""}
               </div>
               <button class="btn btn-sm btn-primary" onclick="openDoc('${esc(d.id)}')">👁️ View (Signed URL)</button>
             </div>
@@ -1495,10 +1923,13 @@
           method: "PUT",
           json: {
             full_name: document.getElementById("pName").value.trim(),
+            relation_honorific: document.getElementById("pRelation").value.trim(),
             email: em || null,
             age: Number.isFinite(age) ? age : null,
             height_cm: Number.isFinite(height) ? height : null,
             weight_kg: Number.isFinite(weight) ? weight : null,
+            current_bp: document.getElementById("pBp").value.trim(),
+            current_sugar: document.getElementById("pSugar").value.trim(),
             city: document.getElementById("pCity").value.trim(),
             language: lang,
             is_disabled: disCat !== "None" || !!document.getElementById("pDisDetails").value.trim(),
@@ -1514,9 +1945,22 @@
       } catch (e) { toast(e.message); }
     }
 
-    if (inviteToken) loadInvitePreview();
-    if (token) { bootPortal().catch(() => { localStorage.removeItem(TOKEN_KEY); token = ""; showAuth(); }); }
-    else { showAuth(); }
+    // Boot: Auto-open directly via existing token OR remembered device (no OTP needed!)
+    (async function initBeneficiary() {
+      const savedTheme = localStorage.getItem("sahaayak_theme");
+      if (savedTheme) document.documentElement.setAttribute("data-theme", savedTheme);
+      setLang(lang, false);
+      if (inviteToken) loadInvitePreview();
+      if (token) {
+        try { await bootPortal(); return; }
+        catch (_) { localStorage.removeItem(TOKEN_KEY); token = ""; }
+      }
+      if (!localStorage.getItem(MANUAL_LOGOUT_KEY) && localStorage.getItem(DEV_TOK_KEY) && localStorage.getItem(DEV_PHONE_KEY)) {
+        const ok = await loginWithRememberedDevice();
+        if (ok) return;
+      }
+      showAuth();
+    })();
   </script>
 </body>
 </html>

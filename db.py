@@ -100,6 +100,10 @@ class BeneficiaryProfile(Base):
     is_disabled = Column(Boolean, nullable=False, default=False)
     disability_category = Column(String(32), nullable=False, default="None")
     disability_details = Column(Text, nullable=False, default="")
+    relation_honorific = Column(String(60), nullable=False, default="")
+    current_bp = Column(String(40), nullable=False, default="")
+    current_sugar = Column(String(40), nullable=False, default="")
+    missing_reports_json = Column(Text, nullable=False, default="[]")
     onboarding_completed = Column(Boolean, nullable=False, default=False)
     vision_theme = Column(String(32), nullable=False, default="warm")
     font_scale = Column(String(16), nullable=False, default="large")
@@ -163,6 +167,9 @@ class Document(Base):
     owner_id = Column(String(36), ForeignKey("profiles.id", ondelete="CASCADE"), nullable=False, index=True)
     title = Column(String(160), nullable=False)
     doc_type = Column(String(40), nullable=False, default="prescription")
+    health_issue = Column(String(120), nullable=False, default="")
+    verification_status = Column(String(32), nullable=False, default="unverified")
+    verification_summary = Column(Text, nullable=False, default="")
     mime_type = Column(String(80), nullable=False)
     size_bytes = Column(Integer, nullable=False)
     storage_path = Column(String(300), unique=True, nullable=False)
@@ -218,6 +225,7 @@ class Medicine(Base):
     code = Column(String(24), nullable=True)  # m1, m2, m3 for demo compatibility
     name = Column(String(120), nullable=False)
     generic = Column(String(120), nullable=False, default="")
+    issue_group = Column(String(120), nullable=False, default="General")
     slot = Column(String(40), nullable=False, default="Morning")
     icon = Column(String(16), nullable=False, default="☀️")
     schedule_time = Column(String(32), nullable=False, default="8:00 AM")
@@ -340,6 +348,21 @@ class UserSession(Base):
     created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
 
 
+class TrustedDevice(Base):
+    __tablename__ = "trusted_devices"
+
+    id = Column(String(36), primary_key=True, default=new_uuid)
+    user_id = Column(String(36), ForeignKey("profiles.id", ondelete="CASCADE"), nullable=False, index=True)
+    role = Column(String(20), nullable=False)  # beneficiary | care_partner (never admin)
+    target = Column(String(160), nullable=False, index=True)  # normalized phone or email
+    device_token_hash = Column(String(128), unique=True, nullable=False, index=True)
+    device_label = Column(String(120), nullable=False, default="Remembered Browser")
+    expires_at = Column(DateTime(timezone=True), nullable=False)
+    last_used_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
+    revoked_at = Column(DateTime(timezone=True), nullable=True)
+    created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
 class RateLimit(Base):
     __tablename__ = "rate_limits"
 
@@ -376,12 +399,32 @@ def init_db() -> None:
                 ("food_allergies", "TEXT NOT NULL DEFAULT ''"),
                 ("is_disabled", "BOOLEAN NOT NULL DEFAULT 0" if IS_SQLITE else "BOOLEAN NOT NULL DEFAULT FALSE"),
                 ("disability_details", "TEXT NOT NULL DEFAULT ''"),
+                ("relation_honorific", "VARCHAR(60) NOT NULL DEFAULT ''"),
+                ("current_bp", "VARCHAR(40) NOT NULL DEFAULT ''"),
+                ("current_sugar", "VARCHAR(40) NOT NULL DEFAULT ''"),
+                ("missing_reports_json", "TEXT NOT NULL DEFAULT '[]'"),
                 ("onboarding_completed", "BOOLEAN NOT NULL DEFAULT 0" if IS_SQLITE else "BOOLEAN NOT NULL DEFAULT FALSE"),
             ]
             with engine.begin() as conn:
                 for col_name, col_def in additions:
                     if col_name not in existing:
                         conn.execute(text(f"ALTER TABLE beneficiary_profiles ADD COLUMN {col_name} {col_def}"))
+        if "documents" in insp.get_table_names():
+            existing_doc = {c["name"] for c in insp.get_columns("documents")}
+            doc_adds = [
+                ("health_issue", "VARCHAR(120) NOT NULL DEFAULT ''"),
+                ("verification_status", "VARCHAR(32) NOT NULL DEFAULT 'unverified'"),
+                ("verification_summary", "TEXT NOT NULL DEFAULT ''"),
+            ]
+            with engine.begin() as conn:
+                for col_name, col_def in doc_adds:
+                    if col_name not in existing_doc:
+                        conn.execute(text(f"ALTER TABLE documents ADD COLUMN {col_name} {col_def}"))
+        if "medicines" in insp.get_table_names():
+            existing_med = {c["name"] for c in insp.get_columns("medicines")}
+            if "issue_group" not in existing_med:
+                with engine.begin() as conn:
+                    conn.execute(text("ALTER TABLE medicines ADD COLUMN issue_group VARCHAR(120) NOT NULL DEFAULT 'General'"))
     except Exception as exc:
         print("Migration check skipped:", exc)
 

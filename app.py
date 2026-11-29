@@ -521,7 +521,15 @@ def cron_tick(
 
 
 @app.get("/")
+@app.get("/welcome")
 def home():
+    welcome = BASE_DIR / "static" / "welcome.html"
+    return FileResponse(welcome if welcome.is_file() else BASE_DIR / "static" / "index.html")
+
+
+@app.get("/signin")
+@app.get("/login")
+def signin_portal():
     return FileResponse(BASE_DIR / "static" / "index.html")
 
 

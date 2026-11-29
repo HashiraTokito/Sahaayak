@@ -29,7 +29,8 @@
       <div>Sahaayak <span class="brand-sub" id="brandSub">Voice-First Elder Care · India</span></div>
     </a>
     <nav class="portal-nav" aria-label="Portals">
-      <a href="/" class="active">🔐 Sign In</a>
+      <a href="/">🏠 Home</a>
+      <a href="/signin" class="active">🔐 Sign In</a>
       <a href="/beneficiary">🙏 Beneficiary</a>
       <a href="/care-partner">🤝 Care Partner</a>
       <a href="/admin">🛡️ Admin</a>
@@ -286,6 +287,18 @@
       const email = document.getElementById("benEmail").value.trim();
       if (benMode === "signup" && !fullName) { showMsg("Please enter your full name.", "danger"); return; }
       if (!phone) { showMsg("Please enter your mobile number.", "danger"); return; }
+      // If signing in on a remembered device with the same phone, skip OTP completely!
+      const savedDevTok = localStorage.getItem("sahaayak_ben_device_token");
+      const savedPhone = localStorage.getItem("sahaayak_ben_phone") || "";
+      if (benMode === "login" && savedDevTok && phone.replace(/\D/g, "").slice(-10) === savedPhone.replace(/\D/g, "").slice(-10)) {
+        try {
+          const dr = await postJson("/api/auth/beneficiary/device-login", { phone, device_token: savedDevTok });
+          localStorage.setItem("sahaayak_beneficiary_token", dr.access_token);
+          localStorage.removeItem("sahaayak_ben_manual_logout");
+          window.location.href = "/beneficiary";
+          return;
+        } catch (_) {}
+      }
       try {
         const r = await postJson("/api/auth/beneficiary/request-otp", {
           phone,
@@ -320,6 +333,12 @@
       try {
         const r = await postJson("/api/auth/beneficiary/verify-otp", { phone: document.getElementById("benPhone").value.trim(), otp: code });
         localStorage.setItem("sahaayak_beneficiary_token", r.access_token);
+        localStorage.removeItem("sahaayak_ben_manual_logout");
+        if (r.device_token) {
+          localStorage.setItem("sahaayak_ben_device_token", r.device_token);
+          localStorage.setItem("sahaayak_ben_phone", r.user?.phone || document.getElementById("benPhone").value.trim());
+          localStorage.setItem("sahaayak_ben_name", r.user?.full_name || "Beneficiary");
+        }
         window.location.href = "/beneficiary";
       } catch (e) { showMsg(e.message, "danger"); }
     }
@@ -333,6 +352,12 @@
           totp_code: document.getElementById("cpTotp").value.trim() || null,
         });
         localStorage.setItem("sahaayak_care_partner_token", r.access_token);
+        localStorage.removeItem("sahaayak_cp_manual_logout");
+        if (r.device_token) {
+          localStorage.setItem("sahaayak_cp_device_token", r.device_token);
+          localStorage.setItem("sahaayak_cp_email", r.user?.email || document.getElementById("cpEmail").value.trim());
+          localStorage.setItem("sahaayak_cp_name", r.user?.full_name || "Care Partner");
+        }
         window.location.href = "/care-partner";
       } catch (e) { showMsg(e.message, "danger"); }
     }
@@ -396,6 +421,24 @@
         window.location.href = "/admin";
       } catch (e) { showMsg(e.message, "danger"); }
     }
+
+    // Apply URL params (?role=...&tab=...) and saved comfort preferences from Welcome page
+    (function initFromWelcome() {
+      const savedTheme = localStorage.getItem("sahaayak_theme");
+      if (savedTheme) document.documentElement.setAttribute("data-theme", savedTheme);
+      const savedLang = localStorage.getItem("sahaayak_lang");
+      if (savedLang && typeof setLang === "function") setLang(savedLang);
+      const params = new URLSearchParams(window.location.search);
+      const role = params.get("role");
+      const tab = params.get("tab");
+      if (role && ["beneficiary", "care_partner", "admin"].includes(role) && typeof switchRole === "function") {
+        switchRole(role);
+      }
+      if (tab === "signup" || tab === "login") {
+        if ((!role || role === "beneficiary") && typeof switchBenTab === "function") switchBenTab(tab);
+        if (role === "care_partner" && typeof switchCpTab === "function") switchCpTab(tab);
+      }
+    })();
   </script>
 </body>
 </html>

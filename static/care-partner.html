@@ -17,7 +17,8 @@
       <div>Sahaayak <span class="brand-sub" id="hdrSub">Care Partner Portal</span></div>
     </div>
     <nav id="topPortalNav" class="portal-nav" aria-label="Portals">
-      <a href="/">🔐 Sign In</a>
+      <a href="/">🏠 Home</a>
+      <a href="/signin">🔐 Sign In</a>
       <a href="/beneficiary">🙏 Beneficiary</a>
       <a href="/care-partner" class="active">🤝 Care Partner</a>
       <a href="/admin">🛡️ Admin</a>
@@ -304,8 +305,32 @@
     async function login() {
       try {
         const r = await api("/api/auth/care-partner/login", { method: "POST", json: { email: document.getElementById("lEmail").value.trim(), password: document.getElementById("lPass").value, totp_code: document.getElementById("lTotp").value.trim() || null } });
-        token = r.access_token; localStorage.setItem(TOKEN_KEY, token); await bootPortal();
+        token = r.access_token;
+        localStorage.setItem(TOKEN_KEY, token);
+        localStorage.removeItem("sahaayak_cp_manual_logout");
+        if (r.device_token) {
+          localStorage.setItem("sahaayak_cp_device_token", r.device_token);
+          localStorage.setItem("sahaayak_cp_email", r.user?.email || document.getElementById("lEmail").value.trim());
+          localStorage.setItem("sahaayak_cp_name", r.user?.full_name || "Care Partner");
+        }
+        await bootPortal();
       } catch (e) { showAuthMsg(e.message, "danger"); }
+    }
+    async function loginWithRememberedCpDevice() {
+      const devTok = localStorage.getItem("sahaayak_cp_device_token");
+      const savedEmail = localStorage.getItem("sahaayak_cp_email");
+      if (!devTok || !savedEmail) return false;
+      try {
+        const r = await api("/api/auth/care-partner/device-login", { method: "POST", json: { email: savedEmail, device_token: devTok } });
+        token = r.access_token;
+        localStorage.setItem(TOKEN_KEY, token);
+        localStorage.removeItem("sahaayak_cp_manual_logout");
+        await bootPortal();
+        return true;
+      } catch (_) {
+        localStorage.removeItem("sahaayak_cp_device_token");
+        return false;
+      }
     }
     async function requestReset() {
       try { const r = await api("/api/auth/password-reset/request", { method: "POST", json: { email: document.getElementById("rEmail").value.trim() } }); showAuthMsg(r.message, "info"); }
@@ -313,7 +338,9 @@
     }
     async function logout() {
       try { await api("/api/auth/logout", { method: "POST" }); } catch (_) {}
-      localStorage.removeItem(TOKEN_KEY); token = ""; showAuth();
+      localStorage.removeItem(TOKEN_KEY);
+      localStorage.setItem("sahaayak_cp_manual_logout", "1");
+      token = ""; showAuth();
     }
     function showAuth() {
       document.getElementById("authSection").classList.remove("hidden");
@@ -390,20 +417,44 @@
         document.getElementById("apptFormWrap").classList.toggle("hidden", !d.can_edit);
         document.getElementById("addMemberWrap").classList.toggle("hidden", d.member_role !== "primary");
 
-        document.getElementById("cpMeds").innerHTML = d.medicines.map(m => `
-          <div class="list-item ${m.stock <= m.low ? "warning" : "success"}">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-              <strong>${esc(m.icon)} ${esc(m.name)} (${esc(m.time)})</strong>
-              <span class="badge ${m.stock <= m.low ? "b-warn" : "b-ok"}">${esc(m.stock)} left</span>
-            </div>
-            <div class="muted">${esc(m.generic)} · Status: ${esc(m.status)} (${esc(m.confidence)})</div>
-            ${d.can_edit ? `<button class="btn btn-sm" style="margin-top:6px;" onclick="restock('${esc(benId)}','${esc(m.id)}')">+5 Restock</button>` : ""}
+        const medGroups = {};
+        (d.medicines || []).forEach(m => {
+          const g = m.issue_group || "General";
+          if (!medGroups[g]) medGroups[g] = [];
+          medGroups[g].push(m);
+        });
+        document.getElementById("cpMeds").innerHTML = Object.entries(medGroups).map(([grp, list]) => `
+          <div style="margin-bottom:12px;">
+            <div style="font-weight:800; color:var(--accent); font-size:0.9rem; margin-bottom:6px;">🩺 ${esc(grp)}</div>
+            ${list.map(m => `
+              <div class="list-item ${m.stock <= m.low ? "warning" : "success"}">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <strong>${esc(m.icon)} ${esc(m.name)} (${esc(m.time)})</strong>
+                  <span class="badge ${m.stock <= m.low ? "b-warn" : "b-ok"}">${esc(m.stock)} left</span>
+                </div>
+                <div class="muted">${esc(m.generic)} · Status: ${esc(m.status)} (${esc(m.confidence)})</div>
+                ${d.can_edit ? `<button class="btn btn-sm" style="margin-top:6px;" onclick="restock('${esc(benId)}','${esc(m.id)}')">+5 Restock</button>` : ""}
+              </div>
+            `).join("")}
           </div>
         `).join("") || `<div class="empty-state">No medicines in scope.</div>`;
 
-        document.getElementById("cpAlerts").innerHTML = d.alerts.map(a => `
+        const missingReports = d.beneficiary?.missing_reports || [];
+        const missingHtml = missingReports.map(r => `
+          <div class="list-item warning">
+            <strong>📄 Missing Report Reminder: ${esc(r.issue)}</strong>
+            <span class="badge b-warn">Action Needed</span>
+            <div class="muted">${esc(d.beneficiary?.full_name || "Member")} has not added their ${esc(r.issue)} report yet. Reason: <strong>${esc(r.reason)}</strong>.</div>
+          </div>
+        `).join("");
+        const vitalsParts = [];
+        if (d.beneficiary?.current_bp) vitalsParts.push(`BP: ${d.beneficiary.current_bp}`);
+        if (d.beneficiary?.current_sugar) vitalsParts.push(`Sugar: ${d.beneficiary.current_sugar}`);
+        const vitalsHtml = vitalsParts.length ? `<div class="banner banner-info" style="margin-bottom:10px;">🩺 Latest Vitals: <strong>${esc(vitalsParts.join(" · "))}</strong></div>` : "";
+
+        document.getElementById("cpAlerts").innerHTML = vitalsHtml + missingHtml + (d.alerts.map(a => `
           <div class="list-item ${esc(a.severity)}"><strong>${esc(a.title)}</strong> <span class="badge b-neutral">${esc(a.delivery_status)}</span><div class="muted">${esc(a.detail)}</div></div>
-        `).join("") || `<div class="empty-state">No open alerts.</div>`;
+        `).join("") || (!missingHtml ? `<div class="empty-state">No open alerts.</div>` : ""));
 
         document.getElementById("cpCheckins").innerHTML = d.checkins.map(ch => `
           <div class="list-item"><strong>Feeling: ${esc(ch.feeling)}</strong> <span class="muted">${new Date(ch.created_at).toLocaleString()}</span>${ch.spoken_text ? `<div>${esc(ch.spoken_text)}</div>` : ""}</div>
@@ -484,8 +535,17 @@
       try { await api("/api/care-partner/account/contact", { method: "PUT", retryFn: updateContact, json: { email: document.getElementById("cEmail").value.trim() || null, phone: document.getElementById("cPhone").value.trim() || null } }); toast("✓ Contact info updated."); } catch (e) { toast(e.message); }
     }
 
-    if (token) { bootPortal().catch(() => { localStorage.removeItem(TOKEN_KEY); token = ""; showAuth(); }); }
-    else { showAuth(); }
+    (async function initCarePartner() {
+      if (token) {
+        try { await bootPortal(); return; }
+        catch (_) { localStorage.removeItem(TOKEN_KEY); token = ""; }
+      }
+      if (!localStorage.getItem("sahaayak_cp_manual_logout") && localStorage.getItem("sahaayak_cp_device_token") && localStorage.getItem("sahaayak_cp_email")) {
+        const ok = await loginWithRememberedCpDevice();
+        if (ok) return;
+      }
+      showAuth();
+    })();
   </script>
 </body>
 </html>
