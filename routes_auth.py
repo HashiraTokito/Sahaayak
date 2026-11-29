@@ -394,7 +394,7 @@ def request_beneficiary_otp(req: BeneficiaryOtpRequest, request: Request, db: Se
     }
     if sms_error:
         resp["sms_error"] = sms_error
-    if not sent_real_sms and APP_ENV == "development":
+    if not sent_real_sms and (APP_ENV == "development" or not sms_configured):
         resp["dev_otp"] = otp
     return resp
 
@@ -608,7 +608,8 @@ def signup_care_partner(req: CarePartnerSignup, request: Request, db: Session = 
         "user_id": user.id,
         "message": "Account created. Please verify your email before signing in.",
     }
-    if APP_ENV == "development":
+    smtp_configured = bool(os.getenv("SMTP_HOST", "").strip())
+    if APP_ENV == "development" or not smtp_configured:
         resp["dev_verify_token"] = raw_verify
     return resp
 
@@ -1098,11 +1099,17 @@ def create_invite(
         ip=ip,
         detail=f"Created 48h single-use invite for role={req.member_role}, scope={scope_csv}.",
     )
+    req_origin = str(request.base_url).rstrip("/")
+    base_url = (
+        req_origin
+        if req_origin and ("localhost" not in req_origin and "127.0.0.1" not in req_origin)
+        else APP_BASE_URL
+    )
     return {
         "invite_id": inv.id,
         "group_id": group.id,
         "token": raw_token,
-        "invite_url": f"{APP_BASE_URL}/beneficiary?invite={raw_token}",
+        "invite_url": f"{base_url}/beneficiary?invite={raw_token}",
         "expires_at": expires_at.isoformat(),
         "member_role": req.member_role,
         "scope": scope_csv.split(","),
