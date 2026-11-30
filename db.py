@@ -156,6 +156,7 @@ class Consent(Base):
     beneficiary_id = Column(String(36), ForeignKey("profiles.id", ondelete="CASCADE"), nullable=False, index=True)
     grantee_id = Column(String(36), ForeignKey("profiles.id", ondelete="CASCADE"), nullable=False, index=True)
     group_id = Column(String(36), ForeignKey("care_groups.id", ondelete="SET NULL"), nullable=True)
+    relation = Column(String(60), nullable=False, default="Family Member")
     scope = Column(String(200), nullable=False, default="doses,alerts,checkins,doctors,appointments")
     granted_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
     revoked_at = Column(DateTime(timezone=True), nullable=True)
@@ -427,6 +428,11 @@ def init_db() -> None:
             if "issue_group" not in existing_med:
                 with engine.begin() as conn:
                     conn.execute(text("ALTER TABLE medicines ADD COLUMN issue_group VARCHAR(120) NOT NULL DEFAULT 'General'"))
+        if "consents" in insp.get_table_names():
+            existing_con = {c["name"] for c in insp.get_columns("consents")}
+            if "relation" not in existing_con:
+                with engine.begin() as conn:
+                    conn.execute(text("ALTER TABLE consents ADD COLUMN relation VARCHAR(60) NOT NULL DEFAULT 'Family Member'"))
     except Exception as exc:
         print("Migration check skipped:", exc)
 

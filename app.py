@@ -632,6 +632,7 @@ def _moss_status_payload(masked_pii: bool = True) -> dict[str, Any]:
             and os.getenv("SMTP_USER", "").strip()
             and os.getenv("SMTP_PASS", "").strip()
         ),
+        "sms_otp_configured": os.getenv("SMS_PROVIDER", "").strip().lower() in ("twilio", "fast2sms"),
         "database_mode": "postgres" if os.getenv("DATABASE_URL", "").strip().startswith("postgres") else "sqlite",
         "security_posture": {
             "server_side_keys_only": True,

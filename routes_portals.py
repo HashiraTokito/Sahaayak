@@ -310,7 +310,17 @@ def beneficiary_me(ctx: AuthContext = Depends(require_beneficiary), db: Session 
         seen.add(c.grantee_id)
         p = db.query(Profile).filter(Profile.id == c.grantee_id).first()
         if p:
-            linked_partners.append({"id": p.id, "full_name": p.full_name, "email": p.email})
+            linked_partners.append(
+                {
+                    "id": p.id,
+                    "consent_id": c.id,
+                    "full_name": p.full_name,
+                    "email": p.email,
+                    "relation": getattr(c, "relation", None) or "Family Member",
+                    "granted_at": ensure_utc(c.granted_at).isoformat() if c.granted_at else None,
+                    "scope": [s for s in (c.scope or "").split(",") if s],
+                }
+            )
 
     return {
         "profile": {
@@ -1219,15 +1229,33 @@ def connect_care_partner_via_qr(
         .first()
     )
     full_scope = "doses,alerts,checkins,doctors,appointments,profile"
+    clean_relation = (req.relation or "Family Member").strip()[:60] or "Family Member"
     if not consent:
         db.add(
             Consent(
                 beneficiary_id=ben.id,
                 grantee_id=ctx.user.id,
                 group_id=group.id,
+                relation=clean_relation,
                 scope=full_scope,
             )
         )
+    else:
+        consent.relation = clean_relation
+
+    # Notify the Elder in their alerts & profile that this person now has care/medical access
+    db.add(
+        Alert(
+            beneficiary_id=ben.id,
+            severity="info",
+            kind="family_linked",
+            title=f"Family Access Granted: {ctx.user.full_name} ({clean_relation})",
+            detail=f"{ctx.user.full_name} ({clean_relation}, {ctx.user.email}) connected via your Family Care QR Code and now has access to your care schedule & shared medical reports. You can revoke access anytime in Consents or Profile.",
+            target="Beneficiary",
+            channel="in_app",
+            delivery_status="sent",
+        )
+    )
 
     db.commit()
     write_audit(

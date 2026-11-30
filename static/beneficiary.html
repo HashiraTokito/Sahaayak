@@ -162,7 +162,7 @@
     /* Real-Time IST Medicine Alarm Modal (ONLY opens when IST matches medicine time) */
     .alarm-modal-backdrop {
       position: fixed; inset: 0; z-index: 1000;
-      background: rgba(15, 23, 42, 0.78); backdrop-filter: blur(6px);
+      background: rgba(15, 23, 42, 0.82);
       display: flex; align-items: center; justify-content: center; padding: 20px;
     }
     .alarm-modal-backdrop.hidden { display: none; }
@@ -552,11 +552,17 @@
           </div>
         </div>
 
+        <!-- LIVE SAFETY BANNER: FAMILY MEMBERS WITH ACCESS -->
+        <div id="connectedFamilyNotice" class="banner banner-ok hidden" style="margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <span id="connectedFamilyText"></span>
+          <button class="btn btn-sm" onclick="showTab('profile')">👤 View in Profile</button>
+        </div>
+
         <div class="card" id="tourBenDose">
           <div class="card-head">
             <h1 id="benGreeting" style="margin:0; font-size:1.75rem;">Namaste 🙏</h1>
             <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-              <button class="btn btn-sm" onclick="speakCurrentPrompt()">🔊 Read Aloud</button>
+              <button class="btn btn-sm" id="btnReadAloudTop" onclick="speakCurrentPrompt()">🔊 Read Aloud</button>
               <span id="benDisabilityPill" class="badge b-info">Normal + Voice</span>
             </div>
           </div>
@@ -625,7 +631,7 @@
             <div class="card-head"><h2 class="card-title" id="tAskTitle">★ Ask About My Records</h2><span class="badge b-ok">Your Records Only</span></div>
             <div style="display:flex; gap:8px; margin-bottom:10px;">
               <input id="askInput" type="text" placeholder="Ask about your medicines, diet, allergies, or doctor visit..." onkeydown="if(event.key==='Enter') askMyRecords()" />
-              <button class="btn btn-primary" onclick="askMyRecords()">Ask</button>
+              <button class="btn btn-primary" id="btnAskGo" onclick="askMyRecords()">Ask</button>
             </div>
             <div id="askQuickChips" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px;"></div>
             <div id="askAnswer" class="banner banner-ok hidden"></div>
@@ -636,7 +642,7 @@
         <div class="card">
           <div class="card-head">
             <h2 class="card-title" id="tMedsTitle">💊 My Medicines (Grouped by Health Issue)</h2>
-            <button class="btn btn-primary btn-sm" onclick="toggleAddMedBox()">+ Add Medicine</button>
+            <button class="btn btn-primary btn-sm" id="btnAddMedTop" onclick="toggleAddMedBox()">+ Add Medicine</button>
           </div>
           <div id="dashAddMedBox" class="list-item hidden" style="margin-bottom:14px;">
             <div class="grid-3">
@@ -724,12 +730,21 @@
       </div>
 
       <div id="tab-profile" class="hidden">
+        <!-- SAFETY CARD: WHO HAS ACCESS TO YOUR MEDICAL REPORTS & CARE -->
+        <div class="card" style="border-color: var(--ok);">
+          <div class="card-head">
+            <h2 class="card-title" id="tFamilyAccessTitle">🛡️ Family Members With Access to Your Medical Info</h2>
+            <span class="badge b-ok">Safety &amp; Transparency</span>
+          </div>
+          <div id="profileFamilyAccessList"><div class="empty-state">No family members connected yet. Share your QR code in Consents to connect a Care Partner.</div></div>
+        </div>
+
         <div class="card">
           <div class="card-head">
-            <h2 class="card-title">👤 My Beneficiary Health Profile</h2>
+            <h2 class="card-title" id="tProfileTitle">👤 My Beneficiary Health Profile</h2>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
-              <button class="btn btn-sm" onclick="reopenBotOnboarding()">🤖 Re-run Onboarding Wizard</button>
-              <button class="btn btn-primary btn-sm" onclick="saveProfile()">✓ Save Profile</button>
+              <button class="btn btn-sm" id="btnRerunOb" onclick="reopenBotOnboarding()">🤖 Re-run Onboarding Wizard</button>
+              <button class="btn btn-primary btn-sm" id="btnSaveProfile" onclick="saveProfile()">✓ Save Profile</button>
             </div>
           </div>
           <div class="grid-3">
@@ -978,18 +993,25 @@
       });
     }
 
-    // RELIABLE MULTILINGUAL TTS (Uses native OS voice if available, else /api/tts server audio so Telugu & Hindi ALWAYS speak!)
+    // RELIABLE, ZERO-LAG MULTILINGUAL TTS (Reusable Audio + cached voices so UI never lags!)
+    const ttsAudio = new Audio();
+    ttsAudio.preload = "auto";
+    let speakTimer = null;
+
     function speakText(text) {
       if (!text) return;
       triggerDeafVisualFlash(text);
 
-      // Stop any currently playing audio or speech
-      if (currentAudio) { try { currentAudio.pause(); } catch (_) {} currentAudio = null; }
-      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+      // Cancel any queued speech or audio immediately without blocking UI clicks
+      if (speakTimer) { clearTimeout(speakTimer); speakTimer = null; }
+      try { ttsAudio.pause(); } catch (_) {}
+      if ("speechSynthesis" in window && window.speechSynthesis.speaking) {
+        try { window.speechSynthesis.cancel(); } catch (_) {}
+      }
 
       const orb = document.getElementById("voiceOrb");
       const t = I18N[lang] || I18N.en;
-      refreshVoices();
+      if (!cachedVoices.length) refreshVoices();
 
       let matched = null;
       if (lang === "te") {
@@ -1011,30 +1033,29 @@
         });
       }
 
-      // If Telugu/Hindi has no genuine OS voice installed on Windows, play native /api/tts server audio!
+      // If Telugu/Hindi has no genuine OS voice installed, use native /api/tts server audio cleanly!
       if (!matched && lang !== "en") {
-        const cleanTxt = String(text).replace(/[🙏✓✕💊🏥🥗🎙️🔊⏰🔔🇮🇳]/g, "").trim();
-        const audio = new Audio(`/api/tts?lang=${encodeURIComponent(lang)}&text=${encodeURIComponent(cleanTxt.slice(0, 180))}`);
-        currentAudio = audio;
-        audio.onplay = () => orb && orb.classList.add("speaking");
-        audio.onended = () => orb && orb.classList.remove("speaking");
-        audio.onerror = () => { orb && orb.classList.remove("speaking"); };
-        audio.play().catch(() => {});
+        const cleanTxt = String(text).replace(/[🙏✓✕💊🏥🥗🎙️🔊⏰🔔🇮🇳🛡️🤝]/g, "").trim();
+        if (!cleanTxt) return;
+        ttsAudio.src = `/api/tts?lang=${encodeURIComponent(lang)}&text=${encodeURIComponent(cleanTxt.slice(0, 180))}`;
+        ttsAudio.onplay = () => orb && orb.classList.add("speaking");
+        ttsAudio.onended = () => orb && orb.classList.remove("speaking");
+        ttsAudio.onerror = () => orb && orb.classList.remove("speaking");
+        ttsAudio.play().catch(() => {});
         return;
       }
 
       if (!("speechSynthesis" in window)) return;
       const synth = window.speechSynthesis;
-      try { synth.resume(); } catch (_) {}
-      const u = new SpeechSynthesisUtterance(text);
+      const u = new SpeechSynthesisUtterance(String(text).replace(/[🙏✓✕💊🏥🥗🎙️🔊⏰🔔🇮🇳🛡️🤝]/g, "").trim());
       u.lang = t.speechLang;
-      u.rate = meData?.profile?.disability_category === "Memory problems" ? 0.8 : 0.94;
+      u.rate = meData?.profile?.disability_category === "Memory problems" ? 0.82 : 0.96;
       u.volume = 1.0;
       if (matched) u.voice = matched;
       u.onstart = () => orb && orb.classList.add("speaking");
       u.onend = () => orb && orb.classList.remove("speaking");
       u.onerror = () => orb && orb.classList.remove("speaking");
-      setTimeout(() => { try { synth.speak(u); } catch (_) {} }, 50);
+      speakTimer = setTimeout(() => { try { synth.speak(u); } catch (_) {} }, 25);
     }
 
     function triggerDeafVisualFlash(msg) {
@@ -1201,22 +1222,53 @@
         .map(c => `<button class="btn btn-sm" onclick="askMyRecords('${c.q.replace(/'/g, "\\'")}')">${c.label}</button>`)
         .join("");
 
-      // Full Tab & IST Clock Translations
+      // Full Tab, Dashboard Buttons & IST Clock Translations
       const uiTabs = {
-        en: { care: "💊 Daily Care", docs: "📄 My Documents", consents: "🔐 Consents", views: "👁️ Who Viewed My Data", profile: "👤 My Profile", ist: "🇮🇳 Indian Standard Time (IST)", yes: "✓ Yes, I took it", snooze: "⏰ Snooze 5 min", speak: "🎙️ Speak Yes / No", notyet: "✕ Not yet" },
-        te: { care: "💊 రోజువారీ సంరక్షణ", docs: "📄 నా రిపోర్టులు", consents: "🔐 అనుమతులు", views: "👁️ ఎవరు చూశారు", profile: "👤 నా ప్రొఫైల్", ist: "🇮🇳 భారత సమయం (IST)", yes: "✓ అవును, తీసుకున్నాను", snooze: "⏰ 5 నిమిషాల తర్వాత", speak: "🎙️ అవును / లేదు చెప్పండి", notyet: "✕ ఇంకా లేదు" },
-        hi: { care: "💊 दैनिक देखभाल", docs: "📄 मेरी रिपोर्ट्स", consents: "🔐 अनुमतियाँ", views: "👁️ किसने देखा", profile: "👤 मेरी प्रोफ़ाइल", ist: "🇮🇳 भारतीय समय (IST)", yes: "✓ हाँ, ले ली है", snooze: "⏰ 5 मिनट बाद याद दिलाएं", speak: "🎙️ हाँ / नहीं बोलें", notyet: "✕ अभी नहीं" },
+        en: {
+          care: "💊 Daily Care", docs: "📄 My Documents", consents: "🔐 Consents", views: "👁️ Who Viewed My Data", profile: "👤 My Profile",
+          ist: "🇮🇳 Indian Standard Time (IST)", yes: "✓ Yes, I took it", snooze: "⏰ Snooze 5 min", speak: "🎙️ Speak Yes / No", notyet: "✕ Not yet",
+          readAloud: "🔊 Read Aloud", addMed: "+ Add Medicine", askBtn: "Ask", askPh: "Ask about your medicines, diet, allergies, or doctor visit...",
+          curMed: "Did you take this medicine?", profTitle: "👤 My Beneficiary Health Profile",
+          famAccess: "🛡️ Family Members With Access to Your Medical Info", saveProf: "✓ Save Profile", rerunOb: "🤖 Re-run Onboarding Wizard"
+        },
+        te: {
+          care: "💊 రోజువారీ సంరక్షణ", docs: "📄 నా రిపోర్టులు", consents: "🔐 అనుమతులు", views: "👁️ ఎవరు చూశారు", profile: "👤 నా ప్రొఫైల్",
+          ist: "🇮🇳 భారత సమయం (IST)", yes: "✓ అవును, తీసుకున్నాను", snooze: "⏰ 5 నిమిషాల తర్వాత", speak: "🎙️ అవును / లేదు చెప్పండి", notyet: "✕ ఇంకా లేదు",
+          readAloud: "🔊 వినండి", addMed: "+ మందు జోడించండి", askBtn: "అడగండి", askPh: "మీ మందులు, ఆహారం, అలర్జీ లేదా డాక్టర్ విజిట్ గురించి అడగండి...",
+          curMed: "మీరు ఈ మందు వేసుకున్నారా?", profTitle: "👤 నా ఆరోగ్య ప్రొఫైల్",
+          famAccess: "🛡️ మీ మెడికల్ రిపోర్టుల యాక్సెస్ ఉన్న కుటుంబ సభ్యులు", saveProf: "✓ ప్రొఫైల్ సేవ్ చేయండి", rerunOb: "🤖 ఆన్‌బోర్డింగ్ మళ్ళీ చేయండి"
+        },
+        hi: {
+          care: "💊 दैनिक देखभाल", docs: "📄 मेरी रिपोर्ट्स", consents: "🔐 अनुमतियाँ", views: "👁️ किसने देखा", profile: "👤 मेरी प्रोफ़ाइल",
+          ist: "🇮🇳 भारतीय समय (IST)", yes: "✓ हाँ, ले ली है", snooze: "⏰ 5 मिनट बाद याद दिलाएं", speak: "🎙️ हाँ / नहीं बोलें", notyet: "✕ अभी नहीं",
+          readAloud: "🔊 सुनें", addMed: "+ दवाई जोड़ें", askBtn: "पूछें", askPh: "अपनी दवाइयों, खान-पान, एलर्जी या डॉक्टर विज़िट के बारे में पूछें...",
+          curMed: "क्या आपने यह दवाई ले ली?", profTitle: "👤 मेरी स्वास्थ्य प्रोफ़ाइल",
+          famAccess: "🛡️ आपके मेडिकल रिकॉर्ड्स तक पहुँच वाले परिवार के सदस्य", saveProf: "✓ प्रोफ़ाइल सेव करें", rerunOb: "🤖 ऑनबोर्डिंग फिर से चलाएं"
+        },
       }[lang] || {};
-      if (document.getElementById("tabBtnCare")) document.getElementById("tabBtnCare").textContent = uiTabs.care;
-      if (document.getElementById("tabBtnDocs")) document.getElementById("tabBtnDocs").textContent = uiTabs.docs;
-      if (document.getElementById("tabBtnConsents")) document.getElementById("tabBtnConsents").textContent = uiTabs.consents;
-      if (document.getElementById("tabBtnViews")) document.getElementById("tabBtnViews").textContent = uiTabs.views;
-      if (document.getElementById("tabBtnProfile")) document.getElementById("tabBtnProfile").textContent = uiTabs.profile;
-      if (document.getElementById("istClockLabel")) document.getElementById("istClockLabel").textContent = uiTabs.ist;
-      if (document.getElementById("alarmBtnYes")) document.getElementById("alarmBtnYes").textContent = uiTabs.yes;
-      if (document.getElementById("alarmBtnSnooze")) document.getElementById("alarmBtnSnooze").textContent = uiTabs.snooze;
-      if (document.getElementById("alarmBtnSpeak")) document.getElementById("alarmBtnSpeak").textContent = uiTabs.speak;
-      if (document.getElementById("alarmBtnNotYet")) document.getElementById("alarmBtnNotYet").textContent = uiTabs.notyet;
+      const setTxt = (id, v) => { const el = document.getElementById(id); if (el && v) el.textContent = v; };
+      setTxt("tabBtnCare", uiTabs.care);
+      setTxt("tabBtnDocs", uiTabs.docs);
+      setTxt("tabBtnConsents", uiTabs.consents);
+      setTxt("tabBtnViews", uiTabs.views);
+      setTxt("tabBtnProfile", uiTabs.profile);
+      setTxt("istClockLabel", uiTabs.ist);
+      setTxt("alarmBtnYes", uiTabs.yes);
+      setTxt("alarmBtnSnooze", uiTabs.snooze);
+      setTxt("alarmBtnSpeak", uiTabs.speak);
+      setTxt("alarmBtnNotYet", uiTabs.notyet);
+      setTxt("btnReadAloudTop", uiTabs.readAloud);
+      setTxt("btnAddMedTop", uiTabs.addMed);
+      setTxt("btnAskGo", uiTabs.askBtn);
+      setTxt("lblCurrentMed", uiTabs.curMed);
+      setTxt("tProfileTitle", uiTabs.profTitle);
+      setTxt("tFamilyAccessTitle", uiTabs.famAccess);
+      setTxt("btnSaveProfile", uiTabs.saveProf);
+      setTxt("btnRerunOb", uiTabs.rerunOb);
+      const askInp = document.getElementById("askInput");
+      if (askInp && uiTabs.askPh) askInp.placeholder = uiTabs.askPh;
+      const bpEl = document.getElementById("benPrompt");
+      if (bpEl) bpEl.textContent = t.defaultPrompt;
     }
 
     function setLang(l, userClicked = false) {
@@ -1484,9 +1536,11 @@
       speakText(msg);
     }
 
+    let lastRenderedQr = "";
     function renderFamilyQrCodes() {
       const code = meData?.profile?.family_qr_token || "";
-      if (!code) return;
+      if (!code || code === lastRenderedQr) return;
+      lastRenderedQr = code;
       ["obQrText", "dashQrText"].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.textContent = code;
@@ -1872,16 +1926,17 @@
     }
     document.addEventListener("click", () => armAlarmAudio(false), { once: true });
 
+    const IST_FMT = new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Asia/Kolkata",
+      year: "numeric", month: "2-digit", day: "2-digit",
+      hour: "2-digit", minute: "2-digit", second: "2-digit",
+      hour12: false,
+    });
+    let lastNextPillText = "";
+
     function getIstNowParts() {
-      const now = new Date();
-      const fmt = new Intl.DateTimeFormat("en-GB", {
-        timeZone: "Asia/Kolkata",
-        year: "numeric", month: "2-digit", day: "2-digit",
-        hour: "2-digit", minute: "2-digit", second: "2-digit",
-        hour12: false,
-      });
       const parts = {};
-      fmt.formatToParts(now).forEach(p => { parts[p.type] = p.value; });
+      IST_FMT.formatToParts(new Date()).forEach(p => { parts[p.type] = p.value; });
       const hour24 = parseInt(parts.hour, 10) % 24;
       const minute = parseInt(parts.minute, 10);
       const second = parseInt(parts.second, 10);
@@ -2044,13 +2099,18 @@
       }
 
       if (nextPill) {
+        let newText = "";
         if (!bestMed) {
-          nextPill.textContent = lang === "te" ? "✓ అన్ని మందులు పూర్తయ్యాయి" : (lang === "hi" ? "✓ सभी दवाइयाँ हो गईं" : "✓ All scheduled medicines taken!");
+          newText = lang === "te" ? "✓ అన్ని మందులు పూర్తయ్యాయి" : (lang === "hi" ? "✓ सभी दवाइयाँ हो गईं" : "✓ All scheduled medicines taken!");
         } else {
           const hrs = Math.floor(bestDiff / 60);
           const mins = bestDiff % 60;
           const inStr = bestDiff === 0 ? "NOW" : (hrs > 0 ? `${hrs}h ${mins}m` : `${mins}m`);
-          nextPill.textContent = `⏰ Next: ${bestMed.name} at ${bestMed.time} IST (${inStr})`;
+          newText = `⏰ Next: ${bestMed.name} at ${bestMed.time} IST (${inStr})`;
+        }
+        if (newText !== lastNextPillText) {
+          lastNextPillText = newText;
+          nextPill.textContent = newText;
         }
       }
     }
@@ -2095,6 +2155,50 @@
       } catch (e) { toast(e.message); }
     }
 
+    function renderConnectedFamilyInProfile() {
+      const partners = meData?.linked_care_partners || [];
+      const notice = document.getElementById("connectedFamilyNotice");
+      const noticeTxt = document.getElementById("connectedFamilyText");
+      const listEl = document.getElementById("profileFamilyAccessList");
+
+      if (notice && noticeTxt) {
+        if (partners.length) {
+          const names = partners.map(p => `${p.full_name} (${p.relation || "Family"})`).join(", ");
+          noticeTxt.textContent = lang === "te"
+            ? `🛡️ మీ మెడికల్ & సంరక్షణ యాక్సెస్ ఉన్నవారు: ${names}`
+            : lang === "hi"
+            ? `🛡️ आपके मेडिकल रिकॉर्ड्स तक पहुँच वाले परिवारजन: ${names}`
+            : `🛡️ Family Members With Access to Your Care & Medical Reports: ${names}`;
+          notice.classList.remove("hidden");
+        } else {
+          notice.classList.add("hidden");
+        }
+      }
+
+      if (listEl) {
+        if (!partners.length) {
+          listEl.innerHTML = `<div class="empty-state">No family members connected yet. Share your Family Care QR Code from the Consents tab to connect a Care Partner.</div>`;
+          return;
+        }
+        listEl.innerHTML = partners.map(p => `
+          <div class="list-item success" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+            <div>
+              <strong>🤝 ${esc(p.full_name)}</strong>
+              <span class="badge b-info">${esc(p.relation || "Family Member")}</span>
+              <span class="badge b-ok">✓ Active Access</span>
+              <div class="muted" style="margin-top:4px;">
+                ${esc(p.email)} · Connected ${p.granted_at ? new Date(p.granted_at).toLocaleString() : "via Family QR"}
+              </div>
+              <div style="font-size:0.86rem; font-weight:700; color:var(--ok); margin-top:4px;">
+                ✓ This family member (${esc(p.relation || "Family Member")}) has access to your daily care &amp; shared medical reports.
+              </div>
+            </div>
+            ${p.consent_id ? `<button class="btn btn-sm btn-danger" onclick="revokeConsent('${esc(p.consent_id)}')">✕ Revoke Access</button>` : ""}
+          </div>
+        `).join("");
+      }
+    }
+
     async function loadMe() {
       meData = await api("/api/beneficiary/me");
       const p = meData.profile;
@@ -2102,6 +2206,7 @@
       applyAdaptiveDisabilityMode(p.disability_category, p.disability_details);
       populateIssueDropdowns();
       renderFamilyQrCodes();
+      renderConnectedFamilyInProfile();
       document.getElementById("benDisabilityPill").textContent = p.is_disabled ? (p.disability_category || p.disability_details) : "Normal + Voice";
 
       const meds = meData.medicines || [];
