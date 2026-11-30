@@ -90,6 +90,56 @@
       </div>
     </section>
 
+    <!-- MANDATORY FIRST-TIME ELDER QR CODE CONNECTION GATE -->
+    <section id="qrGateSection" class="hidden" style="max-width:680px; margin:24px auto;">
+      <div class="card" style="border:2px solid var(--accent); padding:28px;">
+        <div style="text-align:center; margin-bottom:18px;">
+          <div style="font-size:3rem; line-height:1; margin-bottom:8px;">📱</div>
+          <span class="badge b-warn" style="margin-bottom:8px;">Required First Step · Connect to Your Elder</span>
+          <h1 style="margin:6px 0 8px; font-size:1.75rem; font-weight:800;">Upload Your Elder’s Family Care QR Code</h1>
+          <p class="muted" style="margin:0 auto; max-width:520px;">
+            Only family members with your Elder’s personal QR code can track their medicines, reports, and alerts.
+            Ask your Elder to download or share their QR code from their Sahaayak Beneficiary Portal, then upload it below!
+          </p>
+        </div>
+
+        <div id="qrGateMsg" class="banner hidden"></div>
+
+        <div style="padding:18px; border-radius:16px; background:var(--surface-alt); border:2px dashed var(--accent); text-align:center; margin-bottom:16px;">
+          <label for="qrFileInput" style="display:block; font-weight:800; font-size:1.02rem; margin-bottom:8px;">
+            ⬆️ Upload Elder’s QR Code Image (PNG / JPG)
+          </label>
+          <input id="qrFileInput" type="file" accept="image/png,image/jpeg,image/webp" onchange="decodeUploadedQr(this)" style="max-width:340px; margin:0 auto;" />
+          <div id="qrDecodeStatus" class="muted" style="margin-top:8px; font-weight:700;">Waiting for QR image...</div>
+          <canvas id="qrDecodeCanvas" class="hidden"></canvas>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="qrManualCode">Detected or Pasted Elder QR Code *</label>
+            <input id="qrManualCode" type="text" placeholder="SAHAAYAK-QR-XXXXXXXXXXXX" style="font-family:monospace; font-weight:700;" />
+          </div>
+          <div class="field">
+            <label for="qrRelation">Your Relationship to Elder</label>
+            <select id="qrRelation">
+              <option value="Daughter">Daughter</option>
+              <option value="Son">Son</option>
+              <option value="Spouse">Spouse</option>
+              <option value="Family Member">Family Member</option>
+              <option value="Caregiver">Caregiver</option>
+            </select>
+          </div>
+        </div>
+
+        <button class="btn btn-primary btn-lg" style="width:100%;" onclick="submitConnectQr()">
+          🔗 Connect to My Elder’s Account →
+        </button>
+        <div id="qrGateBackWrap" class="hidden" style="text-align:center; margin-top:12px;">
+          <button class="btn btn-sm" onclick="closeQrGate()">← Back to My Dashboard</button>
+        </div>
+      </div>
+    </section>
+
     <section id="portalSection" class="hidden">
       <div id="tourCpHeader" class="card" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px;">
         <div>
@@ -98,6 +148,7 @@
         </div>
         <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
           <select id="benSelector" style="min-width:240px;" onchange="loadOverview()"></select>
+          <button class="btn btn-primary btn-sm" onclick="openQrGate(true)">+ Connect Elder (QR)</button>
           <button class="btn btn-sm" onclick="loadBeneficiaries()">↻ Refresh</button>
         </div>
       </div>
@@ -238,6 +289,7 @@
   </div>
 
   <div id="toast" class="toast"></div>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
   <script src="/static/tour.js"></script>
   <script>
     const TOKEN_KEY = "sahaayak_care_partner_token";
@@ -365,12 +417,88 @@
     }
     function showAuth() {
       document.getElementById("authSection").classList.remove("hidden");
+      document.getElementById("qrGateSection").classList.add("hidden");
       document.getElementById("portalSection").classList.add("hidden");
       document.getElementById("btnLogout").classList.add("hidden");
       document.getElementById("btnReauthTop").classList.add("hidden");
       document.getElementById("btnTour").classList.add("hidden");
       document.getElementById("topPortalNav").classList.remove("hidden");
       if (window.SahaayakTour) SahaayakTour.stop();
+    }
+
+    function openQrGate(allowBack = false) {
+      document.getElementById("authSection").classList.add("hidden");
+      document.getElementById("portalSection").classList.add("hidden");
+      document.getElementById("qrGateSection").classList.remove("hidden");
+      document.getElementById("qrGateBackWrap").classList.toggle("hidden", !allowBack);
+      document.getElementById("qrGateMsg").classList.add("hidden");
+      document.getElementById("qrDecodeStatus").textContent = "Waiting for QR image...";
+    }
+
+    function closeQrGate() {
+      document.getElementById("qrGateSection").classList.add("hidden");
+      document.getElementById("portalSection").classList.remove("hidden");
+    }
+
+    function decodeUploadedQr(input) {
+      const file = input.files && input.files[0];
+      const statusEl = document.getElementById("qrDecodeStatus");
+      if (!file) return;
+      statusEl.textContent = "🔍 Scanning uploaded QR image...";
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.getElementById("qrDecodeCanvas");
+          const ctx = canvas.getContext("2d");
+          canvas.width = img.width;
+          canvas.height = img.height;
+          ctx.drawImage(img, 0, 0);
+          const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+          if (window.jsQR) {
+            const decoded = window.jsQR(imgData.data, imgData.width, imgData.height);
+            if (decoded && decoded.data) {
+              document.getElementById("qrManualCode").value = decoded.data.trim();
+              statusEl.textContent = `✓ QR Code Detected: ${decoded.data.trim()}`;
+              statusEl.style.color = "var(--ok)";
+              return;
+            }
+          }
+          statusEl.textContent = "⚠️ Could not read QR automatically — please paste the SAHAAYAK-QR-... code below.";
+          statusEl.style.color = "var(--warn)";
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function submitConnectQr() {
+      const msg = document.getElementById("qrGateMsg");
+      msg.classList.add("hidden");
+      const qr_code = document.getElementById("qrManualCode").value.trim();
+      const relation = document.getElementById("qrRelation").value;
+      if (!qr_code) {
+        msg.className = "banner banner-danger";
+        msg.textContent = "Please upload your Elder's QR image or paste their SAHAAYAK-QR code.";
+        msg.classList.remove("hidden");
+        return;
+      }
+      try {
+        const r = await api("/api/care-partner/connect-qr", {
+          method: "POST",
+          json: { qr_code, relation },
+        });
+        toast(`✓ ${r.message}`);
+        document.getElementById("qrManualCode").value = "";
+        document.getElementById("qrFileInput").value = "";
+        document.getElementById("qrGateSection").classList.add("hidden");
+        document.getElementById("portalSection").classList.remove("hidden");
+        await loadBeneficiaries();
+      } catch (e) {
+        msg.className = "banner banner-danger";
+        msg.textContent = e.message;
+        msg.classList.remove("hidden");
+      }
     }
     function openReauthModal(retryFn = null) { pendingAfterReauth = retryFn; document.getElementById("reauthPass").value = ""; document.getElementById("reauthModal").classList.remove("hidden"); document.getElementById("reauthPass").focus(); }
     function closeReauthModal() { document.getElementById("reauthModal").classList.add("hidden"); }
@@ -418,8 +546,13 @@
         sel.innerHTML = `<option value="">No linked Beneficiaries</option>`;
         document.getElementById("noBenState").classList.remove("hidden");
         document.getElementById("overviewBody").classList.add("hidden");
-        currentOverview = null; return;
+        currentOverview = null;
+        // Mandatory first-time Elder QR connection gate until linked to at least 1 Elder!
+        openQrGate(false);
+        return;
       }
+      document.getElementById("qrGateSection").classList.add("hidden");
+      document.getElementById("portalSection").classList.remove("hidden");
       document.getElementById("noBenState").classList.add("hidden");
       sel.innerHTML = beneficiaries.map(b => `<option value="${esc(b.beneficiary_id)}">${esc(b.full_name)} (${esc(b.member_role)} · ${esc(b.group_name)})</option>`).join("");
       await loadOverview();

@@ -104,6 +104,7 @@ class BeneficiaryProfile(Base):
     current_bp = Column(String(40), nullable=False, default="")
     current_sugar = Column(String(40), nullable=False, default="")
     missing_reports_json = Column(Text, nullable=False, default="[]")
+    family_qr_token = Column(String(64), nullable=False, default="")
     onboarding_completed = Column(Boolean, nullable=False, default=False)
     vision_theme = Column(String(32), nullable=False, default="warm")
     font_scale = Column(String(16), nullable=False, default="large")
@@ -403,6 +404,7 @@ def init_db() -> None:
                 ("current_bp", "VARCHAR(40) NOT NULL DEFAULT ''"),
                 ("current_sugar", "VARCHAR(40) NOT NULL DEFAULT ''"),
                 ("missing_reports_json", "TEXT NOT NULL DEFAULT '[]'"),
+                ("family_qr_token", "VARCHAR(64) NOT NULL DEFAULT ''"),
                 ("onboarding_completed", "BOOLEAN NOT NULL DEFAULT 0" if IS_SQLITE else "BOOLEAN NOT NULL DEFAULT FALSE"),
             ]
             with engine.begin() as conn:

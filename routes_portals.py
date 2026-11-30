@@ -256,6 +256,10 @@ def beneficiary_me(ctx: AuthContext = Depends(require_beneficiary), db: Session 
         db.add(bp)
         db.commit()
         db.refresh(bp)
+    if not bp.family_qr_token:
+        bp.family_qr_token = f"SAHAAYAK-QR-{new_uuid().replace('-', '')[:12].upper()}"
+        db.commit()
+        db.refresh(bp)
 
     try:
         contacts = json.loads(bp.emergency_contacts_json or "[]")
@@ -332,6 +336,7 @@ def beneficiary_me(ctx: AuthContext = Depends(require_beneficiary), db: Session 
             "current_bp": bp.current_bp or "",
             "current_sugar": bp.current_sugar or "",
             "missing_reports": missing_reports,
+            "family_qr_token": bp.family_qr_token or "",
             "onboarding_completed": bool(bp.onboarding_completed),
             "vision_theme": bp.vision_theme,
             "font_scale": bp.font_scale,
@@ -1133,6 +1138,121 @@ def download_local_signed_document(
 # ============================================================================
 # CARE PARTNER PORTAL APIs
 # ============================================================================
+
+
+class ConnectQrPayload(BaseModel):
+    qr_code: str = Field(..., min_length=6, max_length=300)
+    relation: str = Field(default="Family Member", max_length=60)
+
+
+@router.post("/care-partner/connect-qr")
+def connect_care_partner_via_qr(
+    req: ConnectQrPayload,
+    request: Request,
+    ctx: AuthContext = Depends(require_care_partner),
+    db: Session = Depends(get_db),
+):
+    """Connect a Care Partner directly to an Elder's account using the Elder's personal Family Care QR Code."""
+    raw = req.qr_code.strip()
+    m = re.search(r"SAHAAYAK-QR-[A-Z0-9]{8,24}", raw.upper())
+    token_str = m.group(0) if m else raw.upper()
+
+    bp = db.query(BeneficiaryProfile).filter(BeneficiaryProfile.family_qr_token == token_str).first()
+    if not bp:
+        raise HTTPException(
+            status_code=404,
+            detail="Invalid Elder QR Code. Please upload the exact Family Care QR Code image from your Elder's Sahaayak account.",
+        )
+
+    ben = db.query(Profile).filter(Profile.id == bp.user_id, Profile.role == "beneficiary").first()
+    if not ben:
+        raise HTTPException(status_code=404, detail="Elder account not found.")
+
+    # Find or create CareGroup for this Elder
+    group = db.query(CareGroup).filter(CareGroup.beneficiary_id == ben.id).first()
+    is_first_member = False
+    if not group:
+        group = CareGroup(
+            name=f"{ben.full_name}'s Family Care Circle",
+            beneficiary_id=ben.id,
+            created_by=ctx.user.id,
+        )
+        db.add(group)
+        db.commit()
+        db.refresh(group)
+        is_first_member = True
+
+    active_count = (
+        db.query(CareGroupMember)
+        .filter(CareGroupMember.group_id == group.id, CareGroupMember.status == "active")
+        .count()
+    )
+    assigned_role = "primary" if (is_first_member or active_count == 0) else "family"
+
+    mem = (
+        db.query(CareGroupMember)
+        .filter(CareGroupMember.group_id == group.id, CareGroupMember.user_id == ctx.user.id)
+        .first()
+    )
+    if mem:
+        mem.status = "active"
+        if mem.member_role not in ("primary", "family"):
+            mem.member_role = assigned_role
+    else:
+        db.add(
+            CareGroupMember(
+                group_id=group.id,
+                user_id=ctx.user.id,
+                member_role=assigned_role,
+                status="active",
+            )
+        )
+
+    # Ensure active Consent exists
+    consent = (
+        db.query(Consent)
+        .filter(
+            Consent.beneficiary_id == ben.id,
+            Consent.grantee_id == ctx.user.id,
+            Consent.revoked_at.is_(None),
+        )
+        .first()
+    )
+    full_scope = "doses,alerts,checkins,doctors,appointments,profile"
+    if not consent:
+        db.add(
+            Consent(
+                beneficiary_id=ben.id,
+                grantee_id=ctx.user.id,
+                group_id=group.id,
+                scope=full_scope,
+            )
+        )
+
+    db.commit()
+    write_audit(
+        db,
+        actor_id=ctx.user.id,
+        actor_role="care_partner",
+        action="QR_CARE_LINKED",
+        target_type="beneficiary",
+        target_id=ben.id,
+        ip=client_ip(request),
+        detail=f"{ctx.user.full_name} ({req.relation.strip() or 'Family'}) connected to {ben.full_name} via Family Care QR Code.",
+    )
+    return {
+        "ok": True,
+        "beneficiary": {
+            "id": ben.id,
+            "full_name": ben.full_name,
+            "age": bp.age,
+            "city": bp.city,
+        },
+        "group_id": group.id,
+        "group_name": group.name,
+        "member_role": assigned_role,
+        "message": f"Connected to {ben.full_name}'s care space as {assigned_role} Care Partner!",
+    }
 
 
 @router.get("/care-partner/beneficiaries")

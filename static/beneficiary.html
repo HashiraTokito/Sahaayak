@@ -364,6 +364,24 @@
             </div>
           </div>
           <div id="bmiPreview" class="banner banner-info hidden"></div>
+
+          <!-- PERSONAL FAMILY CARE QR CODE (Generated on Account Creation) -->
+          <div style="margin-top:16px; padding:18px; border-radius:18px; background:var(--surface-alt); border:2px dashed var(--accent); display:flex; flex-wrap:wrap; align-items:center; gap:18px;">
+            <canvas id="obQrCanvas" width="164" height="164" style="background:#fff; padding:8px; border-radius:14px; border:1px solid var(--border); flex-shrink:0;"></canvas>
+            <div style="flex:1; min-width:220px;">
+              <div style="font-weight:800; font-size:1.05rem; margin-bottom:4px;" id="obQrTitle">📱 Your Personal Family Care QR Code</div>
+              <p class="muted" style="margin:0 0 10px; font-size:0.9rem;" id="obQrDesc">
+                Share this QR code with your family members so they can upload/scan it in the Care Partner Portal and track your care safely.
+              </p>
+              <div style="font-family:monospace; font-weight:800; font-size:0.96rem; margin-bottom:10px; color:var(--accent);" id="obQrText">SAHAAYAK-QR-...</div>
+              <div style="display:flex; flex-wrap:wrap; gap:8px;">
+                <button type="button" class="btn btn-primary btn-sm" onclick="downloadFamilyQr('obQrCanvas')">⬇️ Download QR Image</button>
+                <button type="button" class="btn btn-sm" onclick="copyFamilyQr()">📋 Copy Code</button>
+                <button type="button" class="btn btn-sm" onclick="speakQrPrompt()">🔊 Bot Explain</button>
+              </div>
+            </div>
+          </div>
+
           <div style="display:flex; justify-content:flex-end; margin-top:16px; padding-top:14px; border-top:1.5px solid var(--border);">
             <button class="btn btn-primary" onclick="saveObProfileAndNext()" id="ob1NextBtn">Next: Accessibility &amp; Disability →</button>
           </div>
@@ -675,6 +693,23 @@
       </div>
 
       <div id="tab-consents" class="hidden">
+        <div class="card" style="border-color: var(--accent);">
+          <div class="card-head">
+            <h2 class="card-title">📱 My Family Care QR Code (Share With Family)</h2>
+            <button class="btn btn-sm" onclick="speakQrPrompt()">🔊 Read Aloud</button>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:20px;">
+            <canvas id="dashQrCanvas" width="180" height="180" style="background:#fff; padding:10px; border-radius:16px; border:1.5px solid var(--border); flex-shrink:0;"></canvas>
+            <div style="flex:1; min-width:220px;">
+              <p style="margin:0 0 8px; font-weight:700;">Share this QR code with your family members so they can connect to your Sahaayak account.</p>
+              <div style="font-family:monospace; font-weight:800; font-size:1.05rem; color:var(--accent); margin-bottom:12px;" id="dashQrText">SAHAAYAK-QR-...</div>
+              <div style="display:flex; flex-wrap:wrap; gap:8px;">
+                <button class="btn btn-primary btn-sm" onclick="downloadFamilyQr('dashQrCanvas')">⬇️ Download QR Image</button>
+                <button class="btn btn-sm" onclick="copyFamilyQr()">📋 Copy QR Code</button>
+              </div>
+            </div>
+          </div>
+        </div>
         <div class="card">
           <div class="card-head"><h2 class="card-title">🔐 Consent Manager</h2><span class="badge b-ok">Revoke Anytime</span></div>
           <div id="consentList"><div class="empty-state">Loading consents...</div></div>
@@ -732,6 +767,7 @@
   </main>
 
   <div id="toast" class="toast"></div>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.min.js"></script>
   <script src="/static/tour.js"></script>
   <script>
     const TOKEN_KEY = "sahaayak_beneficiary_token";
@@ -1433,8 +1469,52 @@
 
       renderChipGroup("disIssueChips", DISABILITY_ISSUES, selectedDisIssues, null);
       renderChipGroup("healthChips", HEALTH_OPTIONS, selectedHealthFlags, "None of these");
+      renderFamilyQrCodes();
+      if (startStep === "profile") setTimeout(() => speakQrPrompt(), 700);
 
       goObStep(startStep);
+    }
+
+    function speakQrPrompt() {
+      const msg = lang === "te"
+        ? "ఇది మీ వ్యక్తిగత ఫ్యామిలీ కేర్ QR కోడ్. మీ కుటుంబ సభ్యులు మీతో కనెక్ట్ అవ్వడానికి దయచేసి ఈ QR కోడ్‌ను వారికి షేర్ చేయండి!"
+        : lang === "hi"
+        ? "यह आपका निजी फैमिली केयर QR कोड है। कृपया इसे अपने परिवार के सदस्यों के साथ साझा करें ताकि वे आपकी देखभाल से जुड़ सकें!"
+        : "This is your personal Family Care QR Code. Please share this QR code with your family members so they can connect to your care space!";
+      speakText(msg);
+    }
+
+    function renderFamilyQrCodes() {
+      const code = meData?.profile?.family_qr_token || "";
+      if (!code) return;
+      ["obQrText", "dashQrText"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = code;
+      });
+      ["obQrCanvas", "dashQrCanvas"].forEach(id => {
+        const cv = document.getElementById(id);
+        if (cv && window.QRCode) {
+          window.QRCode.toCanvas(cv, code, { width: cv.width || 170, margin: 1 }, () => {});
+        }
+      });
+    }
+
+    function downloadFamilyQr(canvasId) {
+      const cv = document.getElementById(canvasId);
+      if (!cv) return;
+      const a = document.createElement("a");
+      const safeName = (meData?.profile?.full_name || "Elder").replace(/[^a-zA-Z0-9]+/g, "_");
+      a.download = `Sahaayak_Family_QR_${safeName}.png`;
+      a.href = cv.toDataURL("image/png");
+      a.click();
+      toast("✓ Family Care QR image downloaded! Share it with your Care Partner.");
+    }
+
+    function copyFamilyQr() {
+      const code = meData?.profile?.family_qr_token || "";
+      if (!code) return;
+      navigator.clipboard?.writeText(code).catch(() => {});
+      toast(`✓ Copied QR Code: ${code}`);
     }
 
     function reopenBotOnboarding() { openOnboarding("profile"); }
@@ -2021,6 +2101,7 @@
       setLang(p.language || lang, false);
       applyAdaptiveDisabilityMode(p.disability_category, p.disability_details);
       populateIssueDropdowns();
+      renderFamilyQrCodes();
       document.getElementById("benDisabilityPill").textContent = p.is_disabled ? (p.disability_category || p.disability_details) : "Normal + Voice";
 
       const meds = meData.medicines || [];
