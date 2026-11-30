@@ -219,21 +219,16 @@ def _send_email_otp(to_email: str, subject: str, otp_code: str, purpose_text: st
     pwd = os.getenv("SMTP_PASS", "").strip().replace(" ", "")
     port = int(os.getenv("SMTP_PORT", "587").strip() or "587")
     sender = os.getenv("SMTP_FROM", "").strip() or user
-    if not (host and user and pwd):
+    if not (user and pwd) and not pwd.startswith("xkeysib-"):
         return False, ""
-    try:
-        msg = EmailMessage()
-        msg["Subject"] = subject
-        msg["From"] = f"Sahaayak Care <{sender}>"
-        msg["To"] = to_email
-        msg.set_content(
-            f"Namaste,\n\n"
-            f"Your Sahaayak 6-digit {purpose_text} OTP is: {otp_code}\n\n"
-            f"This code is valid for 10 minutes. Please do not share it with anyone.\n\n"
-            f"— Sahaayak Voice-First Elder Care"
-        )
-        msg.add_alternative(
-            f"""<!DOCTYPE html>
+
+    plain_body = (
+        f"Namaste,\n\n"
+        f"Your Sahaayak 6-digit {purpose_text} OTP is: {otp_code}\n\n"
+        f"This code is valid for 10 minutes. Please do not share it with anyone.\n\n"
+        f"— Sahaayak Voice-First Elder Care"
+    )
+    html_body = f"""<!DOCTYPE html>
 <html>
 <body style="margin:0;padding:24px;background:#FAF6F0;font-family:'Segoe UI',Arial,sans-serif;color:#1B243B;">
   <div style="max-width:480px;margin:0 auto;background:#FFFFFF;border-radius:20px;border:1px solid #E8DDD0;overflow:hidden;box-shadow:0 12px 30px rgba(27,36,59,0.08);">
@@ -255,9 +250,40 @@ def _send_email_otp(to_email: str, subject: str, otp_code: str, purpose_text: st
     </div>
   </div>
 </body>
-</html>""",
-            subtype="html",
-        )
+</html>"""
+
+    # Auto-support Brevo REST API if user pasted a Brevo API key (xkeysib-...)
+    if pwd.startswith("xkeysib-"):
+        import httpx
+
+        try:
+            r = httpx.post(
+                "https://api.brevo.com/v3/smtp/email",
+                headers={"api-key": pwd, "Content-Type": "application/json"},
+                json={
+                    "sender": {"name": "Sahaayak Care", "email": sender or "noreply@sahaayak.in"},
+                    "to": [{"email": to_email}],
+                    "subject": subject,
+                    "htmlContent": html_body,
+                    "textContent": plain_body,
+                },
+                timeout=12.0,
+            )
+            if r.status_code in (200, 201, 202):
+                return True, ""
+            return False, f"Brevo API ({r.status_code}): {r.text[:200]}"
+        except Exception as exc:
+            return False, f"Brevo API error: {exc}"
+
+    if not host:
+        return False, ""
+    try:
+        msg = EmailMessage()
+        msg["Subject"] = subject
+        msg["From"] = f"Sahaayak Care <{sender}>"
+        msg["To"] = to_email
+        msg.set_content(plain_body)
+        msg.add_alternative(html_body, subtype="html")
         if port == 465:
             with smtplib.SMTP_SSL(host, port, timeout=12) as server:
                 server.login(user, pwd)
@@ -268,8 +294,8 @@ def _send_email_otp(to_email: str, subject: str, otp_code: str, purpose_text: st
                 server.login(user, pwd)
                 server.send_message(msg)
         return True, ""
-    except smtplib.SMTPAuthenticationError:
-        return False, "Gmail/SMTP authentication failed — make sure SMTP_PASS is a 16-character Google App Password (not your regular Gmail password)."
+    except smtplib.SMTPAuthenticationError as exc:
+        return False, f"SMTP login rejected ({exc.smtp_code}): check SMTP_HOST, SMTP_USER (Brevo Login e.g. c5ea6d001@smtp-brevo.com), and SMTP_PASS (xsmtpsib-... key)."
     except Exception as exc:
         print("SMTP email send skipped:", exc)
         return False, str(exc)
