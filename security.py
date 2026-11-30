@@ -106,8 +106,11 @@ def normalize_phone(phone: str) -> str:
     cleaned = re.sub(r"[^\d+]", "", phone.strip())
     if not cleaned:
         raise HTTPException(status_code=400, detail="Valid phone number is required.")
-    if not cleaned.startswith("+") and len(cleaned) == 10:
-        cleaned = "+91" + cleaned
+    if not cleaned.startswith("+"):
+        if len(cleaned) == 10:
+            cleaned = "+91" + cleaned
+        elif len(cleaned) == 12 and cleaned.startswith("91"):
+            cleaned = "+" + cleaned
     return cleaned
 
 
