@@ -1307,13 +1307,33 @@
       if (name === "views") loadWhoViewed();
     }
 
-    async function api(url, opts = {}) {
+    async function api(url, opts = {}, _retried = false) {
       const headers = Object.assign({}, opts.headers || {});
       if (token) headers["Authorization"] = `Bearer ${token}`;
       if (opts.json !== undefined) { headers["Content-Type"] = "application/json"; opts.body = JSON.stringify(opts.json); }
       const res = await fetch(url, { method: opts.method || "GET", headers, body: opts.body });
       const data = await res.json().catch(() => ({}));
-      if (res.status === 401 && token && !url.includes("/auth/")) { localStorage.removeItem(TOKEN_KEY); token = ""; showAuth(); }
+      if (res.status === 401 && !url.includes("/auth/")) {
+        // Silently refresh session from remembered device once before showing Sign In!
+        if (!_retried && localStorage.getItem(DEV_TOK_KEY) && localStorage.getItem(DEV_PHONE_KEY)) {
+          try {
+            const dr = await fetch("/api/auth/beneficiary/device-login", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ phone: localStorage.getItem(DEV_PHONE_KEY), device_token: localStorage.getItem(DEV_TOK_KEY) }),
+            });
+            if (dr.ok) {
+              const dj = await dr.json();
+              if (dj.access_token) {
+                token = dj.access_token;
+                localStorage.setItem(TOKEN_KEY, token);
+                return api(url, opts, true);
+              }
+            }
+          } catch (_) {}
+        }
+        localStorage.removeItem(TOKEN_KEY); token = ""; showAuth();
+      }
       if (!res.ok) throw new Error(data.detail || `Request failed (${res.status})`);
       return data;
     }

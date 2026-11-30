@@ -22,7 +22,9 @@ from jose import JWTError, jwt
 from sqlalchemy.orm import Session
 
 from db import (
+    IS_SQLITE,
     AuditLog,
+    BeneficiaryProfile,
     CareGroup,
     CareGroupMember,
     Consent,
@@ -260,6 +262,9 @@ def create_session(
         "sid": sess.id,
         "sub": user.id,
         "role": user.role,
+        "name": user.full_name,
+        "phone": user.phone or "",
+        "email": user.email or "",
         "mfa": mfa_verified,
         "exp": int(exp.timestamp()),
     }
@@ -297,11 +302,43 @@ def get_auth(request: Request, db: Session = Depends(get_db)) -> AuthContext:
     if not sid or not sub:
         raise HTTPException(status_code=401, detail="Malformed session token.")
 
+    now = utcnow()
     sess = db.query(UserSession).filter(UserSession.id == sid, UserSession.user_id == sub).first()
+    # On Vercel ephemeral /tmp SQLite (when DATABASE_URL is not set), re-hydrate a valid signed JWT session across cold containers
+    if not sess and os.getenv("VERCEL") and IS_SQLITE and payload.get("role") in ("beneficiary", "care_partner"):
+        user_row = db.query(Profile).filter(Profile.id == sub).first()
+        if not user_row:
+            user_row = Profile(
+                id=sub,
+                role=payload.get("role", "beneficiary"),
+                full_name=payload.get("name") or "User",
+                phone=(payload.get("phone") or None),
+                email=(payload.get("email") or None),
+                email_verified=True,
+                status="active",
+            )
+            db.add(user_row)
+            if user_row.role == "beneficiary":
+                db.add(BeneficiaryProfile(user_id=user_row.id, onboarding_completed=True))
+            db.commit()
+        exp_ts = payload.get("exp")
+        exp_dt = datetime.fromtimestamp(exp_ts, tz=timezone.utc) if exp_ts else (now + timedelta(hours=8))
+        sess = UserSession(
+            id=sid,
+            user_id=sub,
+            role=user_row.role,
+            mfa_verified=bool(payload.get("mfa", True)),
+            reauth_at=now,
+            expires_at=exp_dt,
+            ip=client_ip(request),
+        )
+        db.add(sess)
+        db.commit()
+        db.refresh(sess)
+
     if not sess or sess.revoked_at is not None:
         raise HTTPException(status_code=401, detail="Session has been revoked.")
 
-    now = utcnow()
     if (ensure_utc(sess.expires_at) or now) <= now:
         raise HTTPException(status_code=401, detail="Session expired. Please sign in again.")
 
