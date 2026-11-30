@@ -422,6 +422,20 @@ def request_beneficiary_otp(req: BeneficiaryOtpRequest, request: Request, db: Se
 
     sent_real_sms, channel, sms_error = _send_sms_otp_if_configured(phone, otp)
 
+    # Also send 6-digit OTP to Beneficiary's Gmail/Email if they have an email & SMTP is configured!
+    target_email = clean_email or (user.email if user else None)
+    email_sent = False
+    email_err = ""
+    if target_email and channel != "twilio_verify":
+        email_sent, email_err = _send_email_otp(
+            target_email,
+            "Your Sahaayak 6-Digit Login OTP",
+            otp,
+            purpose_text="Beneficiary login",
+        )
+        if email_sent and not sent_real_sms:
+            channel = "email_otp"
+
     now = utcnow()
     stored_hash = (
         hash_token(f"{phone}:TWILIO_VERIFY")
@@ -449,22 +463,30 @@ def request_beneficiary_otp(req: BeneficiaryOtpRequest, request: Request, db: Se
         detail=f"One-time passcode generated via {channel} (5-10 min TTL).",
     )
 
+    delivered = sent_real_sms or email_sent
     resp = {
         "ok": True,
         "phone": phone,
         "is_new_user": is_new,
         "sms_sent": sent_real_sms,
+        "email_sent": email_sent,
         "channel": channel,
         "expires_in_seconds": 600 if channel == "twilio_verify" else 300,
         "message": (
             f"OTP sent via SMS to {phone}."
             if sent_real_sms
-            else "Dev Mode (no SMS gateway configured): enter the 6-digit test OTP below."
+            else (
+                f"6-digit OTP sent to your email ({target_email})."
+                if email_sent
+                else "Dev Mode (no SMS/Email gateway set on this server): enter the 6-digit test OTP below."
+            )
         ),
     }
     if sms_error:
         resp["sms_error"] = sms_error
-    if not sent_real_sms and (APP_ENV == "development" or not sms_configured):
+    if email_err:
+        resp["email_error"] = email_err
+    if not delivered and (APP_ENV == "development" or not sms_configured):
         resp["dev_otp"] = otp
     return resp
 

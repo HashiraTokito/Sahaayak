@@ -311,7 +311,10 @@
         document.getElementById("benStepOtp").classList.remove("hidden");
         otpInputs.forEach(i => i.value = "");
         if (r.sms_sent) {
-          showMsg(`SMS OTP sent to ${r.phone}. Please check your phone.`, "ok");
+          showMsg(`✓ SMS OTP sent to ${r.phone}. Please check your phone.`, "ok");
+          otpInputs[0].focus();
+        } else if (r.email_sent) {
+          showMsg(`✓ ${r.message}`, "ok");
           otpInputs[0].focus();
         } else if (r.dev_otp) {
           showMsg(`Dev Mode (no SMS gateway set): Your 6-digit test OTP is ${r.dev_otp}`, "info");

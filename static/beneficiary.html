@@ -1378,6 +1378,9 @@
         if (res.sms_sent) {
           b.textContent = `✓ SMS OTP sent to ${res.phone}. Please check your phone.`;
           b.className = "banner banner-ok"; b.classList.remove("hidden"); otpInputs[0].focus();
+        } else if (res.email_sent) {
+          b.textContent = `✓ ${res.message}`;
+          b.className = "banner banner-ok"; b.classList.remove("hidden"); otpInputs[0].focus();
         } else if (res.dev_otp) {
           b.textContent = `Dev Mode: Test OTP is ${res.dev_otp}`;
           b.className = "banner banner-info"; b.classList.remove("hidden");
