@@ -210,13 +210,13 @@ class RespondInviteRequest(BaseModel):
 
 def _send_email_otp(to_email: str, subject: str, otp_code: str, purpose_text: str = "verification") -> tuple[bool, str]:
     """
-    Send a 6-digit Email OTP via SMTP (e.g. Gmail App Password, Brevo, Resend SMTP).
+    Send a branded HTML + plain-text 6-digit Email OTP via SMTP (e.g. Gmail App Password, Brevo, Resend SMTP).
     Only the site owner configures SMTP_HOST/SMTP_PORT/SMTP_USER/SMTP_PASS once in env vars;
-    users never need to set up anything.
+    users never need to set up anything. Automatically strips spaces from Google 16-char App Passwords.
     """
     host = os.getenv("SMTP_HOST", "").strip()
     user = os.getenv("SMTP_USER", "").strip()
-    pwd = os.getenv("SMTP_PASS", "").strip()
+    pwd = os.getenv("SMTP_PASS", "").strip().replace(" ", "")
     port = int(os.getenv("SMTP_PORT", "587").strip() or "587")
     sender = os.getenv("SMTP_FROM", "").strip() or user
     if not (host and user and pwd):
@@ -232,11 +232,44 @@ def _send_email_otp(to_email: str, subject: str, otp_code: str, purpose_text: st
             f"This code is valid for 10 minutes. Please do not share it with anyone.\n\n"
             f"— Sahaayak Voice-First Elder Care"
         )
-        with smtplib.SMTP(host, port, timeout=12) as server:
-            server.starttls()
-            server.login(user, pwd)
-            server.send_message(msg)
+        msg.add_alternative(
+            f"""<!DOCTYPE html>
+<html>
+<body style="margin:0;padding:24px;background:#FAF6F0;font-family:'Segoe UI',Arial,sans-serif;color:#1B243B;">
+  <div style="max-width:480px;margin:0 auto;background:#FFFFFF;border-radius:20px;border:1px solid #E8DDD0;overflow:hidden;box-shadow:0 12px 30px rgba(27,36,59,0.08);">
+    <div style="background:linear-gradient(135deg,#D94E28,#F48C30);padding:22px 24px;color:#FFFFFF;text-align:center;">
+      <div style="font-size:24px;font-weight:800;letter-spacing:-0.02em;">🙏 Sahaayak</div>
+      <div style="font-size:13px;opacity:0.92;margin-top:4px;">Voice-First Elder Care · India</div>
+    </div>
+    <div style="padding:28px 24px;text-align:center;">
+      <p style="margin:0 0 12px;font-size:16px;font-weight:600;">Namaste,</p>
+      <p style="margin:0 0 20px;font-size:14px;color:#52607A;line-height:1.5;">
+        Use the 6-digit OTP below to complete your <strong>{purpose_text}</strong>. This code expires in <strong>10 minutes</strong>.
+      </p>
+      <div style="display:inline-block;padding:14px 32px;border-radius:14px;background:#FFF0E8;border:2px dashed #D94E28;font-size:32px;font-weight:800;letter-spacing:8px;color:#B83C1B;">
+        {otp_code}
+      </div>
+      <p style="margin:22px 0 0;font-size:12px;color:#6B7892;">
+        If you did not request this code, you can safely ignore this email. Never share your OTP with anyone.
+      </p>
+    </div>
+  </div>
+</body>
+</html>""",
+            subtype="html",
+        )
+        if port == 465:
+            with smtplib.SMTP_SSL(host, port, timeout=12) as server:
+                server.login(user, pwd)
+                server.send_message(msg)
+        else:
+            with smtplib.SMTP(host, port, timeout=12) as server:
+                server.starttls()
+                server.login(user, pwd)
+                server.send_message(msg)
         return True, ""
+    except smtplib.SMTPAuthenticationError:
+        return False, "Gmail/SMTP authentication failed — make sure SMTP_PASS is a 16-character Google App Password (not your regular Gmail password)."
     except Exception as exc:
         print("SMTP email send skipped:", exc)
         return False, str(exc)

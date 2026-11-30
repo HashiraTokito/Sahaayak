@@ -627,6 +627,12 @@ def _moss_status_payload(masked_pii: bool = True) -> dict[str, Any]:
         "index_name": INDEX,
         "doc_count": len(DOCS),
         "last_ms": moss_last_ms,
+        "email_otp_configured": bool(
+            os.getenv("SMTP_HOST", "").strip()
+            and os.getenv("SMTP_USER", "").strip()
+            and os.getenv("SMTP_PASS", "").strip()
+        ),
+        "database_mode": "postgres" if os.getenv("DATABASE_URL", "").strip().startswith("postgres") else "sqlite",
         "security_posture": {
             "server_side_keys_only": True,
             "http_security_headers": ["X-Content-Type-Options", "X-Frame-Options", "Referrer-Policy"],
