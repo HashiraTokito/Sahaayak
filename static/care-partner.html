@@ -287,20 +287,41 @@
       return data;
     }
 
+    let lastSignupEmail = "";
     async function signup() {
+      const email = document.getElementById("sEmail").value.trim();
+      lastSignupEmail = email;
       try {
         const r = await api("/api/auth/care-partner/signup", {
           method: "POST",
-          json: { full_name: document.getElementById("sName").value.trim(), email: document.getElementById("sEmail").value.trim(), phone: document.getElementById("sPhone").value.trim() || null, password: document.getElementById("sPass").value },
+          json: { full_name: document.getElementById("sName").value.trim(), email, phone: document.getElementById("sPhone").value.trim() || null, password: document.getElementById("sPass").value },
         });
         showAuthTab("verify");
-        if (r.dev_verify_token) { document.getElementById("vToken").value = r.dev_verify_token; showAuthMsg("Account created! Dev verification token pre-filled below.", "ok"); }
+        if (r.email_sent) { showAuthMsg(`✓ 6-digit OTP sent to ${email}. Enter it below — your device will be remembered!`, "ok"); }
+        else if (r.dev_email_otp) { document.getElementById("vToken").value = r.dev_email_otp; showAuthMsg(`Account created! Dev 6-digit Email OTP (${r.dev_email_otp}) pre-filled below.`, "ok"); }
         else { showAuthMsg(r.message, "ok"); }
       } catch (e) { showAuthMsg(e.message, "danger"); }
     }
     async function verifyEmail() {
-      try { const r = await api("/api/auth/care-partner/verify-email", { method: "POST", json: { token: document.getElementById("vToken").value.trim() } }); showAuthTab("login"); showAuthMsg(r.message, "ok"); }
-      catch (e) { showAuthMsg(e.message, "danger"); }
+      try {
+        const r = await api("/api/auth/care-partner/verify-email", {
+          method: "POST",
+          json: { token: document.getElementById("vToken").value.trim(), email: lastSignupEmail || document.getElementById("sEmail").value.trim() || null },
+        });
+        if (r.access_token) {
+          token = r.access_token;
+          localStorage.setItem(TOKEN_KEY, token);
+          localStorage.removeItem("sahaayak_cp_manual_logout");
+          if (r.device_token) {
+            localStorage.setItem("sahaayak_cp_device_token", r.device_token);
+            localStorage.setItem("sahaayak_cp_email", r.user?.email || lastSignupEmail);
+            localStorage.setItem("sahaayak_cp_name", r.user?.full_name || "Care Partner");
+          }
+          await bootPortal();
+          return;
+        }
+        showAuthTab("login"); showAuthMsg(r.message, "ok");
+      } catch (e) { showAuthMsg(e.message, "danger"); }
     }
     async function login() {
       try {

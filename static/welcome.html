@@ -1514,10 +1514,22 @@
       else runDemoPrompt("bp");
     }
 
-    // Initialize saved elder preferences
+    // Initialize saved elder preferences + direct links for remembered devices
     applyTheme(currentTheme);
     setFontSize(currentFont);
     setLang(currentLang);
+    (function checkRememberedDeviceLinks() {
+      const hasBen = localStorage.getItem("sahaayak_ben_device_token") && !localStorage.getItem("sahaayak_ben_manual_logout");
+      const hasCp = localStorage.getItem("sahaayak_cp_device_token") && !localStorage.getItem("sahaayak_cp_manual_logout");
+      const signBtn = document.querySelector(".nav-signin-btn");
+      if (hasBen && signBtn) {
+        signBtn.href = "/beneficiary";
+        signBtn.textContent = "Open My Portal →";
+      } else if (hasCp && signBtn) {
+        signBtn.href = "/care-partner";
+        signBtn.textContent = "Open Family Portal →";
+      }
+    })();
   </script>
 </body>
 </html>

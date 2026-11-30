@@ -7,7 +7,9 @@ from __future__ import annotations
 
 import json
 import os
+import smtplib
 from datetime import timedelta
+from email.message import EmailMessage
 from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -156,7 +158,8 @@ class CarePartnerSignup(BaseModel):
 
 
 class VerifyEmailRequest(BaseModel):
-    token: str = Field(..., min_length=16, max_length=200)
+    token: str = Field(..., min_length=6, max_length=200)
+    email: Optional[EmailStr] = None
 
 
 class CarePartnerLogin(BaseModel):
@@ -203,6 +206,40 @@ class RespondInviteRequest(BaseModel):
 
 
 # --- Beneficiary Auth (Phone + OTP, no password) ---
+
+
+def _send_email_otp(to_email: str, subject: str, otp_code: str, purpose_text: str = "verification") -> tuple[bool, str]:
+    """
+    Send a 6-digit Email OTP via SMTP (e.g. Gmail App Password, Brevo, Resend SMTP).
+    Only the site owner configures SMTP_HOST/SMTP_PORT/SMTP_USER/SMTP_PASS once in env vars;
+    users never need to set up anything.
+    """
+    host = os.getenv("SMTP_HOST", "").strip()
+    user = os.getenv("SMTP_USER", "").strip()
+    pwd = os.getenv("SMTP_PASS", "").strip()
+    port = int(os.getenv("SMTP_PORT", "587").strip() or "587")
+    sender = os.getenv("SMTP_FROM", "").strip() or user
+    if not (host and user and pwd):
+        return False, ""
+    try:
+        msg = EmailMessage()
+        msg["Subject"] = subject
+        msg["From"] = f"Sahaayak Care <{sender}>"
+        msg["To"] = to_email
+        msg.set_content(
+            f"Namaste,\n\n"
+            f"Your Sahaayak 6-digit {purpose_text} OTP is: {otp_code}\n\n"
+            f"This code is valid for 10 minutes. Please do not share it with anyone.\n\n"
+            f"— Sahaayak Voice-First Elder Care"
+        )
+        with smtplib.SMTP(host, port, timeout=12) as server:
+            server.starttls()
+            server.login(user, pwd)
+            server.send_message(msg)
+        return True, ""
+    except Exception as exc:
+        print("SMTP email send skipped:", exc)
+        return False, str(exc)
 
 
 def _send_sms_otp_if_configured(phone: str, otp: str) -> tuple[bool, str, str]:
@@ -583,16 +620,33 @@ def signup_care_partner(req: CarePartnerSignup, request: Request, db: Session = 
     db.refresh(user)
 
     raw_verify = generate_token(32)
+    email_otp = generate_otp_code()
+    now = utcnow()
     db.add(
         AuthToken(
             user_id=user.id,
             purpose="email_verify",
             target=email,
             token_hash=hash_token(raw_verify),
-            expires_at=utcnow() + timedelta(hours=24),
+            expires_at=now + timedelta(hours=24),
+        )
+    )
+    db.add(
+        AuthToken(
+            user_id=user.id,
+            purpose="email_verify_otp",
+            target=email,
+            token_hash=hash_token(f"{email}:{email_otp}"),
+            expires_at=now + timedelta(minutes=10),
         )
     )
     db.commit()
+    email_sent, email_err = _send_email_otp(
+        email,
+        "Your Sahaayak 6-Digit Verification OTP",
+        email_otp,
+        purpose_text="account verification",
+    )
     write_audit(
         db,
         actor_id=user.id,
@@ -601,15 +655,25 @@ def signup_care_partner(req: CarePartnerSignup, request: Request, db: Session = 
         target_type="profile",
         target_id=user.id,
         ip=ip,
-        detail="Care Partner registered; pending email verification.",
+        detail=f"Care Partner registered; email OTP {'sent' if email_sent else 'dev fallback'}.",
     )
     resp = {
         "ok": True,
         "user_id": user.id,
-        "message": "Account created. Please verify your email before signing in.",
+        "email": email,
+        "email_sent": email_sent,
+        "message": (
+            f"We sent a 6-digit OTP to {email}. Enter it below — after this, your device is remembered!"
+            if email_sent
+            else "Account created! Enter the 6-digit OTP below (configure SMTP_* in Vercel for real email delivery)."
+        ),
     }
-    smtp_configured = bool(os.getenv("SMTP_HOST", "").strip())
-    if APP_ENV == "development" or not smtp_configured:
+    if email_err:
+        resp["email_error"] = email_err
+    if not email_sent:
+        resp["dev_email_otp"] = email_otp
+        resp["dev_verify_token"] = raw_verify
+    elif APP_ENV == "development":
         resp["dev_verify_token"] = raw_verify
     return resp
 
@@ -618,17 +682,35 @@ def signup_care_partner(req: CarePartnerSignup, request: Request, db: Session = 
 def verify_care_partner_email(req: VerifyEmailRequest, request: Request, db: Session = Depends(get_db)):
     ip = client_ip(request)
     now = utcnow()
-    row = (
-        db.query(AuthToken)
-        .filter(
-            AuthToken.purpose == "email_verify",
-            AuthToken.token_hash == hash_token(req.token.strip()),
-            AuthToken.used_at.is_(None),
+    code_or_tok = req.token.strip()
+    row = None
+    # 1. Check 6-digit Email OTP if email provided
+    if req.email and len(code_or_tok) == 6 and code_or_tok.isdigit():
+        clean_em = req.email.lower().strip()
+        row = (
+            db.query(AuthToken)
+            .filter(
+                AuthToken.purpose == "email_verify_otp",
+                AuthToken.target == clean_em,
+                AuthToken.token_hash == hash_token(f"{clean_em}:{code_or_tok}"),
+                AuthToken.used_at.is_(None),
+            )
+            .order_by(AuthToken.created_at.desc())
+            .first()
         )
-        .first()
-    )
+    # 2. Fallback: check classic verification token (preserves backward compatibility)
+    if row is None:
+        row = (
+            db.query(AuthToken)
+            .filter(
+                AuthToken.purpose == "email_verify",
+                AuthToken.token_hash == hash_token(code_or_tok),
+                AuthToken.used_at.is_(None),
+            )
+            .first()
+        )
     if not row or (ensure_utc(row.expires_at) or now) <= now:
-        raise HTTPException(status_code=400, detail="Invalid or expired verification token.")
+        raise HTTPException(status_code=400, detail="Invalid or expired verification OTP/token.")
 
     user = db.query(Profile).filter(Profile.id == row.user_id, Profile.role == "care_partner").first()
     if not user:
@@ -639,6 +721,10 @@ def verify_care_partner_email(req: VerifyEmailRequest, request: Request, db: Ses
     if user.status == "pending_verification":
         user.status = "active"
     db.commit()
+
+    # Immediately create session + remembered device token so Care Partner enters directly without signing in again!
+    access_token, sess = create_session(db, user, mfa_verified=True, ip=ip)
+    device_tok = _issue_trusted_device(db, user, user.email or "")
     write_audit(
         db,
         actor_id=user.id,
@@ -647,9 +733,22 @@ def verify_care_partner_email(req: VerifyEmailRequest, request: Request, db: Ses
         target_type="profile",
         target_id=user.id,
         ip=ip,
-        detail="Care Partner email verified and activated.",
+        detail="Care Partner email verified, signed in, and device remembered.",
     )
-    return {"ok": True, "message": "Email verified. You can now sign in."}
+    return {
+        "ok": True,
+        "message": "Email verified! Opening your Care Partner portal and remembering this device.",
+        "access_token": access_token,
+        "device_token": device_tok,
+        "user": {
+            "id": user.id,
+            "role": user.role,
+            "full_name": user.full_name,
+            "email": user.email,
+            "phone": user.phone,
+            "language": user.language,
+        },
+    }
 
 
 @router.post("/auth/care-partner/login")
@@ -929,6 +1028,31 @@ def admin_login(req: AdminLoginRequest, request: Request, db: Session = Depends(
         mfa_verified = True
 
     token, sess = create_session(db, user, mfa_verified=mfa_verified, ip=ip)
+
+    # Always email a 6-digit Admin OTP when MFA step is pending (no authenticator app required!)
+    email_sent = False
+    dev_admin_otp = None
+    if not mfa_verified:
+        admin_otp = generate_otp_code()
+        db.add(
+            AuthToken(
+                user_id=user.id,
+                purpose="admin_email_otp",
+                target=email,
+                token_hash=hash_token(f"{email}:{admin_otp}"),
+                expires_at=utcnow() + timedelta(minutes=10),
+            )
+        )
+        db.commit()
+        email_sent, _ = _send_email_otp(
+            email,
+            "Sahaayak Admin Login — 6-Digit Email OTP",
+            admin_otp,
+            purpose_text="Admin login",
+        )
+        if not email_sent:
+            dev_admin_otp = admin_otp
+
     write_audit(
         db,
         actor_id=user.id,
@@ -939,11 +1063,12 @@ def admin_login(req: AdminLoginRequest, request: Request, db: Session = Depends(
         ip=ip,
         detail="Admin signed in (short 15m session).",
     )
-    return {
+    resp = {
         "access_token": token,
         "token_type": "bearer",
         "mfa_verified": mfa_verified,
         "mfa_required": not mfa_verified,
+        "email_otp_sent": email_sent,
         "session_ttl_minutes": 15,
         "user": {
             "id": user.id,
@@ -953,6 +1078,9 @@ def admin_login(req: AdminLoginRequest, request: Request, db: Session = Depends(
             "admin_level": user.admin_level,
         },
     }
+    if dev_admin_otp:
+        resp["dev_admin_otp"] = dev_admin_otp
+    return resp
 
 
 @router.post("/auth/admin/verify-mfa")
@@ -966,8 +1094,31 @@ def admin_verify_mfa(
         raise HTTPException(status_code=403, detail="Admin access required.")
     ip = client_ip(request)
     enforce_rate_limit(db, f"mfa:admin:{ctx.user.id}", max_hits=8, window_seconds=300)
-    if not verify_totp(ctx.user.totp_secret, req.code):
-        raise HTTPException(status_code=401, detail="Invalid 6-digit TOTP MFA code.")
+
+    code = req.code.strip()
+    now = utcnow()
+    ok = False
+    # 1. Check 6-digit Admin Email OTP
+    otp_row = (
+        db.query(AuthToken)
+        .filter(
+            AuthToken.purpose == "admin_email_otp",
+            AuthToken.user_id == ctx.user.id,
+            AuthToken.token_hash == hash_token(f"{(ctx.user.email or '').lower()}:{code}"),
+            AuthToken.used_at.is_(None),
+        )
+        .order_by(AuthToken.created_at.desc())
+        .first()
+    )
+    if otp_row and (ensure_utc(otp_row.expires_at) or now) > now:
+        otp_row.used_at = now
+        ok = True
+    # 2. Also accept TOTP authenticator code if provided
+    elif ctx.user.totp_secret and verify_totp(ctx.user.totp_secret, code):
+        ok = True
+
+    if not ok:
+        raise HTTPException(status_code=401, detail="Invalid or expired 6-digit Admin OTP.")
 
     ctx.session.mfa_verified = True
     db.commit()
@@ -979,7 +1130,7 @@ def admin_verify_mfa(
         target_type="session",
         target_id=ctx.session.id,
         ip=ip,
-        detail="Admin completed mandatory TOTP MFA verification.",
+        detail="Admin completed mandatory Email OTP / MFA verification.",
     )
     return {"ok": True, "mfa_verified": True}
 

@@ -269,6 +269,16 @@
         } else {
           document.getElementById("stepCreds").classList.add("hidden");
           document.getElementById("stepMfa").classList.remove("hidden");
+          if (r.email_otp_sent) {
+            msg.className = "banner banner-ok";
+            msg.textContent = "✓ 6-digit Admin OTP sent to your email. Enter it below.";
+            msg.classList.remove("hidden");
+          } else if (r.dev_admin_otp) {
+            document.getElementById("mfaVerifyInput").value = r.dev_admin_otp;
+            msg.className = "banner banner-info";
+            msg.textContent = `Dev Mode (add SMTP_* env vars for real email): Admin 6-digit OTP is ${r.dev_admin_otp}`;
+            msg.classList.remove("hidden");
+          }
           document.getElementById("mfaVerifyInput").focus();
         }
       } catch (e) { msg.textContent = e.message; msg.classList.remove("hidden"); }

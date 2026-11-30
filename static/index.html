@@ -361,27 +361,46 @@
         window.location.href = "/care-partner";
       } catch (e) { showMsg(e.message, "danger"); }
     }
+    let lastCpSignupEmail = "";
     async function cpSignup() {
       clearMsg();
+      const email = document.getElementById("suEmail").value.trim();
+      lastCpSignupEmail = email;
       try {
         const r = await postJson("/api/auth/care-partner/signup", {
           full_name: document.getElementById("suName").value.trim(),
-          email: document.getElementById("suEmail").value.trim(),
+          email,
           phone: document.getElementById("suPhone").value.trim() || null,
           password: document.getElementById("suPass").value,
           language: lang,
         });
         switchCpTab("verify");
-        if (r.dev_verify_token) {
-          document.getElementById("verTok").value = r.dev_verify_token;
-          showMsg("Account created! Dev verification token pre-filled — click Verify Email below.", "ok");
+        if (r.email_sent) {
+          showMsg(`✓ 6-digit OTP sent to ${email}. Enter it below — after this, your device is remembered!`, "ok");
+        } else if (r.dev_email_otp) {
+          document.getElementById("verTok").value = r.dev_email_otp;
+          showMsg(`Account created! Dev 6-digit Email OTP (${r.dev_email_otp}) pre-filled — click Verify below.`, "ok");
         } else { showMsg(r.message, "ok"); }
       } catch (e) { showMsg(e.message, "danger"); }
     }
     async function cpVerify() {
       clearMsg();
       try {
-        const r = await postJson("/api/auth/care-partner/verify-email", { token: document.getElementById("verTok").value.trim() });
+        const r = await postJson("/api/auth/care-partner/verify-email", {
+          token: document.getElementById("verTok").value.trim(),
+          email: lastCpSignupEmail || document.getElementById("suEmail").value.trim() || null,
+        });
+        if (r.access_token) {
+          localStorage.setItem("sahaayak_care_partner_token", r.access_token);
+          localStorage.removeItem("sahaayak_cp_manual_logout");
+          if (r.device_token) {
+            localStorage.setItem("sahaayak_cp_device_token", r.device_token);
+            localStorage.setItem("sahaayak_cp_email", r.user?.email || lastCpSignupEmail);
+            localStorage.setItem("sahaayak_cp_name", r.user?.full_name || "Care Partner");
+          }
+          window.location.href = "/care-partner";
+          return;
+        }
         switchCpTab("login");
         showMsg(r.message, "ok");
       } catch (e) { showMsg(e.message, "danger"); }
@@ -409,6 +428,12 @@
           pendingAdminToken = r.access_token;
           document.getElementById("admStep1").classList.add("hidden");
           document.getElementById("admStep2").classList.remove("hidden");
+          if (r.email_otp_sent) {
+            showMsg("✓ 6-digit Admin OTP sent to your email. Enter it below.", "ok");
+          } else if (r.dev_admin_otp) {
+            document.getElementById("admMfaCode").value = r.dev_admin_otp;
+            showMsg(`Dev Mode (no SMTP set): Admin 6-digit Email OTP is ${r.dev_admin_otp}`, "info");
+          }
           document.getElementById("admMfaCode").focus();
         }
       } catch (e) { showMsg(e.message, "danger"); }
@@ -422,8 +447,8 @@
       } catch (e) { showMsg(e.message, "danger"); }
     }
 
-    // Apply URL params (?role=...&tab=...) and saved comfort preferences from Welcome page
-    (function initFromWelcome() {
+    // Apply URL params (?role=...&tab=...) and auto-open remembered Beneficiary / Care Partner device!
+    (async function initFromWelcome() {
       const savedTheme = localStorage.getItem("sahaayak_theme");
       if (savedTheme) document.documentElement.setAttribute("data-theme", savedTheme);
       const savedLang = localStorage.getItem("sahaayak_lang");
@@ -431,6 +456,33 @@
       const params = new URLSearchParams(window.location.search);
       const role = params.get("role");
       const tab = params.get("tab");
+
+      // Auto-redirect remembered Beneficiary or Care Partner directly into their portal (never ask again!)
+      if (role !== "admin" && tab !== "signup") {
+        if ((!role || role === "beneficiary") && !localStorage.getItem("sahaayak_ben_manual_logout") && localStorage.getItem("sahaayak_ben_device_token") && localStorage.getItem("sahaayak_ben_phone")) {
+          try {
+            const dr = await postJson("/api/auth/beneficiary/device-login", {
+              phone: localStorage.getItem("sahaayak_ben_phone"),
+              device_token: localStorage.getItem("sahaayak_ben_device_token"),
+            });
+            localStorage.setItem("sahaayak_beneficiary_token", dr.access_token);
+            window.location.href = "/beneficiary";
+            return;
+          } catch (_) {}
+        }
+        if ((!role || role === "care_partner") && !localStorage.getItem("sahaayak_cp_manual_logout") && localStorage.getItem("sahaayak_cp_device_token") && localStorage.getItem("sahaayak_cp_email")) {
+          try {
+            const dr = await postJson("/api/auth/care-partner/device-login", {
+              email: localStorage.getItem("sahaayak_cp_email"),
+              device_token: localStorage.getItem("sahaayak_cp_device_token"),
+            });
+            localStorage.setItem("sahaayak_care_partner_token", dr.access_token);
+            window.location.href = "/care-partner";
+            return;
+          } catch (_) {}
+        }
+      }
+
       if (role && ["beneficiary", "care_partner", "admin"].includes(role) && typeof switchRole === "function") {
         switchRole(role);
       }
