@@ -224,18 +224,21 @@ def _serialize_appointment(a: Appointment, doctor_map: dict[str, Doctor]) -> dic
 
 @router.get("/tts")
 def multilingual_tts(
-    text: str = Query(..., min_length=1, max_length=300),
+    text: str = Query(..., min_length=1, max_length=500),
     lang: Literal["en", "te", "hi"] = Query(default="en"),
 ):
-    """Server-side native Telugu/Hindi/English TTS audio fallback so voice works even without Windows OS voice packs."""
+    """Server-side native Telugu/Hindi/English TTS audio so voice works reliably on every OS/browser."""
     import httpx
 
+    clean = " ".join(text.strip().split())
+    if len(clean) > 180:
+        clean = clean[:180].rsplit(" ", 1)[0] or clean[:180]
     try:
         r = httpx.get(
             "https://translate.google.com/translate_tts",
-            params={"ie": "UTF-8", "q": text[:240], "tl": lang, "client": "tw-ob"},
-            headers={"User-Agent": "Mozilla/5.0"},
-            timeout=8.0,
+            params={"ie": "UTF-8", "q": clean, "tl": lang, "client": "tw-ob"},
+            headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"},
+            timeout=10.0,
         )
         if r.status_code == 200 and r.content:
             return Response(content=r.content, media_type="audio/mpeg", headers={"Cache-Control": "public, max-age=3600"})

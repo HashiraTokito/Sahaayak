@@ -1434,10 +1434,16 @@
       if (currentAudio) { try { currentAudio.pause(); } catch (_) {} currentAudio = null; }
       if ("speechSynthesis" in window) window.speechSynthesis.cancel();
       const voices = ("speechSynthesis" in window) ? (window.speechSynthesis.getVoices() || []) : [];
-      const key = currentLang === "te" ? "te" : (currentLang === "hi" ? "hi" : "en");
-      const matched = voices.find(v => (v.lang || "").toLowerCase().includes(key));
+      const matched = voices.find(v => {
+        const vl = (v.lang || "").toLowerCase();
+        const vn = (v.name || "").toLowerCase();
+        if (currentLang === "te") return vl === "te" || vl.startsWith("te-") || vl.startsWith("te_") || vn.includes("telugu");
+        if (currentLang === "hi") return vl === "hi" || vl.startsWith("hi-") || vl.startsWith("hi_") || vn.includes("hindi");
+        return vl.startsWith("en");
+      });
       if (!matched && currentLang !== "en") {
-        currentAudio = new Audio(`/api/tts?lang=${encodeURIComponent(currentLang)}&text=${encodeURIComponent(text.slice(0, 220))}`);
+        const cleanTxt = String(text).replace(/[🙏✓✕💊🏥🥗🎙️🔊⏰🔔]/g, "").trim();
+        currentAudio = new Audio(`/api/tts?lang=${encodeURIComponent(currentLang)}&text=${encodeURIComponent(cleanTxt.slice(0, 180))}`);
         currentAudio.play().catch(() => {});
         return;
       }

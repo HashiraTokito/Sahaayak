@@ -141,9 +141,63 @@
       animation: loaderFill 2.5s ease-out forwards;
     }
     @keyframes loaderFill { from { width: 0%; } to { width: 100%; } }
+
+    /* Live Indian Standard Time (IST) Clock & Scheduled Alarm Bar */
+    .ist-clock-bar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 12px; padding: 14px 18px; border-radius: 18px; margin-bottom: 16px;
+      background: var(--surface); border: 1.5px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+    .ist-time-display {
+      font-size: 1.28rem; font-weight: 800; color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+    .ist-next-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 12px; border-radius: 999px; font-weight: 700; font-size: 0.86rem;
+      background: var(--accent-soft); color: var(--accent);
+    }
+
+    /* Real-Time IST Medicine Alarm Modal (ONLY opens when IST matches medicine time) */
+    .alarm-modal-backdrop {
+      position: fixed; inset: 0; z-index: 1000;
+      background: rgba(15, 23, 42, 0.78); backdrop-filter: blur(6px);
+      display: flex; align-items: center; justify-content: center; padding: 20px;
+    }
+    .alarm-modal-backdrop.hidden { display: none; }
+    .alarm-modal-card {
+      width: 100%; max-width: 520px; border-radius: 26px; padding: 28px 24px;
+      background: var(--surface); color: var(--text); text-align: center;
+      border: 3px solid var(--accent);
+      box-shadow: 0 28px 64px rgba(0, 0, 0, 0.45);
+      animation: alarmPulseRing 1.4s ease-in-out infinite;
+    }
+    @keyframes alarmPulseRing {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(200, 90, 50, 0.55), 0 24px 56px rgba(0,0,0,0.4); }
+      50% { box-shadow: 0 0 0 14px rgba(200, 90, 50, 0), 0 24px 56px rgba(0,0,0,0.4); }
+    }
+    .alarm-bell-ico { font-size: 3.4rem; line-height: 1; margin-bottom: 10px; }
   </style>
 </head>
 <body>
+  <!-- REAL-TIME IST MEDICINE ALARM MODAL (Fires ONLY when IST matches medicine time) -->
+  <div id="istAlarmModal" class="alarm-modal-backdrop hidden" role="alertdialog" aria-modal="true">
+    <div class="alarm-modal-card">
+      <div class="alarm-bell-ico">⏰</div>
+      <span class="badge b-warn" id="alarmTimeBadge" style="font-size:0.9rem; margin-bottom:10px;">IST Medicine Alarm</span>
+      <h2 id="alarmMedTitle" style="margin:8px 0 6px; font-size:1.85rem; font-weight:800;">Time for Your Medicine</h2>
+      <p id="alarmMedDetail" class="muted" style="font-size:1.05rem; margin:0 0 18px;"></p>
+      <div class="elder-btn-grid">
+        <button class="btn btn-ok btn-lg" onclick="dismissAlarmAndLog('taken')" id="alarmBtnYes">✓ Yes, I took it</button>
+        <button class="btn btn-warn btn-lg" onclick="snoozeAlarm5Min()" id="alarmBtnSnooze">⏰ Snooze 5 min</button>
+      </div>
+      <div style="margin-top:10px; display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+        <button class="btn btn-primary" onclick="startVoiceListening()" id="alarmBtnSpeak">🎙️ Speak Yes / No</button>
+        <button class="btn btn-sm" onclick="dismissAlarmAndLog('not_yet')" id="alarmBtnNotYet">✕ Not yet</button>
+      </div>
+    </div>
+  </div>
   <!-- WARM RESPECTFUL WELCOME LOADING SCREEN -->
   <div id="welcomeLoader" class="welcome-loader hidden" role="status" aria-live="polite">
     <div class="loader-emblem">🙏</div>
@@ -433,7 +487,7 @@
                 <option value="Weekly">📅 Weekly</option>
               </select>
             </div>
-            <div class="field"><label for="obMedTime">Exact Timing *</label><input id="obMedTime" placeholder="e.g. 8:00 AM" value="8:00 AM" /></div>
+            <div class="field"><label for="obMedTime">Exact Timing (IST) *</label><input id="obMedTime" type="time" value="08:00" /></div>
             <div class="field"><label for="obMedInst">Instruction</label><input id="obMedInst" placeholder="e.g. 1 tablet after breakfast" /></div>
             <div class="field"><label for="obMedStock">Tablets in Hand</label><input id="obMedStock" type="number" min="1" max="200" value="15" /></div>
           </div>
@@ -460,14 +514,26 @@
       </div>
 
       <div class="tabs-bar">
-        <button class="tab-btn active" data-tab="care" onclick="showTab('care')">💊 Daily Care</button>
-        <button class="tab-btn" data-tab="docs" onclick="showTab('docs')">📄 My Documents</button>
-        <button class="tab-btn" data-tab="consents" onclick="showTab('consents')">🔐 Consents</button>
-        <button class="tab-btn" data-tab="views" onclick="showTab('views')">👁️ Who Viewed My Data</button>
-        <button class="tab-btn" data-tab="profile" onclick="showTab('profile')">👤 My Profile</button>
+        <button class="tab-btn active" data-tab="care" onclick="showTab('care')" id="tabBtnCare">💊 Daily Care</button>
+        <button class="tab-btn" data-tab="docs" onclick="showTab('docs')" id="tabBtnDocs">📄 My Documents</button>
+        <button class="tab-btn" data-tab="consents" onclick="showTab('consents')" id="tabBtnConsents">🔐 Consents</button>
+        <button class="tab-btn" data-tab="views" onclick="showTab('views')" id="tabBtnViews">👁️ Who Viewed My Data</button>
+        <button class="tab-btn" data-tab="profile" onclick="showTab('profile')" id="tabBtnProfile">👤 My Profile</button>
       </div>
 
       <div id="tab-care">
+        <!-- LIVE INDIAN STANDARD TIME (IST) CLOCK & REAL SCHEDULED ALARM BAR -->
+        <div class="ist-clock-bar" aria-live="off">
+          <div>
+            <div style="font-size:0.78rem; font-weight:700; color:var(--text-muted);" id="istClockLabel">🇮🇳 Indian Standard Time (IST)</div>
+            <div class="ist-time-display" id="istClockValue">--:--:-- --</div>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+            <span class="ist-next-pill" id="istNextAlarmPill">⏰ Checking schedule...</span>
+            <button class="btn btn-sm" id="btnArmAlarm" onclick="armAlarmAudio(true)">🔔 Enable IST Alarm</button>
+          </div>
+        </div>
+
         <div class="card" id="tourBenDose">
           <div class="card-head">
             <h1 id="benGreeting" style="margin:0; font-size:1.75rem;">Namaste 🙏</h1>
@@ -568,7 +634,7 @@
                   <option value="Weekly">📅 Weekly</option>
                 </select>
               </div>
-              <div class="field"><label>Timing *</label><input id="dMedTime" placeholder="e.g. 7:30 AM" value="8:00 AM" /></div>
+              <div class="field"><label>Timing (IST) *</label><input id="dMedTime" type="time" value="08:00" /></div>
               <div class="field"><label>Instruction</label><input id="dMedInst" placeholder="e.g. Empty stomach" /></div>
               <div class="field"><label>Tablets in Hand</label><input id="dMedStock" type="number" min="1" max="200" value="15" /></div>
             </div>
@@ -890,26 +956,33 @@
       refreshVoices();
 
       let matched = null;
-      for (const key of t.voiceMatch) {
-        matched = cachedVoices.find(v => (v.lang || "").toLowerCase().includes(key) || (v.name || "").toLowerCase().includes(key));
-        if (matched) break;
+      if (lang === "te") {
+        matched = cachedVoices.find(v => {
+          const vl = (v.lang || "").toLowerCase();
+          const vn = (v.name || "").toLowerCase();
+          return vl === "te" || vl.startsWith("te-") || vl.startsWith("te_") || vn.includes("telugu");
+        });
+      } else if (lang === "hi") {
+        matched = cachedVoices.find(v => {
+          const vl = (v.lang || "").toLowerCase();
+          const vn = (v.name || "").toLowerCase();
+          return vl === "hi" || vl.startsWith("hi-") || vl.startsWith("hi_") || vn.includes("hindi");
+        });
+      } else {
+        matched = cachedVoices.find(v => {
+          const vl = (v.lang || "").toLowerCase();
+          return vl.startsWith("en-in") || vl.startsWith("en-gb") || vl.startsWith("en-us") || vl.startsWith("en");
+        });
       }
 
-      // If non-English (Telugu/Hindi) has no installed OS voice, use /api/tts server audio!
+      // If Telugu/Hindi has no genuine OS voice installed on Windows, play native /api/tts server audio!
       if (!matched && lang !== "en") {
-        const audio = new Audio(`/api/tts?lang=${encodeURIComponent(lang)}&text=${encodeURIComponent(text.slice(0, 220))}`);
+        const cleanTxt = String(text).replace(/[🙏✓✕💊🏥🥗🎙️🔊⏰🔔🇮🇳]/g, "").trim();
+        const audio = new Audio(`/api/tts?lang=${encodeURIComponent(lang)}&text=${encodeURIComponent(cleanTxt.slice(0, 180))}`);
         currentAudio = audio;
         audio.onplay = () => orb && orb.classList.add("speaking");
         audio.onended = () => orb && orb.classList.remove("speaking");
-        audio.onerror = () => {
-          orb && orb.classList.remove("speaking");
-          // Fallback to browser synthesis
-          if ("speechSynthesis" in window) {
-            const u = new SpeechSynthesisUtterance(text);
-            u.lang = t.speechLang;
-            window.speechSynthesis.speak(u);
-          }
-        };
+        audio.onerror = () => { orb && orb.classList.remove("speaking"); };
         audio.play().catch(() => {});
         return;
       }
@@ -1031,8 +1104,14 @@
       pill.textContent = `I heard: "${transcript}"`;
       pill.classList.add("visible");
       if (matchesAny(transcript, EMERGENCY_WORDS)) { await logFeeling("Very unwell", transcript); return; }
-      if (matchesAny(transcript, YES_WORDS)) { await logDose("taken", transcript); return; }
-      if (matchesAny(transcript, NO_WORDS)) { await logDose("not_yet", transcript); return; }
+      if (matchesAny(transcript, YES_WORDS)) {
+        if (activeAlarmMed) { stopAlarmChime(); activeAlarmMed = null; document.getElementById("istAlarmModal").classList.add("hidden"); }
+        await logDose("taken", transcript); return;
+      }
+      if (matchesAny(transcript, NO_WORDS)) {
+        if (activeAlarmMed) { stopAlarmChime(); activeAlarmMed = null; document.getElementById("istAlarmModal").classList.add("hidden"); }
+        await logDose("not_yet", transcript); return;
+      }
       await askMyRecords(transcript);
     }
 
@@ -1085,6 +1164,23 @@
       document.getElementById("askQuickChips").innerHTML = t.chips
         .map(c => `<button class="btn btn-sm" onclick="askMyRecords('${c.q.replace(/'/g, "\\'")}')">${c.label}</button>`)
         .join("");
+
+      // Full Tab & IST Clock Translations
+      const uiTabs = {
+        en: { care: "💊 Daily Care", docs: "📄 My Documents", consents: "🔐 Consents", views: "👁️ Who Viewed My Data", profile: "👤 My Profile", ist: "🇮🇳 Indian Standard Time (IST)", yes: "✓ Yes, I took it", snooze: "⏰ Snooze 5 min", speak: "🎙️ Speak Yes / No", notyet: "✕ Not yet" },
+        te: { care: "💊 రోజువారీ సంరక్షణ", docs: "📄 నా రిపోర్టులు", consents: "🔐 అనుమతులు", views: "👁️ ఎవరు చూశారు", profile: "👤 నా ప్రొఫైల్", ist: "🇮🇳 భారత సమయం (IST)", yes: "✓ అవును, తీసుకున్నాను", snooze: "⏰ 5 నిమిషాల తర్వాత", speak: "🎙️ అవును / లేదు చెప్పండి", notyet: "✕ ఇంకా లేదు" },
+        hi: { care: "💊 दैनिक देखभाल", docs: "📄 मेरी रिपोर्ट्स", consents: "🔐 अनुमतियाँ", views: "👁️ किसने देखा", profile: "👤 मेरी प्रोफ़ाइल", ist: "🇮🇳 भारतीय समय (IST)", yes: "✓ हाँ, ले ली है", snooze: "⏰ 5 मिनट बाद याद दिलाएं", speak: "🎙️ हाँ / नहीं बोलें", notyet: "✕ अभी नहीं" },
+      }[lang] || {};
+      if (document.getElementById("tabBtnCare")) document.getElementById("tabBtnCare").textContent = uiTabs.care;
+      if (document.getElementById("tabBtnDocs")) document.getElementById("tabBtnDocs").textContent = uiTabs.docs;
+      if (document.getElementById("tabBtnConsents")) document.getElementById("tabBtnConsents").textContent = uiTabs.consents;
+      if (document.getElementById("tabBtnViews")) document.getElementById("tabBtnViews").textContent = uiTabs.views;
+      if (document.getElementById("tabBtnProfile")) document.getElementById("tabBtnProfile").textContent = uiTabs.profile;
+      if (document.getElementById("istClockLabel")) document.getElementById("istClockLabel").textContent = uiTabs.ist;
+      if (document.getElementById("alarmBtnYes")) document.getElementById("alarmBtnYes").textContent = uiTabs.yes;
+      if (document.getElementById("alarmBtnSnooze")) document.getElementById("alarmBtnSnooze").textContent = uiTabs.snooze;
+      if (document.getElementById("alarmBtnSpeak")) document.getElementById("alarmBtnSpeak").textContent = uiTabs.speak;
+      if (document.getElementById("alarmBtnNotYet")) document.getElementById("alarmBtnNotYet").textContent = uiTabs.notyet;
     }
 
     function setLang(l, userClicked = false) {
@@ -1582,11 +1678,22 @@
 
     function toggleAddMedBox() { document.getElementById("dashAddMedBox").classList.toggle("hidden"); }
 
+    function formatTimeInputTo12h(raw) {
+      const m = /^(\d{1,2}):(\d{2})$/.exec((raw || "").trim());
+      if (!m) return (raw || "").trim();
+      let h = parseInt(m[1], 10);
+      const min = m[2];
+      const ampm = h >= 12 ? "PM" : "AM";
+      h = h % 12 || 12;
+      return `${h}:${min} ${ampm}`;
+    }
+
     async function addMedicineFromForm(prefix) {
       const issue_group = document.getElementById(`${prefix}MedIssue`).value || "General";
       const name = document.getElementById(`${prefix}MedName`).value.trim();
       const slot = document.getElementById(`${prefix}MedSlot`).value;
-      const schedule_time = document.getElementById(`${prefix}MedTime`).value.trim();
+      const rawTime = document.getElementById(`${prefix}MedTime`).value.trim();
+      const schedule_time = formatTimeInputTo12h(rawTime);
       const instruction = document.getElementById(`${prefix}MedInst`).value.trim();
       const stock = parseInt(document.getElementById(`${prefix}MedStock`).value, 10) || 15;
       const low_threshold = parseInt(document.getElementById(`${prefix}MedLow`).value, 10) || 5;
@@ -1655,7 +1762,223 @@
       if (document.documentElement.getAttribute("data-disability") === "blind") {
         speakText(I18N[lang].defaultPrompt);
       }
+      startIstAlarmEngine();
       if (triggerTour && !inviteToken) startBeneficiaryTour(false);
+    }
+
+    /* =====================================================================
+       REAL INDIAN STANDARD TIME (IST) SCHEDULED MEDICINE ALARM ENGINE
+       Rings ONLY when actual Indian Time (Asia/Kolkata) matches medicine time!
+       ===================================================================== */
+    let istClockTimer = null;
+    let alarmAudioCtx = null;
+    let alarmChimeLoop = null;
+    let activeAlarmMed = null;
+    const firedAlarmSlots = new Set(); // "medId|YYYY-MM-DD|HH:MM"
+    const snoozedAlarmUntil = {};      // medId -> timestamp ms
+
+    function armAlarmAudio(showFeedback = false) {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC && !alarmAudioCtx) alarmAudioCtx = new AC();
+        if (alarmAudioCtx && alarmAudioCtx.state === "suspended") alarmAudioCtx.resume();
+        const btn = document.getElementById("btnArmAlarm");
+        if (btn) {
+          btn.textContent = lang === "te" ? "🔔 IST అలారం సిద్ధం" : (lang === "hi" ? "🔔 IST अलार्म तैयार" : "🔔 IST Alarm Armed");
+          btn.classList.add("btn-ok");
+        }
+        if (showFeedback) toast("✓ Indian Time (IST) Medicine Alarm is armed! It will ring automatically at your scheduled medicine times.");
+      } catch (_) {}
+    }
+    document.addEventListener("click", () => armAlarmAudio(false), { once: true });
+
+    function getIstNowParts() {
+      const now = new Date();
+      const fmt = new Intl.DateTimeFormat("en-GB", {
+        timeZone: "Asia/Kolkata",
+        year: "numeric", month: "2-digit", day: "2-digit",
+        hour: "2-digit", minute: "2-digit", second: "2-digit",
+        hour12: false,
+      });
+      const parts = {};
+      fmt.formatToParts(now).forEach(p => { parts[p.type] = p.value; });
+      const hour24 = parseInt(parts.hour, 10) % 24;
+      const minute = parseInt(parts.minute, 10);
+      const second = parseInt(parts.second, 10);
+      const h12 = hour24 % 12 || 12;
+      const ampm = hour24 >= 12 ? "PM" : "AM";
+      return {
+        dateKey: `${parts.year}-${parts.month}-${parts.day}`,
+        hour24,
+        minute,
+        second,
+        display12: `${String(h12).padStart(2, "0")}:${parts.minute}:${parts.second} ${ampm} IST`,
+        totalMinutes: hour24 * 60 + minute,
+      };
+    }
+
+    function parseMedicineTimeToMinutes(timeStr) {
+      if (!timeStr) return null;
+      const s = String(timeStr).trim().toUpperCase();
+      const m12 = /^(\d{1,2})(?::(\d{2}))?\s*(AM|PM)$/.exec(s);
+      if (m12) {
+        let h = parseInt(m12[1], 10);
+        const min = parseInt(m12[2] || "0", 10);
+        if (m12[3] === "PM" && h !== 12) h += 12;
+        if (m12[3] === "AM" && h === 12) h = 0;
+        return h * 60 + min;
+      }
+      const m24 = /^(\d{1,2}):(\d{2})$/.exec(s);
+      if (m24) return parseInt(m24[1], 10) * 60 + parseInt(m24[2], 10);
+      return null;
+    }
+
+    function playAlarmChimeOnce() {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        if (!alarmAudioCtx) alarmAudioCtx = new AC();
+        if (alarmAudioCtx.state === "suspended") alarmAudioCtx.resume();
+        const notes = [523.25, 659.25, 783.99]; // Warm C5-E5-G5 gentle chime
+        notes.forEach((freq, idx) => {
+          const osc = alarmAudioCtx.createOscillator();
+          const gain = alarmAudioCtx.createGain();
+          osc.type = "sine";
+          osc.frequency.value = freq;
+          const start = alarmAudioCtx.currentTime + idx * 0.22;
+          gain.gain.setValueAtTime(0.001, start);
+          gain.gain.exponentialRampToValueAtTime(0.22, start + 0.04);
+          gain.gain.exponentialRampToValueAtTime(0.001, start + 0.45);
+          osc.connect(gain);
+          gain.connect(alarmAudioCtx.destination);
+          osc.start(start);
+          osc.stop(start + 0.48);
+        });
+      } catch (_) {}
+    }
+
+    function stopAlarmChime() {
+      if (alarmChimeLoop) { clearInterval(alarmChimeLoop); alarmChimeLoop = null; }
+    }
+
+    function triggerMedicineAlarm(med, ist) {
+      activeAlarmMed = med;
+      const sel = document.getElementById("medSelect");
+      if (sel) sel.value = med.id;
+
+      const name = meData?.profile?.full_name || "Friend";
+      const modal = document.getElementById("istAlarmModal");
+      document.getElementById("alarmTimeBadge").textContent = `⏰ ${med.time} IST`;
+      document.getElementById("alarmMedTitle").textContent = `${med.icon || "💊"} ${med.name}`;
+      document.getElementById("alarmMedDetail").textContent = `${med.issue_group || "General"} · ${med.instruction || "Time to take your medicine"}`;
+      modal.classList.remove("hidden");
+
+      const spoken = lang === "te"
+        ? `నమస్తే ${name} గారు! ఇప్పుడు భారత సమయం ${med.time} అయ్యింది. దయచేసి మీ ${med.name} మందు వేసుకోండి. మీరు మందు వేసుకున్నారా?`
+        : lang === "hi"
+        ? `नमस्ते ${name} जी! अभी भारतीय समय ${med.time} हो गया है। कृपया अपनी ${med.name} दवाई ले लें। क्या आपने दवाई ले ली?`
+        : `Namaste ${name}! It is ${med.time} Indian Time. Please take your ${med.name}. Did you take it?`;
+
+      document.getElementById("benPrompt").textContent = spoken;
+      triggerDeafVisualFlash(spoken);
+
+      // Ring gentle alarm chime ONLY for real scheduled IST time!
+      stopAlarmChime();
+      playAlarmChimeOnce();
+      setTimeout(() => speakText(spoken), 900);
+      alarmChimeLoop = setInterval(() => {
+        if (!activeAlarmMed) { stopAlarmChime(); return; }
+        playAlarmChimeOnce();
+      }, 6500);
+    }
+
+    async function dismissAlarmAndLog(ev) {
+      stopAlarmChime();
+      const med = activeAlarmMed;
+      activeAlarmMed = null;
+      document.getElementById("istAlarmModal").classList.add("hidden");
+      if (med) {
+        const sel = document.getElementById("medSelect");
+        if (sel) sel.value = med.id;
+        await logDose(ev, "IST scheduled alarm");
+      }
+    }
+
+    function snoozeAlarm5Min() {
+      stopAlarmChime();
+      const med = activeAlarmMed;
+      activeAlarmMed = null;
+      document.getElementById("istAlarmModal").classList.add("hidden");
+      if (med) {
+        snoozedAlarmUntil[med.id] = Date.now() + 5 * 60 * 1000;
+        const msg = lang === "te"
+          ? `సరే, 5 నిమిషాల తర్వాత ${med.name} కోసం మళ్ళీ అలారం మోగుతుంది.`
+          : lang === "hi"
+          ? `ठीक है, 5 मिनट बाद ${med.name} के लिए फिर से अलार्म बजेगा।`
+          : `Okay! I will ring the alarm again for ${med.name} in 5 minutes.`;
+        toast(msg);
+        speakText(msg);
+      }
+    }
+
+    function tickIstClockAndCheckAlarms() {
+      const ist = getIstNowParts();
+      const clockEl = document.getElementById("istClockValue");
+      if (clockEl) clockEl.textContent = ist.display12;
+
+      const meds = meData?.medicines || [];
+      const nextPill = document.getElementById("istNextAlarmPill");
+      if (!meds.length) {
+        if (nextPill) nextPill.textContent = lang === "te" ? "⏰ మందుల సమయం జతచేయండి" : (lang === "hi" ? "⏰ दवाई का समय जोड़ें" : "⏰ Add medicines to schedule IST alarms");
+        return;
+      }
+
+      // Check snoozed alarms first
+      const nowMs = Date.now();
+      for (const m of meds) {
+        if (m.status === "taken" || m.status === "followup_confirmed") continue;
+        if (snoozedAlarmUntil[m.id] && nowMs >= snoozedAlarmUntil[m.id] && !activeAlarmMed) {
+          delete snoozedAlarmUntil[m.id];
+          triggerMedicineAlarm(m, ist);
+          return;
+        }
+      }
+
+      // Check exact IST hour:minute match for pending medicines & compute next upcoming countdown
+      let bestMed = null;
+      let bestDiff = Infinity;
+      for (const m of meds) {
+        if (m.status === "taken" || m.status === "followup_confirmed") continue;
+        const medMins = parseMedicineTimeToMinutes(m.time);
+        if (medMins === null) continue;
+
+        const slotKey = `${m.id}|${ist.dateKey}|${medMins}`;
+        if (medMins === ist.totalMinutes && !firedAlarmSlots.has(slotKey) && !activeAlarmMed) {
+          firedAlarmSlots.add(slotKey);
+          triggerMedicineAlarm(m, ist);
+        }
+
+        let diff = medMins - ist.totalMinutes;
+        if (diff < 0) diff += 24 * 60;
+        if (diff < bestDiff) { bestDiff = diff; bestMed = m; }
+      }
+
+      if (nextPill) {
+        if (!bestMed) {
+          nextPill.textContent = lang === "te" ? "✓ అన్ని మందులు పూర్తయ్యాయి" : (lang === "hi" ? "✓ सभी दवाइयाँ हो गईं" : "✓ All scheduled medicines taken!");
+        } else {
+          const hrs = Math.floor(bestDiff / 60);
+          const mins = bestDiff % 60;
+          const inStr = bestDiff === 0 ? "NOW" : (hrs > 0 ? `${hrs}h ${mins}m` : `${mins}m`);
+          nextPill.textContent = `⏰ Next: ${bestMed.name} at ${bestMed.time} IST (${inStr})`;
+        }
+      }
+    }
+
+    function startIstAlarmEngine() {
+      if (istClockTimer) clearInterval(istClockTimer);
+      tickIstClockAndCheckAlarms();
+      istClockTimer = setInterval(tickIstClockAndCheckAlarms, 1000);
     }
 
     async function bootPortal() {
