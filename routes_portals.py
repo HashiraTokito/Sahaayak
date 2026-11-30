@@ -257,7 +257,12 @@ def beneficiary_me(ctx: AuthContext = Depends(require_beneficiary), db: Session 
         db.commit()
         db.refresh(bp)
     if not bp.family_qr_token:
-        bp.family_qr_token = f"SAHAAYAK-QR-{new_uuid().replace('-', '')[:12].upper()}"
+        while True:
+            candidate = f"SAHAAYAK-QR-{new_uuid().replace('-', '')[:12].upper()}"
+            exists = db.query(BeneficiaryProfile).filter(BeneficiaryProfile.family_qr_token == candidate).first()
+            if not exists:
+                bp.family_qr_token = candidate
+                break
         db.commit()
         db.refresh(bp)
 
@@ -1243,6 +1248,17 @@ def connect_care_partner_via_qr(
     else:
         consent.relation = clean_relation
 
+    # Auto-share Elder's existing medical reports with this QR-verified family member
+    elder_docs = db.query(Document).filter(Document.owner_id == ben.id).all()
+    for d in elder_docs:
+        already_shared = (
+            db.query(DocumentShare)
+            .filter(DocumentShare.document_id == d.id, DocumentShare.user_id == ctx.user.id)
+            .first()
+        )
+        if not already_shared:
+            db.add(DocumentShare(document_id=d.id, user_id=ctx.user.id))
+
     # Notify the Elder in their alerts & profile that this person now has care/medical access
     db.add(
         Alert(
@@ -1373,22 +1389,22 @@ def care_partner_beneficiary_overview(
                 "conditions": bp.conditions,
                 "current_bp": bp.current_bp or "",
                 "current_sugar": bp.current_sugar or "",
+                "food_allergies": bp.food_allergies or "",
                 "diet": bp.diet,
                 "disability_category": bp.disability_category,
                 "missing_reports": cp_missing,
             }
         )
 
-    meds = (
-        [_serialize_medicine(m) for m in db.query(Medicine).filter(Medicine.beneficiary_id == beneficiary_id).all()]
-        if "doses" in scopes
-        else []
-    )
+    med_rows = db.query(Medicine).filter(Medicine.beneficiary_id == beneficiary_id).all() if "doses" in scopes else []
+    med_name_map = {m.id: m.name for m in med_rows}
+    meds = [_serialize_medicine(m) for m in med_rows]
     doses = (
         [
             {
                 "id": d.id,
                 "medicine_id": d.medicine_id,
+                "medicine_name": med_name_map.get(d.medicine_id, "Medicine"),
                 "event": d.event,
                 "confidence": d.confidence,
                 "transcript": d.transcript,
@@ -1516,6 +1532,100 @@ def care_partner_beneficiary_overview(
         ],
         "group_members": members_out,
     }
+
+
+class CarePartnerCareProfileUpdate(BaseModel):
+    diet: Optional[str] = Field(default=None, max_length=1000)
+    food_allergies: Optional[str] = Field(default=None, max_length=600)
+    conditions: Optional[str] = Field(default=None, max_length=1000)
+    current_bp: Optional[str] = Field(default=None, max_length=40)
+    current_sugar: Optional[str] = Field(default=None, max_length=40)
+
+
+@router.put("/care-partner/beneficiaries/{beneficiary_id}/care-profile")
+def care_partner_update_elder_care_profile(
+    beneficiary_id: str,
+    req: CarePartnerCareProfileUpdate,
+    request: Request,
+    ctx: AuthContext = Depends(require_care_partner),
+    db: Session = Depends(get_db),
+):
+    """Primary/Family Care Partners can update Elder's diet, food allergies, conditions, and vitals."""
+    _, member, _ = get_active_care_link(db, ctx.user.id, beneficiary_id)
+    if member.member_role not in ("primary", "family"):
+        raise HTTPException(status_code=403, detail="View-only Care Partners cannot edit Elder care profile.")
+    bp = db.query(BeneficiaryProfile).filter(BeneficiaryProfile.user_id == beneficiary_id).first()
+    if not bp:
+        bp = BeneficiaryProfile(user_id=beneficiary_id)
+        db.add(bp)
+    if req.diet is not None:
+        bp.diet = req.diet.strip()
+    if req.food_allergies is not None:
+        bp.food_allergies = req.food_allergies.strip()
+    if req.conditions is not None:
+        bp.conditions = req.conditions.strip()
+    if req.current_bp is not None:
+        bp.current_bp = req.current_bp.strip()
+    if req.current_sugar is not None:
+        bp.current_sugar = req.current_sugar.strip()
+    db.commit()
+    write_audit(
+        db,
+        actor_id=ctx.user.id,
+        actor_role="care_partner",
+        action="CARE_PROFILE_UPDATED",
+        target_type="beneficiary",
+        target_id=beneficiary_id,
+        ip=client_ip(request),
+        detail="Care Partner updated Elder's diet, allergies, or vitals.",
+    )
+    return {"ok": True, "message": "Elder's diet, allergies, and vitals updated."}
+
+
+@router.post("/care-partner/beneficiaries/{beneficiary_id}/medicines")
+def care_partner_add_elder_medicine(
+    beneficiary_id: str,
+    req: BeneficiaryMedicineCreate,
+    request: Request,
+    ctx: AuthContext = Depends(require_care_partner),
+    db: Session = Depends(get_db),
+):
+    """Primary/Family Care Partners can add medicines & IST timings for their linked Elder."""
+    _, member, _ = get_active_care_link(db, ctx.user.id, beneficiary_id)
+    if member.member_role not in ("primary", "family"):
+        raise HTTPException(status_code=403, detail="View-only Care Partners cannot add medicines.")
+    slot_icons = {"Morning": "☀️", "Afternoon": "🌤️", "Evening": "🌇", "Night": "🌙", "Weekly": "📅"}
+    med = Medicine(
+        beneficiary_id=beneficiary_id,
+        name=req.name.strip(),
+        generic=req.generic.strip(),
+        issue_group=(req.issue_group or "General").strip() or "General",
+        slot=req.slot,
+        icon=slot_icons.get(req.slot, "💊"),
+        schedule_time=req.schedule_time.strip(),
+        instruction=req.instruction.strip() or "As prescribed by doctor",
+        stock=req.stock,
+        max_stock=max(30, req.stock),
+        low_threshold=req.low_threshold,
+        status="pending",
+        confidence="Pending",
+        last_updated=f"Added by {ctx.user.full_name}",
+        next_due_at=utcnow(),
+    )
+    db.add(med)
+    db.commit()
+    db.refresh(med)
+    write_audit(
+        db,
+        actor_id=ctx.user.id,
+        actor_role="care_partner",
+        action="CARE_PARTNER_MEDICINE_ADDED",
+        target_type="medicine",
+        target_id=med.id,
+        ip=client_ip(request),
+        detail=f"Care Partner added '{med.name}' ({med.schedule_time}, group={med.issue_group}) for beneficiary.",
+    )
+    return {"ok": True, "medicine": _serialize_medicine(med)}
 
 
 @router.post("/care-partner/beneficiaries/{beneficiary_id}/medicines/{med_id}/restock")

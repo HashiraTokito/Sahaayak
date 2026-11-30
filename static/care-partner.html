@@ -170,10 +170,62 @@
             👁️ You have <strong>view_only</strong> access for this Beneficiary. You can view updates, but cannot edit doctors, appointments, or stock.
           </div>
           <div class="grid-2">
-            <div class="card"><div class="card-head"><h2 class="card-title">💊 Medicines &amp; Stock</h2></div><div id="cpMeds"></div></div>
-            <div class="card"><div class="card-head"><h2 class="card-title">🚨 Alerts &amp; Check-ins</h2></div><div id="cpAlerts"></div><div id="cpCheckins" style="margin-top:12px;"></div></div>
+            <div class="card">
+              <div class="card-head">
+                <h2 class="card-title">💊 Medicines &amp; Stock</h2>
+                <button id="btnToggleCpMed" class="btn btn-primary btn-sm hidden" onclick="document.getElementById('cpAddMedBox').classList.toggle('hidden')">+ Add Medicine</button>
+              </div>
+              <div id="cpAddMedBox" class="list-item hidden" style="margin-bottom:12px;">
+                <strong>+ Add Medicine to Elder’s IST Schedule</strong>
+                <div class="grid-2" style="margin-top:8px;">
+                  <input id="cmGroup" placeholder="Health Issue Group (e.g. BP, Sugar)" value="BP (Blood Pressure)" />
+                  <input id="cmName" placeholder="Medicine Name *" />
+                  <select id="cmSlot">
+                    <option value="Morning">☀️ Morning</option>
+                    <option value="Afternoon">🌤️ Afternoon</option>
+                    <option value="Evening">🌇 Evening</option>
+                    <option value="Night">🌙 Night</option>
+                    <option value="Weekly">📅 Weekly</option>
+                  </select>
+                  <input id="cmTime" type="time" value="08:00" />
+                  <input id="cmInst" placeholder="Instruction (e.g. After breakfast)" />
+                  <input id="cmStock" type="number" min="1" max="200" value="15" placeholder="Tablets" />
+                </div>
+                <button class="btn btn-ok btn-sm" style="margin-top:8px;" onclick="cpAddMedicine()">✓ Save Medicine for Elder</button>
+              </div>
+              <div id="cpMeds"></div>
+            </div>
+            <div class="card">
+              <div class="card-head"><h2 class="card-title">🚨 Alerts &amp; How Elder Is Feeling</h2></div>
+              <div id="cpAlerts"></div>
+              <h3 style="margin:14px 0 8px; font-size:0.95rem;">💚 Recent Feeling Check-ins</h3>
+              <div id="cpCheckins"></div>
+            </div>
           </div>
-          <div class="card"><div class="card-head"><h2 class="card-title">📋 Recent Doses Log</h2></div><div id="cpDoses"></div></div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head">
+                <h2 class="card-title">🥗 Elder Diet, Food Allergies &amp; Vitals</h2>
+                <button id="btnSaveElderDiet" class="btn btn-primary btn-sm hidden" onclick="saveElderCareProfile()">✓ Save Updates</button>
+              </div>
+              <div class="grid-2">
+                <div class="field"><label>Current BP Level</label><input id="cpElderBp" placeholder="e.g. 128/82 mmHg" /></div>
+                <div class="field"><label>Current Sugar Level</label><input id="cpElderSugar" placeholder="e.g. 115 mg/dL" /></div>
+              </div>
+              <div class="field"><label>Food Allergies / Medicine Allergies</label><textarea id="cpElderAllergies" rows="2" placeholder="e.g. Peanuts, Milk, Penicillin"></textarea></div>
+              <div class="field"><label>Daily Diet Plan</label><textarea id="cpElderDiet" rows="2" placeholder="e.g. Low salt, less rice, jowar roti, vegetables"></textarea></div>
+              <div class="field" style="margin-bottom:0;"><label>Health Conditions</label><input id="cpElderConds" placeholder="e.g. BP, Diabetes, Thyroid" /></div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <h2 class="card-title">📋 Exact Medicine Intake Times</h2>
+                <button class="btn btn-sm" onclick="showTab('documents')">📄 View Reports</button>
+              </div>
+              <div id="cpDoses"></div>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -569,7 +621,20 @@
         document.getElementById("viewOnlyNotice").classList.toggle("hidden", d.can_edit);
         document.getElementById("doctorFormWrap").classList.toggle("hidden", !d.can_edit);
         document.getElementById("apptFormWrap").classList.toggle("hidden", !d.can_edit);
+        document.getElementById("btnToggleCpMed").classList.toggle("hidden", !d.can_edit);
+        document.getElementById("btnSaveElderDiet").classList.toggle("hidden", !d.can_edit);
         document.getElementById("addMemberWrap").classList.toggle("hidden", d.member_role !== "primary");
+
+        // Populate Elder's Diet, Allergies & Vitals fields
+        const eb = d.beneficiary || {};
+        document.getElementById("cpElderBp").value = eb.current_bp || "";
+        document.getElementById("cpElderSugar").value = eb.current_sugar || "";
+        document.getElementById("cpElderAllergies").value = eb.food_allergies || "";
+        document.getElementById("cpElderDiet").value = eb.diet || "";
+        document.getElementById("cpElderConds").value = eb.conditions || "";
+        ["cpElderBp", "cpElderSugar", "cpElderAllergies", "cpElderDiet", "cpElderConds"].forEach(id => {
+          document.getElementById(id).disabled = !d.can_edit;
+        });
 
         const medGroups = {};
         (d.medicines || []).forEach(m => {
@@ -610,12 +675,23 @@
           <div class="list-item ${esc(a.severity)}"><strong>${esc(a.title)}</strong> <span class="badge b-neutral">${esc(a.delivery_status)}</span><div class="muted">${esc(a.detail)}</div></div>
         `).join("") || (!missingHtml ? `<div class="empty-state">No open alerts.</div>` : ""));
 
+        const feelIco = { Good: "😊", Okay: "🙂", "Not well": "😟", "Very unwell": "🚨" };
         document.getElementById("cpCheckins").innerHTML = d.checkins.map(ch => `
-          <div class="list-item"><strong>Feeling: ${esc(ch.feeling)}</strong> <span class="muted">${new Date(ch.created_at).toLocaleString()}</span>${ch.spoken_text ? `<div>${esc(ch.spoken_text)}</div>` : ""}</div>
-        `).join("");
+          <div class="list-item ${ch.feeling === "Very unwell" ? "critical" : (ch.feeling === "Not well" ? "warning" : "success")}">
+            <strong>${feelIco[ch.feeling] || "💚"} Feeling: ${esc(ch.feeling)}</strong>
+            <span class="muted">${new Date(ch.created_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })} IST</span>
+            ${ch.spoken_text ? `<div class="muted" style="margin-top:3px;">“${esc(ch.spoken_text)}”</div>` : ""}
+          </div>
+        `).join("") || `<div class="empty-state">No wellbeing check-ins recorded yet.</div>`;
 
         document.getElementById("cpDoses").innerHTML = d.doses.map(x => `
-          <div class="list-item"><strong>${esc(x.event)}</strong> (${esc(x.confidence)}) — <span class="muted">${new Date(x.created_at).toLocaleString()}</span></div>
+          <div class="list-item ${x.event === "taken" || x.event === "followup_confirmed" ? "success" : "warning"}">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+              <strong>💊 ${esc(x.medicine_name || "Medicine")} — ${x.event === "taken" ? "✓ Taken" : esc(x.event)}</strong>
+              <span class="badge b-neutral">${new Date(x.created_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })} IST</span>
+            </div>
+            <div class="muted">Confidence: ${esc(x.confidence)}${x.transcript ? ` · Said: “${esc(x.transcript)}”` : ""}</div>
+          </div>
         `).join("") || `<div class="empty-state">No doses logged yet.</div>`;
 
         document.getElementById("aDoctor").innerHTML = `<option value="">Select Doctor (optional)</option>` + d.doctors.map(doc => `<option value="${esc(doc.id)}">${esc(doc.name)} · ${esc(doc.hospital)}</option>`).join("");
@@ -645,6 +721,52 @@
 
     async function restock(benId, medId) {
       try { await api(`/api/care-partner/beneficiaries/${benId}/medicines/${medId}/restock`, { method: "POST", json: { amount: 5 } }); toast("✓ Restocked +5."); await loadOverview(); } catch (e) { toast(e.message); }
+    }
+    async function cpAddMedicine() {
+      const benId = document.getElementById("benSelector").value;
+      if (!benId) return;
+      const name = document.getElementById("cmName").value.trim();
+      const issue_group = document.getElementById("cmGroup").value.trim() || "General";
+      const slot = document.getElementById("cmSlot").value;
+      const rawTime = document.getElementById("cmTime").value.trim();
+      const m = /^(\d{1,2}):(\d{2})$/.exec(rawTime);
+      let schedule_time = rawTime;
+      if (m) {
+        let h = parseInt(m[1], 10);
+        schedule_time = `${h % 12 || 12}:${m[2]} ${h >= 12 ? "PM" : "AM"}`;
+      }
+      const instruction = document.getElementById("cmInst").value.trim();
+      const stock = parseInt(document.getElementById("cmStock").value, 10) || 15;
+      if (!name || !schedule_time) { toast("Please enter Medicine Name and Time."); return; }
+      try {
+        await api(`/api/care-partner/beneficiaries/${benId}/medicines`, {
+          method: "POST",
+          json: { name, issue_group, slot, schedule_time, instruction, stock, low_threshold: 5 },
+        });
+        document.getElementById("cmName").value = "";
+        document.getElementById("cmInst").value = "";
+        document.getElementById("cpAddMedBox").classList.add("hidden");
+        toast(`✓ Added ${name} (${schedule_time} IST) to Elder's schedule!`);
+        await loadOverview();
+      } catch (e) { toast(e.message); }
+    }
+    async function saveElderCareProfile() {
+      const benId = document.getElementById("benSelector").value;
+      if (!benId) return;
+      try {
+        await api(`/api/care-partner/beneficiaries/${benId}/care-profile`, {
+          method: "PUT",
+          json: {
+            current_bp: document.getElementById("cpElderBp").value.trim(),
+            current_sugar: document.getElementById("cpElderSugar").value.trim(),
+            food_allergies: document.getElementById("cpElderAllergies").value.trim(),
+            diet: document.getElementById("cpElderDiet").value.trim(),
+            conditions: document.getElementById("cpElderConds").value.trim(),
+          },
+        });
+        toast("✓ Updated Elder's diet, allergies, and vitals!");
+        await loadOverview();
+      } catch (e) { toast(e.message); }
     }
     async function addDoctor() {
       if (!currentOverview) return;
