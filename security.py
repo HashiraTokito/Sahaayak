@@ -305,7 +305,7 @@ def get_auth(request: Request, db: Session = Depends(get_db)) -> AuthContext:
     now = utcnow()
     sess = db.query(UserSession).filter(UserSession.id == sid, UserSession.user_id == sub).first()
     # On Vercel ephemeral /tmp SQLite (when DATABASE_URL is not set), re-hydrate a valid signed JWT session across cold containers
-    if not sess and os.getenv("VERCEL") and IS_SQLITE and payload.get("role") in ("beneficiary", "care_partner"):
+    if not sess and os.getenv("VERCEL") and IS_SQLITE and payload.get("role") in ("beneficiary", "care_partner", "admin"):
         user_row = db.query(Profile).filter(Profile.id == sub).first()
         if not user_row:
             user_row = Profile(
@@ -316,6 +316,7 @@ def get_auth(request: Request, db: Session = Depends(get_db)) -> AuthContext:
                 email=(payload.get("email") or None),
                 email_verified=True,
                 status="active",
+                admin_level="super" if payload.get("role") == "admin" else None,
             )
             db.add(user_row)
             if user_row.role == "beneficiary":
@@ -327,7 +328,7 @@ def get_auth(request: Request, db: Session = Depends(get_db)) -> AuthContext:
             id=sid,
             user_id=sub,
             role=user_row.role,
-            mfa_verified=bool(payload.get("mfa", True)),
+            mfa_verified=bool(payload.get("mfa", False)),
             reauth_at=now,
             expires_at=exp_dt,
             ip=client_ip(request),

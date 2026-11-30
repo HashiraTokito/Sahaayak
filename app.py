@@ -426,6 +426,41 @@ app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
 init_db()
 
 
+def _ensure_default_admin_exists() -> None:
+    """Ensure the default Admin account exists on fresh Vercel / Docker databases so /admin works immediately."""
+    from db import Profile
+    from security import generate_totp_secret, hash_password
+
+    db = SessionLocal()
+    try:
+        admin_email = (os.getenv("ADMIN_SEED_EMAIL", "admin@sahaayak.in").strip() or "admin@sahaayak.in").lower()
+        existing = db.query(Profile).filter(Profile.email == admin_email, Profile.role == "admin").first()
+        if not existing:
+            admin_pw = os.getenv("ADMIN_SEED_PASSWORD", "ChangeMe-Sahaayak-Admin-2026!").strip() or "ChangeMe-Sahaayak-Admin-2026!"
+            admin_totp = os.getenv("ADMIN_SEED_TOTP_SECRET", "").strip() or generate_totp_secret()
+            db.add(
+                Profile(
+                    role="admin",
+                    full_name="Sahaayak Super Admin",
+                    email=admin_email,
+                    password_hash=hash_password(admin_pw),
+                    email_verified=True,
+                    totp_secret=admin_totp,
+                    totp_enabled=True,
+                    status="active",
+                    admin_level="super",
+                )
+            )
+            db.commit()
+    except Exception:
+        db.rollback()
+    finally:
+        db.close()
+
+
+_ensure_default_admin_exists()
+
+
 @app.middleware("http")
 async def security_and_timing_middleware(request: Request, call_next):
     t0 = time.perf_counter()
